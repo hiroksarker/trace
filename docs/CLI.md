@@ -16,7 +16,7 @@ Work with Trace from a terminal, a script or CI, and let AI agents work in it.
 
 One file, with nothing else to install.
 
-**From a release:** when the repository has a [release](https://github.com/hiroksarker/trace/releases), download the file for your computer:
+**From a release:** when a [release](https://github.com/hiroksarker/trace/releases) has these files, download the one for your computer:
 
 | Computer | File |
 | --- | --- |

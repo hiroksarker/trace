@@ -127,9 +127,11 @@ Running on Kubernetes or without internet? See [Self-hosting](docs/SELF-HOSTING.
 Working on your own? The [Mac app](docs/MAC-APP.md) is a whole Trace in one DMG, with no Docker and no internet needed. It needs a Mac with Apple
 silicon and macOS 13 or later.
 
-1. Get the DMG. There is no public download yet, so [build it](docs/MAC-APP.md#build-it) with `apps/mac/build.sh`.
-2. Open it, drag Trace to Applications, and choose **Run on This Mac**.
-3. Fill in your name, email, team and a password. Then choose **Create project** in the Projects menu.
+1. **[Download Trace-0.4.0.dmg](https://github.com/hiroksarker/trace/releases/download/mac-v0.4.0/Trace-0.4.0.dmg)** (48 MB), or [build it](docs/MAC-APP.md#build-it) yourself.
+2. Open it, drag Trace to Applications, and open Trace. It isn't signed with an Apple certificate yet, so macOS stops it the first time:
+   choose **Open Anyway** in System Settings, Privacy & Security.
+3. Choose **Run on This Mac**.
+4. Fill in your name, email, team and a password. Then choose **Create project** in the Projects menu.
 
 It does what the online one does, [browser tests](docs/guide/browser-tests.md) included. With a connection it can also
 [share itself](docs/MAC-APP.md#good-to-know) through a public link, and hear from GitHub.
