@@ -43,6 +43,7 @@ puts all three in one place, and imports from them.
 - [Connect your tools](#connect-your-tools)
 - [How it is built](#how-it-is-built)
 - [Documentation](#documentation)
+- [Downloads](#downloads)
 - [Contributing](#contributing)
 - [Licence and names](#licence-and-names)
 
@@ -339,12 +340,32 @@ and deployment.
 | [Contributing](docs/CONTRIBUTING.md) | Make a change and get it merged, with recipes |
 | [Development](docs/DEVELOPMENT.md) | Run from source, tests, demo data |
 
+## Downloads
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hiroksarker/trace/stats/downloads-dark.svg">
+  <img src="https://raw.githubusercontent.com/hiroksarker/trace/stats/downloads-light.svg" alt="Downloads of Trace's releases over time" width="800">
+</picture>
+
+Files downloaded from the [releases](https://github.com/hiroksarker/trace/releases), counted once a day. Installs with `git clone` are not in it.
+
 ## Contributing
 
 Issues and pull requests are welcome, from a better sentence to a new feature. The
 [contributor guide](docs/CONTRIBUTING.md) covers setting up, where things are, step-by-step recipes and
 tests. Adding a chat app or webhook integration takes one JSON
 file in [`marketplace/`](marketplace).
+
+**The rules, in short:**
+
+1. **Open an issue first** for anything big, so nobody builds it twice. Small fixes can go straight to a pull request.
+2. **One pull request, one change,** from your own fork or branch to `main`. Say what changed, why, and how you checked it.
+3. **Add a test** that fails without your change, and update the guide if people will see a difference.
+4. **All checks must pass.** Don't skip or weaken a test to get there.
+5. **Only made-up data:** no company names, real tickets, customers, passwords or keys, in code, pictures or issues.
+6. **Used AI to write it?** That's fine. Read and test every line first; it is your change.
+7. **Be kind.** Talk about the work, not the person. The maintainer can remove comments, and people, that make this a bad place to be.
+8. **The maintainer decides what is merged.** Your work is released under the same licence, [AGPL-3.0](LICENSE).
 
 **Found a security problem?** Please don't open an issue. The [security policy](SECURITY.md) says how to report it privately.
 

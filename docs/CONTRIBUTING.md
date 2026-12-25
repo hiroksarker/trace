@@ -230,6 +230,11 @@ commit it.** Never take one from a Trace your team uses.
 4. Wait for the checks to pass and fix what they find. Don't skip or weaken a test to make it pass.
 5. The owner reviews and merges.
 
+**Using AI tools is fine.** Read and test every line before you ask someone else to, and be ready to explain it. The change is yours.
+
+**Be kind.** Talk about the work, not the person, and expect a no now and then: the owner decides what fits Trace. Insults, harassment
+and spam are removed, and so are people who keep at it.
+
 By contributing you agree that your work is released under the project's licence, [AGPL-3.0](../LICENSE).
 
 ## Rules that keep Trace simple
