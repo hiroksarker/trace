@@ -49,6 +49,10 @@ puts all three in one place, and imports from them.
 
 ## Why Trace
 
+Trace began with a small problem: looking after your own project. The notes were in one place and the tests in a spreadsheet, and
+keeping the two in step was a chore. Good tools for this exist, but most cost money for every person, every month, and a free one that
+does both planning and testing is hard to find. So Trace does both, and it is free.
+
 - **One place for the whole story.** A ticket shows its acceptance criteria, the tests that
   cover each one, their latest results (manual, CI, browser or TestRail), the bugs found, the
   code that changed and the docs that describe it.
