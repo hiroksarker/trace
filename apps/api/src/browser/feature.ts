@@ -1,0 +1,9 @@
+import { defineFeature } from '../core/define.js';
+import { BrowserController } from './browser.controller.js';
+import { BrowserService } from './browser.service.js';
+
+export default defineFeature({
+  id: 'browser',
+  controllers: [BrowserController],
+  providers: [BrowserService],
+});

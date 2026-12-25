@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-app/
+.env
+*.log
+/bin/
+backups/
+apps/mac/build/
+site/

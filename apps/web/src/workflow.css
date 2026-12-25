@@ -1,0 +1,73 @@
+/* Workflow settings, move form, item fields and checklists, board WIP, flow report. */
+.multi-pick { position: relative; display: inline-block; font-size: 13px; }
+.multi-pick > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 4px 26px 4px 10px; background: #fff;
+  white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; color: var(--ink-3); position: relative; }
+.multi-pick > summary::-webkit-details-marker { display: none; }
+.multi-pick > summary::after { content: '▾'; position: absolute; right: 9px; top: 4px; color: var(--ink-3); }
+.multi-pick > summary.on { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); }
+.multi-pick.disabled > summary { opacity: .6; }
+.multi-pick-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 220px; max-height: 280px; overflow: auto; background: #fff;
+  border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(15, 23, 42, .12); padding: 6px; display: grid; gap: 2px; }
+.multi-pick-list label { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.multi-pick-list label:hover { background: var(--line-2); }
+.multi-pick-list button.link { justify-self: start; font-size: 12px; padding: 4px 8px; }
+.list-input { min-width: 180px; font-size: 13px; padding: 4px 8px; }
+.num-input { width: 72px; }
+.wf-side { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+
+.tr-grid tr.side-row td { background: #fafbfc; }
+.perm-cell { position: relative; }
+.cond-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); margin-left: 4px; vertical-align: middle; }
+.move-conds { display: grid; gap: 8px; margin: 8px 0 4px; }
+.move-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.move-cond .move-name { min-width: 240px; }
+.move-conds > select { justify-self: start; }
+.check-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.check-opt { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.work-rules .field-row { flex-wrap: wrap; }
+.checklist-rows { display: grid; gap: 12px; }
+.checklist-row textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px; margin-top: 6px; box-sizing: border-box; }
+
+.move-form { display: grid; gap: 8px; border: 1px solid var(--brand); background: var(--brand-soft); border-radius: 10px; padding: 12px; margin: 10px 0; }
+.move-form label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.move-form textarea, .move-form input, .move-form select { font: inherit; font-size: 14px; padding: 6px 8px; background: #fff; }
+.move-form .actions { display: flex; gap: 8px; }
+.meta.warn, td.warn { color: #b45309; }
+.resolution-chip { align-self: center; font-size: 12px; font-weight: 600; color: #166534; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 6px; padding: 1px 8px; }
+
+.item-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 14px; margin: 10px 0; }
+.item-field { display: grid; gap: 2px; font-size: 13px; }
+.item-field input, .item-field select { font: inherit; font-size: 13px; padding: 4px 8px; width: 100%; box-sizing: border-box; }
+.item-field-value { display: flex; align-items: center; gap: 6px; }
+.item-field-value a { text-decoration: none; color: var(--brand); }
+.item-checklists { display: grid; gap: 8px; margin: 10px 0; }
+.item-checklist { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.item-checklist summary { cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.item-checklist summary .sub-bar { flex: 1; max-width: 160px; }
+.item-checklist ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.item-checklist li label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.item-checklist .done-line { color: var(--ink-3); text-decoration: line-through; }
+.meta.ok { color: #166534; }
+
+.column h3.over-wip { color: #b91c1c; }
+.column h3.over-wip span { background: #fee2e2; color: #b91c1c; }
+.wip-over { font-size: 12px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 2px 8px; }
+
+.flow-report { display: grid; gap: 16px; }
+.flow-query input { width: 360px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 5px 12px; font-size: 13px; background: #fff; }
+.seg button.on { background: var(--brand-soft); color: var(--brand); }
+.flow-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.flow-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 8px; border-bottom: 2px solid var(--line); }
+.flow-table td { padding: 7px 8px; border-bottom: 1px solid var(--line-2); }
+.flow-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.flow-table tr.side-row td { background: #fafbfc; }
+.flow-bar-cell { width: 34%; position: relative; }
+.flow-bar { display: inline-block; height: 10px; border-radius: 0 4px 4px 0; background: var(--brand); vertical-align: middle; min-width: 2px; }
+.flow-bar-value { margin-left: 8px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.flow-loops { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.flow-loops li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.flow-loop-chips { display: inline-flex; gap: 4px; }
+.check-line { display: inline-flex !important; align-items: center; gap: 6px; }

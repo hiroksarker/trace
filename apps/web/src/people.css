@@ -1,0 +1,42 @@
+/* Settings > People, and the password forms. */
+.people .wcard { margin-bottom: 16px; }
+.people-invite { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(140px, 1.4fr) 130px auto; gap: 12px; align-items: end; }
+.people-invite label { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.people-invite input, .people-invite select { height: 38px; padding: 0 10px; font-size: 14px; font-weight: 400; box-sizing: border-box; width: 100%; }
+.people-invite button { height: 38px; padding: 0 18px; }
+.people-hint { margin: 8px 0 0; }
+.people-link { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #f6fafc; }
+.people-link .share-url { display: flex; gap: 8px; margin: 8px 0; }
+.people-link .share-url input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; font-size: 12.5px; background: #fff; }
+.people-link p { margin: 0; }
+.people-scroll { overflow-x: auto; }
+.people .access-table td.right { white-space: nowrap; }
+.people .access-table td.right button + button { margin-left: 14px; }
+.people .access-table tr.removed td { opacity: 0.65; }
+.people .access-table tr.removed td.right { opacity: 1; }
+.people-status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 3px; }
+.people-status.on { background: #dcfff1; color: #216e4e; }
+.people-status.wait { background: #fff7d6; color: #7f5f01; }
+.people-status.off { background: #f1f2f4; color: #44546f; }
+@media (max-width: 760px) { .people-invite { grid-template-columns: 1fr; } }
+.login .login-forgot { background: none; border: 0; box-shadow: none; color: var(--accent, #0c66e4); justify-self: start; align-self: flex-start; padding: 0; min-height: 0; font-weight: 500; }
+
+/* Groups, and who can open what. */
+.group-new { display: flex; gap: 8px; margin: 10px 0; }
+.group-new input { flex: 0 1 320px; }
+.group-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.group-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.group-head .spacer { flex: 1; }
+.group-people { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.group-people select { max-width: 180px; }
+.group-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; }
+.group-chip button { min-height: 0; padding: 0 4px; border: 0; background: none; font-size: 15px; line-height: 1; color: var(--ink-2); cursor: pointer; }
+.access-matrix th .meta, .access-matrix td .meta { display: block; font-weight: 400; font-size: 11px; }
+.access-matrix tbody th { font-size: 13px; color: inherit; border-bottom-width: 1px; position: sticky; left: 0; background: var(--card, #fff); }
+.access-matrix td { min-width: 116px; }
+.access-matrix td.in { background: #eef8f1; }
+.access-matrix td.out { background: #fdf1f0; color: #a4262c; }
+.people-2step { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-size: 12px; color: var(--ink-2); }
+.people-2step .icon { width: 13px; height: 13px; }
+.modal label.check-line { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; }
+.modal label.check-line input { width: auto; margin: 0; }

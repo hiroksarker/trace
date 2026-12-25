@@ -1,0 +1,196 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Anyone can open a pull request, so the token these jobs get can only read.
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/api/package-lock.json }
+      - run: npm ci
+      - run: npm test
+
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  docs:
+    # Links, pictures and the index of the documentation, and the website made from it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: node scripts/docs-check.mjs
+      - run: npm ci
+        working-directory: apps/web
+      - run: node scripts/docs-site.mjs
+
+  runner:
+    # The browser runner drives the Chrome that ships on the GitHub image.
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/runner } }
+    env: { CHROMIUM_PATH: /usr/bin/google-chrome }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/runner/package-lock.json }
+      - run: npm ci
+      - run: npm test
+
+  install:
+    # A fresh install with the one script, on a machine that has only Docker (install.sh).
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", TRACE_REPO: "${{ github.repository }}", TRACE_REF: "${{ github.sha }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck install.sh
+      - run: scripts/install-e2e.sh
+
+  helm:
+    # Builds every image, installs the Helm chart on a kind cluster and runs a browser
+    # test through the in-cluster runner (scripts/helm-e2e.sh).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: services/go.mod, cache-dependency-path: services/go.sum }
+      - uses: azure/setup-helm@v4
+      - name: Make room
+        # The images are kept twice, in Docker and in the cluster, which fills the disk. Trace needs none of these tools.
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+      - name: Tools
+        run: |
+          go install sigs.k8s.io/kind@v0.33.0
+          sudo apt-get update && sudo apt-get install -y jq
+      - name: Lint the chart
+        run: |
+          helm lint --strict deploy/helm/trace
+          helm template t deploy/helm/trace --set postgresql.enabled=false --set externalDatabase.url=postgres://u:p@db/trace \
+            --set runner.enabled=true --set runner.workspace=w --set runner.token=t --set ingress.enabled=true \
+            --set global.imageRegistry=registry.internal:5000 > /dev/null
+      - name: Build images
+        run: |
+          docker build -t ghcr.io/hiroksarker/trace-api:ci -f apps/api/Dockerfile . &
+          docker build -t ghcr.io/hiroksarker/trace-web:ci -f apps/web/Dockerfile . &
+          docker build -t ghcr.io/hiroksarker/trace-runner:ci -f apps/runner/Dockerfile . &
+          for s in broker ingest notifier; do docker build -t ghcr.io/hiroksarker/trace-$s:ci --build-arg SERVICE=$s services & done
+          wait
+          docker images | grep trace- | wc -l | grep -qx 6
+          docker builder prune -af > /dev/null
+          df -h /
+      - name: Cluster
+        run: |
+          kind create cluster --wait 120s
+          for c in api web broker ingest notifier runner; do kind load docker-image ghcr.io/hiroksarker/trace-$c:ci; done
+      - run: TAG=ci scripts/helm-e2e.sh
+      - if: failure()
+        run: |
+          kubectl -n trace-e2e get pods -o wide || true
+          kubectl -n trace-e2e describe pods | tail -n 80 || true
+          for c in api web broker ingest notifier runner postgres; do kubectl -n trace-e2e logs -l app.kubernetes.io/component=$c --tail=40 || true; done
+
+  services:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: services } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: services/go.mod, cache-dependency-path: services/go.sum }
+      - run: go vet ./...
+      - run: go test ./...
+
+  e2e:
+    # Runs the whole stack (API, broker, ingest, notifier) against Postgres and
+    # checks sign-in, roles, the test loop, CI upload and broker access.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: trace, POSTGRES_PASSWORD: trace, POSTGRES_DB: trace }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U trace" --health-interval 5s --health-retries 10
+    env:
+      CHROMIUM_PATH: /usr/bin/google-chrome
+      DATABASE_URL: postgres://trace:trace@localhost:5432/trace
+      MQTT_SERVICE_USERNAME: trace-service
+      MQTT_SERVICE_PASSWORD: ci-service-password-123
+      MQTT_USERNAME: trace-service
+      MQTT_PASSWORD: ci-service-password-123
+      TRACE_SECRET_KEY: ci-secret-key-for-encrypting-ai-keys
+      ANTHROPIC_BASE_URL: http://localhost:4010
+      # Google and Microsoft sign-in against scripts/fake-oidc.mjs.
+      PUBLIC_URL: http://localhost:3000
+      SSO_GOOGLE_CLIENT_ID: fake-google
+      SSO_GOOGLE_CLIENT_SECRET: fake-oidc-secret
+      SSO_GOOGLE_ISSUER: http://localhost:4020/google
+      SSO_MICROSOFT_CLIENT_ID: fake-microsoft
+      SSO_MICROSOFT_CLIENT_SECRET: fake-oidc-secret
+      SSO_MICROSOFT_ISSUER: http://localhost:4020/microsoft/organizations/v2.0
+      # SAML sign-in against scripts/fake-saml.mjs; its certificate is made when the stack starts.
+      SSO_SAML_URL: http://localhost:4080/sso
+      SSO_SAML_ISSUER: fake-saml
+      # Import straight from Jira against scripts/fake-jira.mjs.
+      JIRA_EXTRA_HOSTS: localhost:4030
+      # and from TestRail against scripts/fake-testrail.mjs; small sync batches exercise batching.
+      TESTRAIL_EXTRA_HOSTS: localhost:4040
+      TRACE_SYNC_BATCH: 50
+      # Apps send to scripts/fake-webhooks.mjs.
+      WEBHOOK_EXTRA_HOSTS: localhost:4060
+      # Connect a repository against scripts/fake-github.mjs.
+      TRACE_GITHUB_API_URL: http://localhost:4070
+      # and Trace's tunnel against the same stand-in.
+      TRACE_TUNNEL_METRICS: http://localhost:4070
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/api/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: services/go.mod, cache-dependency-path: services/go.sum }
+      - run: sudo apt-get update && sudo apt-get install -y mosquitto-clients jq
+      - name: Build
+        run: |
+          (cd apps/api && npm ci && npm run build && npm run bundle)
+          (cd apps/runner && npm ci && npm run build)
+          (cd services && go build -o ../bin/ ./cmd/...)
+      - name: Start the stack
+        run: |
+          PORT=4010 node scripts/fake-anthropic.mjs > fake-anthropic.log 2>&1 &
+          PORT=4020 node scripts/fake-oidc.mjs > fake-oidc.log 2>&1 &
+          PORT=4030 node scripts/fake-jira.mjs > fake-jira.log 2>&1 &
+          PORT=4040 node scripts/fake-testrail.mjs > fake-testrail.log 2>&1 &
+          PORT=4050 node scripts/demo-shop.mjs > demo-shop.log 2>&1 &
+          PORT=4060 node scripts/fake-webhooks.mjs > fake-webhooks.log 2>&1 &
+          PORT=4070 node scripts/fake-github.mjs > fake-github.log 2>&1 &
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=fake-saml -keyout saml-key.pem -out saml-cert.pem
+          export SSO_SAML_CERT="$(cat saml-cert.pem)"
+          PORT=4080 node scripts/fake-saml.mjs > fake-saml.log 2>&1 &
+          MQTT_RECHECK_EVERY=1s bin/services broker > broker.log 2>&1 &
+          sleep 1
+          # The packed API, as in the image, so a library that doesn't survive packing fails here.
+          (cd apps/api && MQTT_URL=mqtt://localhost:1883 node dist-app/main.js > ../../api.log 2>&1 &)
+          for i in $(seq 30); do curl -sf localhost:3000/health && break; sleep 1; done
+          NOTIFY_OVERDUE_EVERY=2s MQTT_URL=tcp://localhost:1883 bin/services notifier > notifier.log 2>&1 &
+          PORT=3001 MQTT_URL=tcp://localhost:1883 bin/services ingest > ingest.log 2>&1 &
+          sleep 2
+      - run: MQTT_RECHECK_EVERY=1s scripts/smoke.sh
+      - if: failure()
+        run: tail -n 50 api.log broker.log notifier.log ingest.log fake-anthropic.log fake-oidc.log fake-saml.log fake-jira.log fake-testrail.log demo-shop.log fake-webhooks.log fake-github.log

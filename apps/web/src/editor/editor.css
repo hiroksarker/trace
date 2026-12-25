@@ -1,0 +1,132 @@
+/* The visual page editor. The page text uses the reader's .md styles, so a page looks the same
+   while you write it as when you read it. */
+
+.dx { display: flex; flex-direction: column; gap: 10px; }
+.dx-toolbar { position: sticky; top: 0; z-index: 5; }
+.dx-toolbar .spacer { flex: 1; }
+.dx-toolbar button:disabled { opacity: 0.4; }
+.dx-style { height: 30px; font-size: 13px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.dx-mark { background: #fff1a8; padding: 0 3px; border-radius: 2px; color: var(--ink); font-weight: 600; }
+
+.dx-sheet { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 28px 56px 60px; min-height: 520px; }
+.dx-sheet:focus-within { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); box-shadow: var(--ring); }
+.dx-content, .dx .dx-content:focus-visible { outline: none; min-height: 440px; }
+.dx-content .dx-query { color: var(--brand); }
+.dx-content > * + * { margin-top: 0; }
+
+/* Headings: the same sizes the reader uses for #, ## and ###. */
+.dx-content h1 { font-size: 24px; margin: 30px 0 10px; letter-spacing: -0.015em; }
+.dx-content h2 { font-size: 20px; margin: 28px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line-2); letter-spacing: -0.015em; }
+.dx-content h3 { font-size: 16.5px; margin: 22px 0 6px; }
+.dx-content h4 { font-size: 15px; margin: 18px 0 4px; }
+.dx-content > :first-child { margin-top: 0; }
+
+.dx-content .dx-empty::before { content: attr(data-placeholder); color: var(--ink-4); pointer-events: none; float: left; height: 0; }
+.dx-content .dx-ref { color: var(--brand); background: var(--brand-soft); border-radius: 3px; box-shadow: 0 0 0 2px var(--brand-soft); font-weight: 500; }
+
+/* Checklists */
+.dx-content ul[data-type='taskList'] { list-style: none; padding-left: 2px; }
+.dx-content ul[data-type='taskList'] li { display: flex; align-items: flex-start; gap: 8px; }
+.dx-content ul[data-type='taskList'] li > label { flex: none; margin-top: 4px; user-select: none; }
+.dx-content ul[data-type='taskList'] li > label input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+.dx-content ul[data-type='taskList'] li > div { flex: 1; min-width: 0; }
+.dx-content ul[data-type='taskList'] li > div > p { margin: 0; }
+.dx-content ul[data-type='taskList'] li[data-checked='true'] > div { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--ink-4); }
+.dx-content li > p { margin: 0; }
+
+/* Tables */
+.dx-content .tableWrapper { overflow-x: auto; margin: 0 0 14px; }
+.dx-content table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; }
+.dx-content th, .dx-content td { border: 1px solid var(--line); padding: 7px 10px; vertical-align: top; position: relative; min-width: 60px; }
+.dx-content th { background: var(--page-soft); text-align: left; font-weight: 600; }
+.dx-content td > p, .dx-content th > p { margin: 0; }
+.dx-content .selectedCell::after { content: ''; position: absolute; inset: 0; background: rgba(11, 110, 153, 0.12); pointer-events: none; }
+
+/* Panels: the reader's coloured callouts, with a type picker on hover. */
+.dx-callout { position: relative; }
+.dx-callout-body > :last-child { margin-bottom: 8px; }
+.dx-callout-kind { position: absolute; top: 6px; right: 6px; height: 24px; font-size: 11.5px; padding: 0 4px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--surface); opacity: 0; transition: opacity 0.12s; }
+.dx-callout:hover .dx-callout-kind, .dx-callout-kind:focus { opacity: 1; }
+
+/* Code */
+.dx-code { position: relative; }
+.dx-code-lang { position: absolute; top: 6px; right: 8px; width: 110px; height: 22px; font-size: 11.5px; text-align: right; background: transparent; color: #94a3b8;
+  border: 1px solid transparent; border-radius: 5px; padding: 0 6px; z-index: 1; }
+.dx-code-lang:hover, .dx-code-lang:focus { border-color: #334155; background: #1e293b; color: #e2e8f0; outline: none; }
+
+/* Live blocks: the search or release name on top, the live result under it. */
+.dx-live { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.dx-live-head { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--page-soft); border-bottom: 1px solid var(--line-2); font-size: 13px; user-select: none; }
+.dx-live-head .meta { font-size: 12px; }
+.dx-live-head .icon { color: var(--brand); }
+.dx-live-src { margin: 0; padding: 9px 12px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; background: var(--surface); border-bottom: 1px dashed var(--line); white-space: pre-wrap; }
+.dx .dx-live-src code { background: none; border: 0; padding: 0; font-size: inherit; }
+.dx-live-preview { padding: 8px 12px; user-select: none; }
+.dx-live-preview .doc-live { margin: 0; border: 0; box-shadow: none; }
+.dx-live-preview > .meta { margin: 4px 0; }
+
+/* Inline atoms */
+.dx-img { display: inline-block; max-width: 100%; }
+.dx-img img { max-width: 100%; }
+.dx-img.is-selected img, .dx-page-link.is-selected > * { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+.dx-page-link button { pointer-events: none; }
+.dx-content hr.ProseMirror-selectednode { border-top-color: var(--brand); }
+.dx-content .ProseMirror-gapcursor::after { border-top-color: var(--ink); }
+
+/* Drag handle, beside the block under the pointer */
+.dx-handle { display: flex; align-items: center; justify-content: center; width: 20px; height: 24px; border-radius: 5px; color: var(--ink-4); cursor: grab;
+  transform: rotate(90deg); }
+.dx-handle:hover { background: var(--page-soft); color: var(--ink-2); }
+.dx-handle:active { cursor: grabbing; }
+
+/* Floating menus */
+.dx-bubble { display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--surface); border-radius: 9px; box-shadow: var(--lift); z-index: 30; }
+.dx-bubble button { height: 28px; min-width: 28px; padding: 0 8px; border: 0; background: none; font-size: 12.5px; color: var(--ink-2); border-radius: 6px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.dx-bubble button:hover { background: var(--page-soft); color: var(--ink); }
+.dx-bubble button.on { background: var(--brand-soft); color: var(--brand-dark); }
+.dx-bubble .sep { width: 1px; height: 18px; background: var(--line); margin: 0 3px; }
+.dx-link-form { display: flex; gap: 4px; align-items: center; }
+.dx-link-form input { width: 260px; height: 28px; font-size: 13px; padding: 0 8px; }
+.dx-link-form button.primary { background: var(--brand); color: #fff; }
+
+.dx-menu { position: fixed; z-index: 1000; }
+.dx-menu-empty { padding: 8px 10px; font-size: 13px; }
+.dx-menu-emoji { width: 16px; text-align: center; flex: none; }
+
+@media (max-width: 760px) {
+  .dx-sheet { padding: 18px 18px 40px 30px; }
+}
+
+/* The search is already shown above the result, so the result's own caption drops it. */
+.dx-live-preview .doc-live figcaption > code { display: none; }
+
+/* Columns and expands while editing: show where each column is. */
+.dx-content .dx-column { outline: 1px dashed var(--line); outline-offset: 4px; border-radius: 4px; }
+.dx-content .dx-details { padding: 4px 12px; }
+.dx-content .dx-details > button { float: left; margin: 8px 6px 0 -4px; width: 18px; height: 18px; border: 0; background: none; cursor: pointer; color: var(--ink-3); }
+.dx-content .dx-details > button::before { content: '▸'; }
+.dx-content .dx-details.is-open > button::before { content: '▾'; }
+.dx-content .dx-details:not(.is-open) [data-type='detailsContent'] { display: none; }
+
+/* Status and date: a small box to change them while selected. */
+.dx-atom { position: relative; }
+.dx-pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; display: flex; gap: 4px; align-items: center; padding: 6px; background: var(--surface);
+  border-radius: 8px; box-shadow: var(--lift); white-space: nowrap; }
+.dx-pop input { height: 28px; font-size: 13px; padding: 0 8px; width: 140px; }
+.dx-pop input[type='date'] { width: auto; }
+.dx-status-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; background: #dfe1e6; }
+.dx-status-dot.blue { background: #b3d4ff; } .dx-status-dot.green { background: #abf5d1; } .dx-status-dot.yellow { background: #fff0b3; }
+.dx-status-dot.red { background: #ffbdad; } .dx-status-dot.purple { background: #c0b6f2; }
+.dx-status-dot.on { border-color: var(--ink-2); }
+
+/* Live co-editing: who is here, and their cursors. */
+.dx-people { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; }
+.dx-person { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; font: 600 10px/1 var(--font, inherit); border: 2px solid var(--surface, #fff); margin-left: -6px; }
+.dx-person:first-child { margin-left: 0; }
+.dx-person.more { background: var(--ink-3, #64748b); }
+.dx-live-dot { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; font-size: 12px; color: var(--ink-3, #64748b); }
+.dx-live-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
+.dx-content .collaboration-carets__caret { position: relative; margin: 0 -1px; border-left: 2px solid; border-right: 0; word-break: normal; pointer-events: none; }
+.dx-content .collaboration-carets__label { position: absolute; top: -1.35em; left: -2px; padding: 1px 6px; border-radius: 4px 4px 4px 0; color: #fff; font: 600 11px/1.4 var(--font, inherit); white-space: nowrap; user-select: none; pointer-events: none; }

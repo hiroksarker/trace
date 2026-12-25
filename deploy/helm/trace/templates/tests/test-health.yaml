@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "trace.fullname" . }}-test-health
+  labels: {{- include "trace.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  {{- include "trace.podExtras" . | nindent 2 }}
+  containers:
+    # The web image has wget, so the test needs no other image (air-gapped installs too).
+    - name: health
+      image: {{ include "trace.image" (list . .Values.web.image) }}
+      command:
+        - sh
+        - -c
+        - |
+          set -e
+          wget -qO- http://{{ include "trace.fullname" . }}-web:{{ .Values.web.service.port }}/healthz
+          wget -qO- http://{{ include "trace.fullname" . }}-web:{{ .Values.web.service.port }}/ | grep -q '<div id="root">'
+          wget -qO- http://{{ include "trace.fullname" . }}-api:3000/health
+          wget -qO- http://{{ include "trace.fullname" . }}-web:{{ .Values.web.service.port }}/v1/auth/sso
+          wget -qO- http://{{ include "trace.fullname" . }}-ingest:{{ .Values.ingest.service.port }}/health
+          echo all good

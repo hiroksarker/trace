@@ -1,0 +1,27 @@
+{
+  "id": "discord",
+  "name": "Discord",
+  "publisher": "Trace",
+  "category": "Chat",
+  "summary": "Post bugs, failed tests and finished runs to a Discord channel.",
+  "description": "Sends the events you pick to a Discord channel as embeds, red for bugs and failures, through a channel webhook.",
+  "docs": "https://support.discord.com/hc/en-us/articles/228383668",
+  "kind": "webhook",
+  "format": "discord",
+  "url": {
+    "label": "Channel webhook URL",
+    "placeholder": "https://discord.com/api/webhooks/123/abc",
+    "hosts": [
+      "discord.com",
+      "discordapp.com"
+    ]
+  },
+  "defaultEvents": [
+    "defect.created",
+    "test_run.completed"
+  ],
+  "setup": [
+    "In Discord, open the channel's settings, then Integrations, then Webhooks, and make a new webhook.",
+    "Copy its URL and paste it here."
+  ]
+}

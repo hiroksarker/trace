@@ -1,0 +1,350 @@
+/* Trace design review, round one. Loaded last.
+   Identity: an instrument for evidence. IBM Plex type, cool neutrals, one petrol-blue accent,
+   and one status palette (passed, failed, retest, blocked, untested) used on every page.
+   The readiness score is the one bold element; everything around it stays quiet. */
+:root {
+  --font: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ink: #1b1f24;
+  --ink-2: #4a515c;
+  --ink-3: #5f6773;
+  --ink-4: #8b929c;
+  --line: #e1e4e8;
+  --line-2: #eceef1;
+  --page: #f4f5f7;
+  --page-soft: #eceef1;
+  --surface: #ffffff;
+  --surface-2: #f8f9fa;
+  --side: #fbfbfc;
+
+  --brand: #0b6e99;
+  --brand-dark: #08587b;
+  --brand-soft: #e5f1f6;
+  --side-active: #e5f1f6;
+  --ring: 0 0 0 3px rgba(11, 110, 153, 0.2);
+
+  /* one status palette for the whole app */
+  --pass: #18864b;
+  --fail: #d0362f;
+  --retest: #c27c0e;
+  --blocked: #69707d;
+  --untested: #cdd2da;
+  --status-good: var(--pass);
+  --status-critical: var(--fail);
+  --status-warning: var(--retest);
+  --status-serious: #d9731a;
+  --neutral: var(--untested);
+  --go: var(--pass);
+  --nogo: var(--fail);
+  --series-1: var(--brand);
+
+  --radius: 10px;
+  --card-shadow: 0 1px 1px rgba(27, 31, 36, 0.04), 0 0 0 1px rgba(27, 31, 36, 0.07);
+  --lift: 0 4px 12px -4px rgba(27, 31, 36, 0.14), 0 0 0 1px rgba(27, 31, 36, 0.09);
+  font-family: var(--font);
+  font-feature-settings: normal;
+}
+body { letter-spacing: 0; }
+h1, h2, h3, h4 { letter-spacing: -0.01em; }
+::selection { background: #b9dbe8; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* numbers and keys line up; code and queries keep the mono face */
+.stat b, .meter-row b, .column h3 span, .ring text, .results td, .count, .ref, .tm-total b, .score { font-variant-numeric: tabular-nums; }
+.mono, .mono-ish, .chip, .chip.small, .tql, .board-settings .mono, code, kbd { font-family: var(--mono); }
+.mono { font-size: 0.86em; letter-spacing: 0; color: var(--ink-3); }
+
+/* labels speak in sentence case: no tracked capitals competing with content */
+.side-title, .column h3, .panel h4, .tm-sub, .results th, .audit th, .release-name, .menu-title {
+  text-transform: none; letter-spacing: 0; }
+.side-title { font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 10px 10px 6px; }
+.column h3 { font-size: 13px; font-weight: 600; color: var(--ink); }
+.panel h4 { font-size: 13px; font-weight: 600; color: var(--ink); }
+.tm-sub { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.results th, .audit th { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+
+/* logo: a trace line stepping up to a passing release */
+.logo { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; }
+svg.logo-mark { width: 28px; height: 28px; background: none; box-shadow: none; border-radius: 0; flex: none; }
+svg.logo-mark rect { fill: var(--brand); }
+svg.logo-mark path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg.logo-mark circle { fill: #7fe0a8; }
+
+/* top bar and buttons: one primary shape everywhere */
+.topbar { background: rgba(255, 255, 255, 0.92); }
+button { border-radius: 8px; }
+button.primary, .create-button, .modal-actions button:last-child, .login button {
+  background: var(--brand); border-color: var(--brand); color: #fff; border-radius: 8px; box-shadow: none; font-weight: 600; }
+button.primary:hover:not(:disabled), .create-button:hover:not(:disabled), .login button:hover:not(:disabled) {
+  background: var(--brand-dark); border-color: var(--brand-dark); }
+button:disabled, button.primary:disabled { opacity: 1; background: var(--page-soft); border-color: var(--line); color: var(--ink-4); cursor: not-allowed; }
+button.link { color: var(--brand); }
+.menu-button.open { background: var(--brand-soft); color: var(--brand-dark); }
+
+/* sidebar: quieter surface, the active page reads by weight and a rail */
+.sidebar { background: var(--side); }
+.sidebar button { color: var(--ink-2); }
+.sidebar button.active { background: var(--brand-soft); color: var(--brand-dark); box-shadow: inset 3px 0 0 var(--brand); border-radius: 0 8px 8px 0; }
+.proj-head > div { display: flex; flex-direction: column; min-width: 0; }
+.proj-head b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proj-head .meta { line-height: 1.35; }
+.proj-head .meta.role { color: var(--ink-4); }
+
+/* page title */
+.crumbs b { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+
+/* readiness strip above the board: one compact row per release */
+.releases { gap: 8px; margin-bottom: 16px; }
+.release { padding: 10px 16px 10px 18px; gap: 16px; }
+.release::before { width: 3px; }
+.release .ring { width: 48px; height: 48px; }
+.ring text { font-weight: 650; font-size: 19px; }
+.ring-track { stroke: var(--line-2); }
+.release-name { font-size: 15px; font-weight: 650; }
+.reasons-inline { margin-top: 4px; gap: 2px 14px; }
+.reasons-inline .icon { color: var(--retest); }
+.release-meters { grid-template-columns: repeat(3, 120px); width: auto; column-gap: 16px; }
+.release-meters .meter-row { grid-template-columns: 1fr auto; row-gap: 4px; column-gap: 6px; }
+.release-meters .meter-row .meter-track { grid-column: 1 / -1; grid-row: 2; }
+@media (max-width: 1480px) { .release-meters { display: none; } }
+
+/* board */
+.column { background: var(--page-soft); border-radius: 12px; }
+.column h3 span { background: var(--surface); }
+.card { border-radius: 8px; }
+.card-epic { color: #5b3fb8; background: #efeafb; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .card:hover { transform: none; }
+}
+
+/* untested and skipped pills are light, so their text is dark */
+.status-pill.s-untested, .status-pill.s-skipped { color: var(--ink); }
+
+/* chart legends sit on one line, with the table toggle at the end */
+.legend:not(:has(> .legend-row)) { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.legend > button.link { margin-left: auto; }
+
+/* activity: the time sits in its own column instead of wrapping */
+.tm-recent ul { display: grid; grid-template-columns: minmax(72px, max-content) minmax(0, 1fr) auto; }
+.tm-recent li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.tm-recent li > div { min-width: 0; }
+.tm-recent li > div .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-recent time { white-space: nowrap; font-size: 12px; padding-top: 2px; }
+.tm-total:hover { border-color: #b9dbe8; background: var(--brand-soft); }
+
+/* sign-in: ink panel that shows the product's idea, a story traced to a release */
+.login-hero { color: #cfe3ec; background: #0c2a38; position: relative; overflow: hidden; }
+.login-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px; }
+.login-hero > * { position: relative; z-index: 1; }
+.login-hero svg.logo-mark circle { fill: #7fe0a8; }
+.login-hero h2 { font-size: 36px; font-weight: 600; line-height: 1.12; max-width: 520px; margin-bottom: 36px; }
+.login-hero .meta { color: #8fb4c4; }
+.trace-demo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-width: 420px; }
+.trace-demo li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; position: relative; padding-bottom: 22px; }
+.trace-demo li:last-child { padding-bottom: 0; }
+.trace-demo li:not(:last-child)::before { content: ''; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: #2f6f8c; }
+.trace-node { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #123d51; box-shadow: inset 0 0 0 1.5px #2f6f8c; color: #cfe3ec; }
+.trace-node .icon { width: 16px; height: 16px; }
+.trace-demo li:last-child .trace-node { background: #18864b; box-shadow: none; color: #fff; }
+.trace-demo b { display: block; color: #fff; font-weight: 600; font-size: 15px; padding-top: 6px; }
+.trace-demo span { display: block; font-size: 13px; color: #8fb4c4; margin-top: 2px; }
+.trace-results { display: flex !important; gap: 2px; height: 6px; width: 180px; margin-top: 8px !important; }
+.trace-results i { border-radius: 2px; }
+.trace-results .pass { background: #3fbf7a; }
+.trace-results .fail { background: #ef6a5e; }
+.login h1 { font-weight: 650; letter-spacing: -0.02em; }
+
+/* ---- Round two: controls, alignment and narrow screens ---- */
+
+/* Every text field and select starts from one shape: 14px text, 36px tall, 8px corners.
+   :where keeps this at zero specificity, so purpose-built fields (board filter, top search, TQL) keep theirs. */
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden]), select, textarea) {
+  font: inherit; font-size: 14px; line-height: 1.4; color: var(--ink); background-color: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 36px; box-sizing: border-box; }
+:where(textarea) { min-height: 72px; resize: vertical; }
+::placeholder { color: var(--ink-4); opacity: 1; }
+/* one chevron for every select, instead of each browser's own */
+select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-right: 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5' fill='none' stroke='%235f6773' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 16px; cursor: pointer; }
+select:disabled, input:disabled, textarea:disabled { background-color: var(--surface-2); color: var(--ink-4); cursor: not-allowed; }
+input[type=checkbox]:not(.switch-input), input[type=radio] { accent-color: var(--brand); width: 16px; height: 16px; margin: 0; vertical-align: -3px; }
+
+/* forms: same field height and label style everywhere */
+.form-grid input, .form-grid select, .add-run input[type=text], .add-run > label input, .add-run select, .access-add select,
+.access-filter, .run-scope select, .jira-form input, .jql-row select, .wf-row select, .cmp-row select, .cmp-add select, .cmp-add input,
+.sub-add input, .sub-add select { min-height: 36px; padding: 7px 10px; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.form-grid label, .add-run > label, .add-run .row label, .modal label, .jira-form label {
+  font-size: 13px; font-weight: 600; color: var(--ink-2); gap: 6px; }
+.add-run .row label select { font-weight: 400; }
+.add-run .actions, .add-run > div:last-child { display: flex; gap: 8px; }
+.access-add select { min-width: 160px; }
+.access-filter { width: 220px; }
+.run-scope { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; }
+.run-scope label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--ink); }
+.run-scope select { margin-left: 24px; }
+
+/* dialogs: fields line up at one height */
+.modal input:not([type=checkbox], [type=radio]), .modal select { height: 38px; min-height: 38px; padding: 0 10px; font-size: 14px; }
+.modal textarea { padding: 8px 10px; font-size: 14px; }
+.modal-actions { gap: 8px; }
+.modal-actions button { min-height: 36px; padding: 0 16px; }
+
+/* buttons: one primary colour, one height, and disabled always looks disabled */
+button.primary, .board-head button.primary, .create-button { background: var(--brand); border-color: var(--brand); color: #fff; }
+.board-head button.primary:hover:not(:disabled) { background: var(--brand-dark); }
+button.primary:disabled, .modal-actions button:last-child:disabled, .board-head button.primary:disabled, .login button:disabled {
+  background: var(--page-soft); border-color: var(--line); color: var(--ink-4); box-shadow: none; }
+.board-head button, .runs-bar button { min-height: 34px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* page icons: one quiet treatment instead of a different gradient per page */
+.board-icon, .board-icon.apps, .board-icon.automation, .board-icon.security {
+  background: var(--brand-soft); color: var(--brand); box-shadow: inset 0 0 0 1px #b9dbe8; }
+.board-icon .icon { color: var(--brand); }
+
+/* the last tracked capitals: table heads, chips and small section labels */
+.palette-group, .code-summary h5, .steps-edit th, .steps-view th, .case-view h5, .test-panel h5, .tier, .case-status,
+.case-props .meta, .perm-grid tr.perm-group td, .pill, .app-drawer h5, .deliveries th, .rules th, .rstep {
+  text-transform: none; letter-spacing: 0; }
+.steps-edit th, .steps-view th, .deliveries th, .rules th, .palette-group { font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.tier, .case-status, .pill, .rstep { font-size: 11.5px; }
+
+/* tables: keys sit on the same line as the text beside them */
+.results td { vertical-align: baseline; }
+.results td.mono, .results td .mono, .ref, .card-foot .ref { white-space: nowrap; }
+.card-foot .ref { flex: none; }
+
+/* result pickers in a run keep their status colour, with a chevron that reads on it */
+select.status-select { min-height: 28px; height: 28px; padding: 0 24px 0 10px !important; font-size: 12px; border-radius: 6px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 6px center !important; background-size: 14px !important; }
+select.status-select.s-untested { color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5' fill='none' stroke='%231b1f24' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+
+/* test management keeps the brand accent on the switch too */
+.app-switch button.on:last-child { color: var(--brand-dark); }
+.app-switch button { white-space: nowrap; }
+
+/* The top bar holds fewer things on a narrow screen and in languages with longer words. Shell.tsx measures it and adds
+   as many of these steps as it needs to fit. */
+.topbar > * { flex-shrink: 0; }
+/* Sizes change at once, or it would measure the old ones. */
+.topbar, .topbar * { transition-property: color, background-color, box-shadow; }
+.topbar.tight-1 .topsearch { flex: 0 1 220px; min-width: 120px; }
+.topbar.tight-1 .topsearch kbd, .topbar.tight-1 .topsearch .kbd-button { display: none; }
+.topbar.tight-2 { gap: 4px; padding: 0 12px; }
+.topbar.tight-2 .logo { margin-right: 4px; }
+.topbar.tight-2 .app-switch button { padding: 5px 8px; }
+.topbar.tight-2 .topnav { gap: 0; }
+.topbar.tight-2 .topnav .menu-button { padding: 7px 8px; }
+.topbar.tight-2 .create-button { margin-left: 4px; padding: 7px 12px; }
+.topbar.tight-3 .topsearch { width: 40px; min-width: 0; flex: none; padding: 0 10px; }
+.topbar.tight-3 .topsearch input { width: 0; min-width: 0; padding: 0; }
+.topbar.tight-3 .topsearch:focus-within { width: 240px; }
+.topbar.tight-3 .topsearch:focus-within input { width: auto; flex: 1; }
+/* Automation and Apps leave the top bar; they stay in Settings and the command menu (Ctrl K). */
+.topbar.tight-4 .topnav .nav-extra { display: none; }
+.topbar.tight-5 .logo { font-size: 0; gap: 0; }
+.topbar.tight-5 .app-switch button { font-size: 0; gap: 0; padding: 6px 8px; }
+.topbar.tight-5 .app-switch button .icon { width: 16px; height: 16px; }
+@media (max-width: 1420px) {
+  .sidebar { width: 224px; }
+  .content { padding: 20px 20px 32px; }
+  .release-meters { display: none; }
+}
+
+/* Chinese, Japanese and Korean may break between any two characters, which stacks a narrow heading letter by letter. */
+th:lang(zh), th:lang(ja), th:lang(ko), button:lang(zh), button:lang(ja), button:lang(ko) { word-break: keep-all; }
+
+/* table cells marked .right align their content, they don't float out of the row */
+td.right, th.right { float: none; text-align: right; }
+
+/* dialog fields: labels are bold, values are not */
+.modal label input, .modal label select, .modal label textarea, .form-grid label input, .form-grid label select, .add-run label select { font-weight: 400; }
+
+/* selects that sit inside a sentence stay compact */
+.access-mode select, p select, .meta select, label > span select { min-height: 28px; height: 28px; padding: 0 26px 0 8px !important; font-size: 13px; vertical-align: middle; }
+
+/* runs: the run list and the open run share the width without overflowing */
+.runs { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }
+.runs > * { min-width: 0; }
+.run-detail .actions, .run-filter { flex-wrap: wrap; row-gap: 6px; }
+.run-title button, .runs-bar button, .cases-bar button { white-space: nowrap; flex: none; }
+.legend:has(> .legend-row) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.cases-bar .find, .cases-bar select { min-height: 36px; font-size: 14px; padding: 7px 10px; }
+.state-pick select, .board-tools select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5' fill='none' stroke='%235f6773' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 8px center !important; background-size: 16px !important; }
+.sub-add button, .access-add button, .jql-row button { min-height: 36px; }
+
+/* ---- Round three: roomier forms ----
+   Fields are 40px with 12px side padding and a slightly firmer border; labels sit 6px above their field;
+   fields are 18px apart; each form has 24px of padding and its actions sit apart under a divider. */
+:root { --field-h: 40px; --field-border: #d3d8de; --field-border-hover: #b5bcc6; }
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden]), select) { min-height: var(--field-h); padding: 9px 12px; }
+:where(textarea) { padding: 10px 12px; line-height: 1.5; min-height: 88px; }
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden]), select, textarea) { border-color: var(--field-border); }
+input:not([type=checkbox], [type=radio]):hover:not(:focus):not(:disabled), select:hover:not(:focus):not(:disabled), textarea:hover:not(:focus):not(:disabled) {
+  border-color: var(--field-border-hover) !important; }
+input, select, textarea { transition: border-color 0.12s, box-shadow 0.12s; }
+
+.form-grid input, .form-grid select, .add-run input[type=text], .add-run > label input, .add-run select, .access-add select,
+.access-filter, .jira-form input, .jql-row select, .cmp-add select, .cmp-add input, .sub-add input, .sub-add select, .cases-bar .find, .cases-bar select {
+  min-height: var(--field-h); padding: 9px 12px; border-color: var(--field-border); }
+.form-grid textarea, .steps-edit textarea { padding: 10px 12px; line-height: 1.5; border-color: var(--field-border); border-radius: 8px; }
+.form-grid textarea { min-height: 88px; }
+.access-add button, .sub-add button, .jql-row button, .cases-bar button, .runs-bar button, .board-head button { min-height: var(--field-h); padding: 0 16px; }
+
+/* labels above fields, a little air between label and field */
+.form-grid label, .add-run > label, .add-run .row label, .modal label, .jira-form label { gap: 6px; line-height: 1.3; }
+
+/* test case and test run forms: padded, grouped, actions under a divider on the right */
+.case-form, .add-run { padding: 24px !important; display: flex; flex-direction: column; gap: 18px; }
+.case-form h3, .add-run h3 { margin: 0; font-size: 17px; font-weight: 650; }
+.form-grid { gap: 18px 16px; }
+.form-grid.case-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.form-grid.case-fields > label { grid-column: span 2; }
+.form-grid.case-fields > label.wide { grid-column: 1 / -1; }
+.form-grid.case-fields > label:nth-child(2), .form-grid.case-fields > label:nth-child(3) { grid-column: span 3; }
+.add-run .row { gap: 16px; }
+.case-form .actions, .add-run .actions { display: flex; justify-content: flex-end; gap: 10px; margin: 6px 0 0; padding-top: 18px; border-top: 1px solid var(--line-2); }
+.case-form .actions button, .add-run .actions button { min-height: var(--field-h); padding: 0 18px; }
+.case-gaps { margin: 0; }
+
+/* steps table: each step gets room to write in */
+.steps-edit { margin: 0; border-collapse: separate; border-spacing: 0 8px; }
+.steps-edit th { padding: 0 6px 2px; border-bottom: 0; }
+.steps-edit td { padding: 0 6px; }
+.steps-edit td:first-child { width: 28px; padding: 10px 0 0; text-align: center; color: var(--ink-3); font-weight: 600; }
+.steps-edit textarea { min-height: 72px; }
+.steps-edit td:last-child { width: 36px; padding-top: 4px; }
+.map-row { gap: 10px; margin: 0; }
+.map-row select { min-height: var(--field-h); max-width: 340px; font-size: 14px; padding: 9px 12px; }
+
+/* run scope: each choice is its own row with room around it */
+.run-scope { padding: 6px 0; gap: 0; border-color: var(--field-border); }
+.run-scope label { padding: 10px 16px; gap: 10px; }
+.run-scope label + label { border-top: 1px solid var(--line-2); }
+.run-scope select { margin: 8px 0 0 26px; min-width: 320px; min-height: var(--field-h); }
+
+/* dialogs: wider, more space between fields */
+.modal { width: 600px; padding: 28px 32px; gap: 18px; }
+.modal .row { gap: 16px; }
+.modal input:not([type=checkbox], [type=radio]), .modal select { height: var(--field-h); min-height: var(--field-h); padding: 0 12px; border-color: var(--field-border); }
+.modal textarea { padding: 10px 12px; min-height: 96px; }
+.modal-actions { margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line-2); gap: 10px; }
+.modal-actions button { min-height: var(--field-h); padding: 0 18px; }
+
+/* item panel: the editable fields get the same height and spacing */
+.panel-picks { gap: 12px 20px; margin-bottom: 16px; }
+.panel-picks label, .date-pick { display: inline-flex; align-items: center; gap: 8px; }
+.panel select, .panel input:not([type=checkbox], [type=radio]) { min-height: 38px; }
+.date-pick input { min-height: 38px; padding: 0 12px; border-radius: 8px; }
+.sub-add { gap: 8px; }
+.panel h4 { margin: 22px 0 10px; }
+.board-tools .find input, .topsearch input, .palette input, .find input { min-height: 0; }
+.case-form > button.link, .add-run > button.link { align-self: flex-start; }
+.map-row > .meta:first-child { font-size: 13px; font-weight: 600; color: var(--ink-2); }

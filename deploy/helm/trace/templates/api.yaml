@@ -1,0 +1,66 @@
+{{- $name := printf "%s-api" (include "trace.fullname" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "trace.selector" (list . "api") | nindent 4 }}
+  ports: [{ name: http, port: 3000, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector:
+    matchLabels: {{- include "trace.selector" (list . "api") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "trace.selector" (list . "api") | nindent 8 }}
+      annotations:
+        checksum/secrets: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      {{- include "trace.podExtras" . | nindent 6 }}
+      {{- include "trace.podSecurity" (list . 1000) | nindent 6 }}
+      containers:
+        - name: api
+          image: {{ include "trace.image" (list . .Values.api.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            {{- include "trace.databaseEnv" . | nindent 12 }}
+            {{- include "trace.mqttEnv" . | nindent 12 }}
+            - name: MQTT_URL
+              value: mqtt://{{ include "trace.fullname" . }}-broker:1883
+            {{- if .Values.notifier.smtpSecret }}
+            - name: SMTP_URL
+              valueFrom: { secretKeyRef: { name: {{ .Values.notifier.smtpSecret }}, key: smtp-url } }
+            {{- end }}
+            - name: TRACE_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: {{ include "trace.secretName" . }}, key: trace-secret-key } }
+            - { name: PUBLIC_URL, value: {{ .Values.publicUrl | quote }} }
+            - { name: ALLOW_SIGNUP, value: {{ .Values.allowSignup | toString | quote }} }
+            # The web pods proxy the API, so the audit log reads the address they forward.
+            - { name: TRUST_PROXY, value: "1" }
+            {{- range $k, $v := .Values.api.env }}
+            - { name: {{ $k }}, value: {{ $v | toString | quote }} }
+            {{- end }}
+            {{- with .Values.api.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports: [{ name: http, containerPort: 3000 }]
+          # Migrations run on start, so give the first start time.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}

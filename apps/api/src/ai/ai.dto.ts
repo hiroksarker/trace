@@ -1,0 +1,66 @@
+import { IsIn } from 'class-validator';
+import { ASSIST_KINDS, type AssistKind } from './assist.js';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { REJECT_REASONS, type RejectReason } from './feedback.js';
+import { TestStepDto } from '../testing/testing.dto.js';
+
+export class UpdateAiSettingsDto {
+  /** Claude model ID, such as `claude-opus-5-5`. */
+  @IsOptional() @IsString() @Matches(/^claude-[a-z0-9.-]{1,60}$/, { message: 'model must be a Claude model ID' })
+  model?: string;
+
+  /** The team's own Anthropic API key. Leave out to keep the stored key. */
+  @IsOptional() @IsString() @Length(20, 400)
+  apiKey?: string;
+
+  /** Tokens, sent and received, the workspace may use in a calendar month (UTC). Null takes the limit away. */
+  @IsOptional() @IsInt() @Min(1000) @Max(1_000_000_000_000)
+  monthlyTokenLimit?: number | null;
+}
+
+/** Why a draft was turned down; the next drafts in the project learn from it. */
+export class RejectDraftDto {
+  @IsOptional() @IsIn(REJECT_REASONS) reason?: RejectReason;
+  @IsOptional() @IsString() @Length(0, 500) note?: string;
+}
+
+export class AiOutcomeDto {
+  /** What became of the text: posted as written, changed first, or thrown away. */
+  @IsIn(['used', 'edited', 'not_used']) outcome!: 'used' | 'edited' | 'not_used';
+}
+
+export class AiUsageQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(365) days?: number;
+}
+
+/** Edits a person makes to a draft before accepting it. */
+export class AcceptDraftDto {
+  @IsOptional() @IsString() @Length(1, 300) title?: string;
+  @IsOptional() @IsString() preconditions?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => TestStepDto)
+  steps?: TestStepDto[];
+}
+
+export class ListDraftsQuery {
+  @IsOptional() @Matches(/^(pending|accepted|rejected|all)$/) status?: string;
+}
+
+/** What to read and where the tests run, when generating cases from a ticket's requirements. */
+export class DesignRequestDto {
+  /** Links to the requirement's wiki pages, beyond the ones the ticket already links to. */
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @Length(1, 2000, { each: true })
+  pages?: string[];
+
+  /** Requirement text pasted in: meeting decisions, a spec that lives elsewhere. */
+  @IsOptional() @IsString() @Length(0, 50000) notes?: string;
+
+  /** Where the tests run, such as Web, iOS or API; the first is the main one. */
+  @IsOptional() @IsArray() @ArrayMaxSize(6) @IsString({ each: true }) @Length(1, 30, { each: true })
+  surfaces?: string[];
+}
+
+export class AssistDto {
+  /** What to write: a reply to the last comment, a status update, a summary of the comments, or a clearer description. */
+  @IsIn(ASSIST_KINDS) kind!: AssistKind;
+}

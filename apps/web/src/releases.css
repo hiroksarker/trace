@@ -1,0 +1,65 @@
+/* Releases page: Jira's release list, grouped by status */
+.rel-page { display: flex; flex-direction: column; gap: 14px; }
+.rel-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rel-toolbar .spacer { flex: 1; }
+.rel-toolbar > button, .rel-filter > button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font-size: 13.5px; color: var(--ink-2); }
+.rel-toolbar > button.on, .rel-filter > button.on { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 45%, transparent); color: var(--brand-dark); font-weight: 600; }
+.rel-toolbar > button.primary { color: #fff; }
+.rel-search { display: inline-flex; align-items: center; gap: 6px; height: 34px; width: 220px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-3); }
+.rel-search:focus-within { border-color: var(--brand); box-shadow: var(--ring); }
+.rel-search input { border: 0; outline: 0; background: none; flex: 1; min-width: 0; font-size: 13.5px; color: var(--ink); padding: 0; }
+.rel-filter { position: relative; }
+.rel-filter-pop { min-width: 180px; padding: 6px; }
+.rel-filter-pop label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13.5px; color: var(--ink); cursor: pointer; }
+.rel-filter-pop label:hover { background: var(--page-soft); }
+
+.rel-table-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--card-shadow); overflow-x: auto; }
+.rel-table { width: 100%; min-width: 980px; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; }
+.rel-table col.c-name { width: 15%; }
+.rel-table col.c-status { width: 144px; }
+.rel-table col.c-driver { width: 13%; }
+.rel-table col.c-progress { width: 13%; }
+.rel-table col.c-date { width: 184px; }
+.rel-table col.c-actions { width: 44px; }
+.rel-table th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--ink-2); padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--page-soft); white-space: nowrap; }
+.rel-table td { padding: 0 14px; height: 46px; border-bottom: 1px solid var(--line-2); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.rel-table tbody tr:not(.rel-group-head):hover td { background: color-mix(in srgb, var(--page-soft) 70%, transparent); }
+.rel-table tbody:last-child tr:last-child td { border-bottom: 0; }
+.rel-name button.link { font-size: 13.5px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; text-align: left; }
+.rel-name button.link:hover { text-decoration: underline; }
+.rel-driver { display: table-cell; }
+.rel-driver .avatar { display: inline-grid; width: 24px; height: 24px; font-size: 10px; vertical-align: middle; margin-right: 8px; }
+.rel-date { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.rel-date.overdue { color: var(--nogo); font-weight: 600; }
+.rel-date .icon { width: 14px; height: 14px; vertical-align: -2px; }
+.rel-desc { color: var(--ink-2); }
+.rel-none { height: 40px; font-size: 13px; }
+.rel-empty { padding: 24px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--card-shadow); margin: 0; }
+
+/* status lozenges, as Jira draws them */
+.rel-status { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 18px; border: 1px solid var(--ink-4); color: var(--ink-2); background: var(--surface); }
+.rel-status.released { border-color: #7ec79a; color: #146c3d; background: #e9f6ee; }
+.rel-status.archived { border-color: var(--line); color: var(--ink-3); background: var(--page-soft); }
+
+/* group rows */
+.rel-group-head td { height: 44px; background: var(--surface); }
+.rel-toggle { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 6px 4px 0; font-size: 13px; }
+.rel-toggle .icon { color: var(--ink-3); transition: transform 0.12s; }
+.rel-toggle .icon.closed { transform: rotate(-90deg); }
+.rel-toggle .meta { font-size: 12px; }
+
+/* progress: done, in progress, to do */
+.rel-progress { display: flex; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; max-width: 200px; }
+.rel-progress i { display: block; height: 100%; }
+.rel-progress i.done { background: #5b9a3c; }
+.rel-progress i.doing { background: #3b73d9; }
+
+/* row menu */
+.rel-actions { overflow: visible !important; text-align: right; padding-right: 8px !important; }
+.rel-menu { position: relative; display: inline-block; }
+.rel-more { border: 0; background: none; padding: 4px 6px; color: var(--ink-3); border-radius: 6px; display: grid; place-items: center; }
+.rel-more:hover, .rel-more[aria-expanded=true] { background: var(--page-soft); color: var(--ink); }
+.rel-menu-pop { left: auto; right: 0; min-width: 160px; }
+.rel-table td.rel-actions { position: relative; }
+
+.release-dialog textarea { resize: vertical; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 14px; }

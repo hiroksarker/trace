@@ -1,0 +1,70 @@
+// A small made-up pizza shop for browser runs to test against (smoke.sh and the demo).
+// Sign in as ann@example.com / pizza123, add a pizza, pay. The coupon box always says
+// "Coupon not found", so a case that expects SAVE10 to work fails the way a real bug would.
+import { createServer } from 'node:http';
+
+const port = Number(process.env.PORT ?? 4050);
+
+const page = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><title>${title} - Slice</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #fff7ed; color: #1c1917; }
+  header { background: #c2410c; color: #fff; padding: 14px 28px; display: flex; gap: 20px; align-items: center; }
+  header b { font-size: 20px; } header a { color: #fff; } header .sp { flex: 1; }
+  main { max-width: 760px; margin: 32px auto; background: #fff; border-radius: 14px; padding: 28px 32px; box-shadow: 0 1px 3px #0002; }
+  label { display: block; margin: 14px 0 4px; font-weight: 600; } input { padding: 9px 10px; width: 280px; border: 1px solid #d6d3d1; border-radius: 8px; }
+  button { margin-top: 16px; background: #c2410c; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+  .pizza { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f5f5f4; padding: 12px 0; }
+  .pizza button { margin: 0; } .err { color: #b91c1c; font-weight: 600; } .ok { color: #15803d; font-weight: 700; font-size: 20px; }
+</style></head><body><header><b>Slice</b><a href="/menu">Menu</a><span class="sp"></span><a href="/cart" id="cart">Cart</a></header><main>${body}</main>
+<script>
+  const n = Number(localStorage.getItem('cart') || 0);
+  document.getElementById('cart').textContent = 'Cart (' + n + ')';
+  for (const b of document.querySelectorAll('[data-add]')) b.onclick = () => { localStorage.setItem('cart', String(n + 1)); location.reload(); };
+</script></body></html>`;
+
+const LOGIN = page('Sign in', `<h1>Sign in</h1>
+<form method="post" action="/login">
+  <label for="email">Email</label><input id="email" name="email" autocomplete="off">
+  <label for="password">Password</label><input id="password" name="password" type="password">
+  <button>Sign in</button>
+</form>`);
+
+const MENU = (who) => page('Menu', `${who ? `<p>Welcome back, ${who}</p>` : ''}<h1>Menu</h1>
+<div class="pizza"><span>Margherita <small>$12.50</small></span><button data-add>Add Margherita</button></div>
+<div class="pizza"><span>Pepperoni <small>$14.00</small></span><button data-add>Add Pepperoni</button></div>`);
+
+const CART = page('Cart', `<h1>Your cart</h1><p id="total"></p>
+<label for="coupon">Coupon</label><input id="coupon"> <button id="apply" type="button">Apply</button><p id="msg"></p>
+<form method="post" action="/order"><button>Place order</button></form>
+<script>
+  document.getElementById('total').textContent = 'Total: $' + (Number(localStorage.getItem('cart') || 0) * 12.5).toFixed(2);
+  document.getElementById('apply').onclick = () => { const m = document.getElementById('msg'); m.className = 'err'; m.textContent = 'Coupon not found'; };
+</script>`);
+
+const DONE = page('Order placed', `<p class="ok">Order placed</p><p>Your pizza is on its way.</p><script>localStorage.removeItem('cart')</script>`);
+
+createServer((req, res) => {
+  const url = new URL(req.url ?? '/', 'http://x');
+  const html = (code, body) => {
+    res.writeHead(code, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(body);
+  };
+  if (req.method === 'POST' && url.pathname === '/login') {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      const f = new URLSearchParams(body);
+      if (f.get('email') === 'ann@example.com' && f.get('password') === 'pizza123') {
+        res.writeHead(303, { location: '/menu?who=Ann' });
+        return res.end();
+      }
+      html(401, LOGIN.replace('<form', '<p class="err">Wrong email or password</p><form'));
+    });
+    return;
+  }
+  if (req.method === 'POST' && url.pathname === '/order') return html(200, DONE);
+  if (url.pathname === '/' || url.pathname === '/login') return html(200, LOGIN);
+  if (url.pathname === '/menu') return html(200, MENU(url.searchParams.get('who')));
+  if (url.pathname === '/cart') return html(200, CART);
+  html(404, page('Not found', '<h1>Not found</h1>'));
+}).listen(port, () => console.log(`demo shop on :${port}`));

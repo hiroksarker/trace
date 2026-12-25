@@ -1,0 +1,62 @@
+/* The bell in the top bar and its panel, as in Jira. */
+.nt-bell { position: relative; }
+.nt-bell-button { position: relative; padding: 6px !important; border-radius: 50% !important; display: grid; place-items: center; }
+.nt-bell-button .icon { width: 18px; height: 18px; }
+.nt-badge { position: absolute; top: -3px; right: -5px; min-width: 17px; padding: 0 4px; border-radius: 9px; background: #c9372c; color: #fff;
+  font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.nt-panel { position: absolute; top: calc(100% + 8px); right: -40px; width: 420px; max-height: min(620px, calc(100vh - 80px)); display: flex;
+  flex-direction: column; background: #fff; border-radius: 10px; z-index: 40;
+  box-shadow: 0 12px 28px rgba(9, 30, 66, 0.18), 0 0 1px rgba(9, 30, 66, 0.31); }
+.nt-panel-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; }
+.nt-panel-head b { font-size: 17px; font-weight: 650; }
+.nt-only { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-3); }
+.nt-panel-bar { display: flex; align-items: center; padding: 2px 16px 8px; font-size: 12.5px; border-bottom: 1px solid var(--line); }
+.nt-panel-bar .link { font-size: 12.5px; padding: 0; }
+.nt-panel .nt-list { overflow-y: auto; flex: 1; padding: 4px; }
+.nt-all { border: none; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; padding: 11px; background: #fafbfc;
+  color: var(--brand); font-weight: 600; font-size: 13px; }
+.nt-all:hover:not(:disabled) { background: #f1f4f7; }
+
+.nt-list { list-style: none; margin: 0; }
+.nt-row { display: flex; align-items: center; gap: 6px; border-radius: 8px; padding-right: 8px; }
+.nt-row:hover { background: #f6f8fa; }
+.nt-row + .nt-row { border-top: 1px solid var(--line-2, #f0f2f4); }
+.nt-row.unread { background: #f3f8fc; }
+.nt-row.unread:hover { background: #ebf3fa; }
+.nt-open { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; border: none; background: none; text-align: left;
+  padding: 10px 8px; }
+.nt-open:hover:not(:disabled) { background: none; }
+.nt-icon { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #eef1f4; color: var(--ink-2); }
+.kind-assigned .nt-icon, .kind-qa .nt-icon, .kind-reported .nt-icon { background: var(--brand-soft, #e6f2f8); color: var(--brand); }
+.kind-overdue .nt-icon, .kind-defect .nt-icon { background: #ffeceb; color: #c9372c; }
+.nt-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nt-title { font-size: 13.5px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.nt-row.unread .nt-title { font-weight: 600; }
+.nt-meta { font-size: 12px; }
+.nt-mail.bad { color: #c9372c; font-weight: 600; }
+.nt-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); flex: none; }
+.nt-dot-button { border: none; background: none; padding: 8px; border-radius: 50%; display: grid; place-items: center; }
+.nt-dot-button:hover:not(:disabled) { background: #e9edf1; }
+.nt-row:not(.unread) .nt-dot-button .nt-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-4); opacity: 0; }
+.nt-row:not(.unread):hover .nt-dot-button .nt-dot { opacity: 1; }
+.nt-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 24px; text-align: center; font-size: 13px; }
+
+/* The Notifications page. */
+.nt-page { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+.nt-page .fy-group h3 { margin-top: 18px; }
+.nt-more { margin: 14px 0; }
+.nt-settings { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; position: sticky; top: 12px; }
+.nt-settings h2 { margin: 0 0 12px; font-size: 15px; font-weight: 650; }
+.nt-setting { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-size: 13.5px; line-height: 1.45; }
+.nt-setting .meta { font-size: 12.5px; }
+.nt-setting > .icon { margin-top: 2px; color: var(--brand); flex: none; }
+.nt-setting input { margin-top: 3px; }
+.nt-setting.off b { color: var(--ink-3); }
+.nt-zone { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; margin: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.nt-zone .icon { flex: none; margin-top: 1px; }
+@media (max-width: 1000px) {
+  .nt-page { grid-template-columns: 1fr; }
+  .nt-settings { position: static; }
+}
+.nav-badge.info { background: var(--brand); }
+.live-dot { flex: none; }

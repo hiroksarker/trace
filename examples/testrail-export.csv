@@ -1,0 +1,6 @@
+ID,Title,Section,Section Hierarchy,Type,Priority,Preconditions,Steps (Step),Steps (Expected Result),Steps,Expected Result,References
+C101,Pay with a valid card,Checkout,Web > Checkout,Functional,High,A cart with one item,"1. Enter card 4242
+2. Press Pay","1. Card is accepted
+2. Order confirmation shows",,,SHOP-2
+C102,Declined card,Checkout,Web > Checkout,Functional,Medium,,,,Pay with a card the bank declines,An error says the card was declined,"SHOP-2, SHOP-99"
+C103,Email receipt,Email,Web > Email,Regression,Low,An order exists,,,Open the inbox,A receipt is there,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="checkout">
+    <testcase classname="checkout.spec.ts" name="pays by card" time="1.2"/>
+    <testcase classname="checkout.spec.ts" name="rejects expired card" time="0.4">
+      <failure message="expected 402, got 200"/>
+    </testcase>
+  </testsuite>
+</testsuites>

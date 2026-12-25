@@ -1,0 +1,46 @@
+{{- $name := printf "%s-ingest" (include "trace.fullname" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.ingest.service.type }}
+  selector: {{- include "trace.selector" (list . "ingest") | nindent 4 }}
+  ports: [{ name: http, port: {{ .Values.ingest.service.port }}, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.ingest.replicas }}
+  selector:
+    matchLabels: {{- include "trace.selector" (list . "ingest") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "trace.selector" (list . "ingest") | nindent 8 }}
+      annotations:
+        checksum/secrets: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      {{- include "trace.podExtras" . | nindent 6 }}
+      {{- include "trace.podSecurity" (list . 65532) | nindent 6 }}
+      containers:
+        - name: ingest
+          image: {{ include "trace.image" (list . .Values.ingest.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            {{- include "trace.databaseEnv" . | nindent 12 }}
+            {{- include "trace.mqttEnv" . | nindent 12 }}
+            - name: MQTT_URL
+              value: tcp://{{ include "trace.fullname" . }}-broker:1883
+          ports: [{ name: http, containerPort: 3001 }]
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+          resources: {{- toYaml .Values.ingest.resources | nindent 12 }}

@@ -1,0 +1,25 @@
+Trace is starting. The API applies database migrations on its first start, which takes a minute.
+
+{{- if .Values.ingress.enabled }}
+
+Open {{ .Values.publicUrl }} (ingress host {{ .Values.ingress.host }}).
+{{- else }}
+
+Reach the web app with:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "trace.fullname" . }}-web 8080:{{ .Values.web.service.port }}
+and open http://localhost:8080
+{{- end }}
+
+Create the first account and workspace on the sign-in page{{ if not .Values.allowSignup }} (sign-up is off: turn on allowSignup for the first account){{ end }}.
+{{- if .Values.allowSignup }} Then set allowSignup=false and upgrade, so strangers can't sign up.{{ end }}
+
+CI uploads JUnit results to the ingest service on port {{ .Values.ingest.service.port }}
+{{- if .Values.ingress.ingestHost }} at https://{{ .Values.ingress.ingestHost }}{{ end }}.
+
+{{- if not .Values.runner.enabled }}
+
+To run plain-English browser tests in the cluster, make an agent token for a workspace and set
+runner.enabled=true, runner.workspace=<workspace id> and runner.token=trc_... (or runner.existingSecret).
+{{- end }}
+
+Check the install with: helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

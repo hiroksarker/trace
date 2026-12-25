@@ -1,0 +1,45 @@
+.steps-edit .shared-row > td { padding-top: 2px; }
+.steps-edit .shared-row > td:first-child { padding-top: 12px; }
+.shared-use { border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 8px; background: var(--page-soft); padding: 8px 12px; font-size: 13.5px; }
+.shared-use-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.shared-use-head .icon, .shared-mark .icon { width: 14px; height: 14px; color: var(--brand); }
+.shared-use ol { margin: 6px 0 0; padding-left: 26px; display: grid; gap: 3px; color: var(--ink-2); }
+.steps-edit td.step-tools { width: 34px; white-space: normal; }
+.step-tools .icon-btn { display: grid; place-items: center; width: 26px; height: 24px; }
+.step-tools .icon-btn:disabled { opacity: 0.3; }
+.steps-add { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.steps-add select { width: auto; max-width: 280px; }
+.steps-view tr.shared-mark td { background: var(--page-soft); padding: 5px 6px; font-size: 13px; }
+.steps-view tr.shared-mark b { font-weight: 600; }
+
+.data-start { margin: 8px 0 12px; }
+.data-edit { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0 14px; }
+.data-head { display: flex; align-items: center; }
+.data-head h4 { margin: 0; font-size: 14px; }
+.data-edit > .meta { margin: 4px 0 10px; }
+.data-scroll { overflow-x: auto; }
+.data-edit table { border-collapse: separate; border-spacing: 4px; margin-left: -4px; }
+.data-edit th, .data-edit td { padding: 0; vertical-align: middle; }
+.data-edit td.num { color: var(--ink-3); padding-right: 4px; font-size: 13px; text-align: right; min-width: 18px; }
+.data-edit input { width: 100%; min-width: 150px; height: 34px; padding: 0 10px; border: 1px solid var(--field-border, var(--line)); border-radius: 8px; font: inherit; font-size: 13.5px; box-sizing: border-box; }
+.data-edit th input { font-family: var(--mono); background: var(--page-soft); }
+.data-col { display: flex; align-items: center; }
+
+.data-view { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 10px; }
+.data-view th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.data-view td { padding: 6px 8px; border-bottom: 1px solid var(--line-2); overflow-wrap: break-word; }
+.data-view.pickable tbody tr { cursor: pointer; }
+.data-view.pickable tbody tr:hover { background: var(--page-soft); }
+.data-view tr.on td { background: var(--brand-soft); }
+.data-view .row-pick { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.data-view .row-note { color: var(--ink-3); font-size: 12.5px; }
+.rows-badge { white-space: nowrap; }
+
+.shared-page { display: grid; gap: 12px; }
+.shared-bar, .shared-set-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.shared-bar p { margin: 0; max-width: 640px; }
+.shared-page .shared-set { margin: 0; }
+.shared-name { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14.5px; cursor: pointer; text-align: left; }
+.shared-uses { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 0; }
+.shared-uses .chip { font-family: inherit; }
+.steps-add select { font-size: 13px; }

@@ -1,0 +1,27 @@
+{
+  "id": "webhook",
+  "name": "Webhook",
+  "publisher": "Trace",
+  "category": "Automation",
+  "summary": "Send events as signed JSON to any address, for your own scripts, Zapier, n8n or Make.",
+  "description": "POSTs each event as JSON: the event Trace published, a one-line summary and a link. Every request carries x-trace-event, x-trace-delivery and x-trace-signature (sha256 HMAC of the body with the install's signing secret, shown once), so the receiver can check it came from Trace. Failed deliveries are retried for about seven hours.",
+  "docs": "https://github.com/hiroksarker/trace#apps-and-webhooks",
+  "kind": "webhook",
+  "format": "json",
+  "url": {
+    "label": "Payload URL",
+    "placeholder": "https://example.com/trace-events",
+    "hosts": []
+  },
+  "defaultEvents": [
+    "work_item.created",
+    "defect.created",
+    "work_item.updated",
+    "test_run.completed"
+  ],
+  "setup": [
+    "Paste the address that should receive events.",
+    "Copy the signing secret shown after you install; it is shown once.",
+    "Check x-trace-signature on each request: sha256= followed by the HMAC-SHA256 of the raw body."
+  ]
+}

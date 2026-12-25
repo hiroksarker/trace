@@ -1,0 +1,113 @@
+/* The project Summary, laid out like Jira's. */
+.sum { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.sum .meta { color: var(--ink-3); font-size: 12.5px; }
+.link-plain { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); border-radius: 4px; }
+.link-plain:hover { color: var(--brand); text-decoration: underline; }
+.link-plain:focus-visible { box-shadow: var(--ring); }
+
+.sum-filter { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sum-faces { display: flex; align-items: center; }
+.sum-face { all: unset; cursor: pointer; border-radius: 50%; margin-left: -6px; box-shadow: 0 0 0 2px var(--page); transition: transform 0.12s; }
+.sum-face:first-child { margin-left: 0; }
+.sum-face:hover { transform: translateY(-2px); z-index: 1; }
+.sum-face:focus-visible { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--brand); }
+.sum-face.on { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--brand); z-index: 2; }
+.sum-more { margin-left: 6px; font-size: 12.5px; color: var(--ink-3); }
+.sum-avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; color: #fff; font-weight: 600; line-height: 1; }
+.sum-avatar.none { background: #dfe1e6; color: #44546f; }
+.sum-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); border: 1px solid #b9dbe8; font-size: 13px; }
+.sum-chip .icon { width: 12px; height: 12px; }
+.sum-scope { margin-left: auto; }
+
+.sum-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.sum-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); text-align: left; transition: box-shadow 0.12s, border-color 0.12s; }
+.sum-card:hover { border-color: #b9dbe8; box-shadow: var(--lift); }
+.sum-card > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sum-card b { font-size: 16px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sum-card-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--ink-2); flex: none; }
+.sum-card-ic .icon { width: 18px; height: 18px; }
+.sum-card-ic.good { color: #22a06b; }
+.sum-card-ic.clock { color: #c25100; }
+
+.sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.sum-tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 20px; min-width: 0; display: flex; flex-direction: column; }
+.sum-tile.wide { grid-column: 1 / -1; }
+.sum-tile h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.sum-sub { margin: 2px 0 16px; font-size: 13.5px; color: var(--ink-2); }
+.sum-sub .link, .sum-tile > .link { font-size: inherit; }
+.sum-tile > .link { align-self: flex-start; margin-top: 10px; }
+
+.sum-donut { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.sum-donut svg { flex: none; }
+.sum-donut path { cursor: pointer; transition: opacity 0.12s; }
+.sum-donut-n { font-size: 30px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.sum-donut-label { font-size: 13px; fill: var(--ink-2); }
+.sum-donut-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; max-height: 240px; overflow: auto; }
+.sum-donut-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.sum-donut-legend b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.sum-sprint-card { gap: 10px; }
+.sum-sprint-card .sum-sub { margin-bottom: 4px; }
+.sum-sprint-card .sprint-goal { white-space: normal; }
+.sum-sprint-num { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.sum-sprint-num b { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum-sprint-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 6px 0 0; font-size: 13.5px; }
+.sum-sprint-facts dt { color: var(--ink-3); }
+.sum-sprint-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.sum-activity { list-style: none; margin: 0; padding: 0; }
+.sum-activity h4 { margin: 10px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.sum-activity li:first-child h4 { margin-top: 0; }
+.sum-act { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.sum-act-line { font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+.sum-act-line strong { color: var(--brand); font-weight: 500; }
+.sum-ref { all: unset; cursor: pointer; color: var(--brand); }
+.sum-ref:hover { text-decoration: underline; }
+.sum-ref:focus-visible { box-shadow: var(--ring); border-radius: 3px; }
+.sum-lozenge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; font-size: 11.5px; font-weight: 600; line-height: 18px; vertical-align: 1px; text-transform: none; }
+.sum-lozenge.todo { background: #dfe1e6; color: #44546f; }
+.sum-lozenge.progress { background: #e9f2ff; color: #0055cc; }
+.sum-lozenge.done { background: #dcfff1; color: #216e4e; }
+
+.sum-bar { cursor: pointer; }
+.chart .axis { stroke: var(--ink-4); stroke-width: 1; }
+.sum-bar-labels { display: flex; margin-top: -6px; }
+.sum-bar-labels > * { flex: 1; justify-content: center; font-size: 13px; color: var(--ink-2); }
+.sum-tile .tooltip { transform: translateY(-50%); }
+
+.sum-dist { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.sum-dist th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 0 0 8px; }
+.sum-dist th:first-child, .sum-dist td:first-child { width: 36%; }
+.sum-dist td { padding: 6px 0; font-size: 13.5px; vertical-align: middle; }
+.sum-dist td:first-child .link-plain { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-share { position: relative; height: 24px; background: #e9ebee; border-radius: 4px; overflow: hidden; }
+.sum-share i { position: absolute; inset: 0 auto 0 0; background: #626f86; border-radius: 4px; }
+.sum-share span { position: absolute; top: 0; line-height: 24px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum-share span.in { left: 8px; color: #fff; }
+.sum-share span.out { color: var(--ink); }
+
+.type-ic { width: 16px; height: 16px; flex: none; }
+.type-ic.story { color: #22a06b; }
+.type-ic.bug { color: #c9372c; }
+.type-ic.task { color: #1d7afc; }
+.type-ic.epic { color: #8f7ee7; }
+.type-ic.subtask { color: #4bade8; }
+
+.sum-epic-legend { margin: 0 0 12px; }
+.sum-epics { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.sum-epic-name { font-size: 13.5px; margin-bottom: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; }
+.sum-epic-name .mono { color: var(--ink-3); }
+.sum-epic-bar { display: flex; gap: 2px; height: 24px; border-radius: 4px; overflow: hidden; }
+.sum-epic-bar i { display: block; min-width: 3px; color: #fff; font-style: normal; font-size: 12.5px; font-weight: 600; line-height: 24px; padding-left: 8px; overflow: hidden; white-space: nowrap; }
+
+.sum-section { margin: 12px 0 -4px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.sum > .dash { gap: 16px; }
+
+@media (max-width: 1100px) {
+  .sum-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .sum-grid { grid-template-columns: 1fr; }
+  .sum-scope { margin-left: 0; width: 100%; }
+}
+.sum-tile button.link, .sum-sub button.link { font-size: 13.5px; }

@@ -1,0 +1,88 @@
+name: Release
+# Push a tag such as v0.2.0 to publish:
+# - `trace` CLI binaries,
+# - container images ghcr.io/<owner>/trace-{api,web,broker,ingest,notifier,runner}:0.2.0,
+# - the Helm chart and an air-gapped bundle with every image, attached to the GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: services/go.mod, cache-dependency-path: services/go.sum }
+      - name: Build
+        working-directory: services
+        run: |
+          mkdir -p ../dist
+          for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
+            os=${target%/*}; arch=${target#*/}; ext=""; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X main.version=${GITHUB_REF_NAME#v}" \
+              -o ../dist/trace-$os-$arch$ext ./cmd/trace
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: api, dockerfile: apps/api/Dockerfile, context: ".", arg: "" }
+          - { name: web, dockerfile: apps/web/Dockerfile, context: ".", arg: "" }
+          - { name: runner, dockerfile: apps/runner/Dockerfile, context: ".", arg: "" }
+          - { name: broker, dockerfile: services/Dockerfile, context: services, arg: "SERVICE=broker" }
+          - { name: ingest, dockerfile: services/Dockerfile, context: services, arg: "SERVICE=ingest" }
+          - { name: notifier, dockerfile: services/Dockerfile, context: services, arg: "SERVICE=notifier" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.arg }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          # The chart asks for the version without its leading v.
+          tags: ghcr.io/${{ steps.v.outputs.owner }}/trace-${{ matrix.name }}:${{ steps.v.outputs.version }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  bundle:
+    needs: images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Chart and air-gapped bundle
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          for c in api web broker ingest notifier runner; do
+            docker pull ghcr.io/$OWNER/trace-$c:$V
+            docker tag ghcr.io/$OWNER/trace-$c:$V ghcr.io/hiroksarker/trace-$c:$V
+          done
+          docker pull docker.io/library/postgres:17-alpine
+          scripts/airgap-bundle.sh "$V" --local
+          helm package deploy/helm/trace --version "$V" --app-version "$V"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            trace-*.tgz
+            trace-airgap-*.tar.gz

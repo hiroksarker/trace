@@ -1,0 +1,241 @@
+// Takes every picture in docs/guide from a demo workspace filled by the seed scripts, so the pictures
+// can be made again when the app changes and never show anyone's real work. See docs/CONTRIBUTING.md.
+//   URL=http://localhost:5173 EMAIL=... PASSWORD=... TEAM_PASSWORD=... node scripts/guide-screenshots.mjs [name...]
+// With names, only those pictures are taken. Needs Playwright with Chromium.
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const URL_ = process.env.URL ?? 'http://localhost:5173';
+const { EMAIL, PASSWORD, TEAM_PASSWORD } = process.env;
+const out = process.env.OUT ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'images', 'guide');
+/** THEME=dark takes them in dark mode, to check a page in both. */
+const theme = process.env.THEME ?? 'light';
+const only = new Set(process.argv.slice(2));
+await mkdir(out, { recursive: true });
+
+const signIn = async (email, password) => {
+  const post = await fetch(`${URL_}/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  if (!post.ok) throw new Error(`sign-in as ${email}: ${post.status}`);
+  const { token } = await post.json();
+  const me = await (await fetch(`${URL_}/v1/me`, { headers: { authorization: `Bearer ${token}` } })).json();
+  return { token, workspace: me.workspaces[0].id };
+};
+const owner = await signIn(EMAIL, PASSWORD);
+const api = async (path) => (await fetch(`${URL_}/v1${path}`, { headers: { authorization: `Bearer ${owner.token}`, 'x-trace-workspace': owner.workspace } })).json();
+const project = await api('/projects/SHOP');
+const release = project.releases.find((r) => r.name === '2.0').id;
+const dashboards = await api('/dashboards');
+
+const browser = await chromium.launch();
+const encoder = await (await browser.newContext()).newPage();
+/** Chromium's own encoder, so no image library is needed. */
+const webp = async (png) =>
+  Buffer.from(
+    await encoder.evaluate(async (data) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      return canvas.toDataURL('image/webp', 0.86).split(',')[1];
+    }, png.toString('base64')),
+    'base64',
+  );
+
+const side = (label) => async (p) => p.locator('.sidebar').getByRole('button', { name: label, exact: true }).first().click();
+const top = (label) => async (p) => p.locator('.topbar').getByRole('button', { name: label }).first().click();
+const area = (label) => async (p) => p.locator('.app-switch').getByRole('tab', { name: label }).click();
+const button = (name, n = 0) => async (p) => p.locator('main, .panel, [role=dialog], .modal').getByRole('button', { name }).nth(n).click();
+const text = (t, n = 0) => async (p) => p.locator('main').getByText(t).nth(n).click();
+const wait = (ms) => async (p) => p.waitForTimeout(ms);
+const see = (t) => async (p) => p.getByText(t).first().waitFor();
+/** Scrolls to a heading or text, near the top of the picture. */
+const to = (t) => async (p) => p.getByText(t).first().evaluate((e) => {
+  e.style.scrollMarginTop = '130px';
+  e.scrollIntoView({ block: 'start' });
+});
+/** Opens the project from For you, which lands on its board. */
+const open = (name) => async (p) => p.locator('.side-project').filter({ hasText: name }).first().click();
+const work = open('Web shop');
+const tests = area('Test Management');
+const docs = area('Wiki');
+const settings = (tab, name = 'Web shop') => async (p) => {
+  await open(name)(p);
+  await side('Project settings')(p);
+  await p.locator('.settings-nav').getByRole('button', { name: tab, exact: true }).click();
+};
+const gear = (label) => async (p) => {
+  await p.locator('.icon-menu:not(.off-menu) .menu-button').first().click();
+  await p.locator('.menu-pop').getByRole('button', { name: label }).click();
+};
+const itemPage = (ref) => ({ query: `?item=${ref}` });
+
+/** Cuts the connection once the ticket is on this device, and retitles it. Nothing is sent: the picture's browser is thrown away. */
+const offline = async (p) => {
+  await p.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('trace.brought.')), null, { timeout: 60_000 });
+  // The development server hands out the comment box only now.
+  await p.keyboard.press('m');
+  await p.locator('.ProseMirror').first().waitFor();
+  await p.getByRole('button', { name: 'Cancel' }).last().click();
+  await p.waitForTimeout(800);
+  await p.context().setOffline(true);
+  await p.getByTitle('Click to change the title').click();
+  await p.getByRole('textbox', { name: 'Title' }).fill('Apply one discount code');
+  await p.getByRole('textbox', { name: 'Title' }).press('Enter');
+  await p.locator('.off-badge').waitFor();
+};
+const offlineMenu = async (p) => p.locator('.off-badge').click();
+
+/** name: { query, as, steps, size, theme, language } */
+const SHOTS = {
+  'sign-in': { as: null },
+  'for-you': {},
+  'my-work': { steps: [side(/^My work/)] },
+  offline: {
+    ...itemPage('SHOP-4'),
+    steps: [offline, async (p) => p.keyboard.press('m'), async (p) => p.keyboard.type('Agreed with Priya on the train: one code per order.'), async (p) => p.getByRole('button', { name: /^(Save|Comment)$/ }).last().click(), offlineMenu],
+  },
+  'offline-choice': {
+    ...itemPage('SHOP-4'),
+    // A teammate's change that only this picture sees.
+    steps: [offline, async (p) => p.context().route('**/v1/items/SHOP-4', async (r) => {
+      if (r.request().method() !== 'GET') return r.abort();
+      const answer = await r.fetch();
+      return r.fulfill({ response: answer, json: { ...(await answer.json()), title: 'Apply a discount code in the cart' } });
+    }), async (p) => p.context().setOffline(false), async (p) => p.locator('.off-badge.ask').waitFor({ timeout: 30_000 }), offlineMenu],
+  },
+  notifications: { steps: [side(/^Notifications/)] },
+  'notification-bell': { steps: [async (p) => p.locator('.topbar').getByRole('button', { name: /notification/i }).first().click()] },
+  board: { steps: [work] },
+  'dark-board': { theme: 'dark', steps: [work, async (p) => p.locator('.topbar .icon-menu.right .menu-button, .topbar .icon-menu .menu-button').last().click()] },
+  'language-board': { language: 'de', steps: [work, async (p) => p.locator('.topbar .icon-menu:not(.off-menu) .menu-button').last().click()] },
+  'language-ticket': { language: 'ja', ...itemPage('SHOP-2') },
+  'board-rows': { steps: [work, async (p) => p.getByLabel('Rows', { exact: true }).selectOption({ label: 'Rows by assignee' })] },
+  'board-qa': { steps: [work, async (p) => p.locator('.board-pick').selectOption({ label: 'QA board' })] },
+  'board-settings': { steps: [work, async (p) => p.getByRole('button', { name: 'Board settings' }).click()] },
+  backlog: { steps: [work, side('Backlog')] },
+  'sprint-past': { steps: [work, side('Backlog'), async (p) => p.getByRole('button', { name: 'Show past sprints' }).click(), to('Past sprints')] },
+  'sprint-report': { steps: [work, side('Sprint reports'), async (p) => p.getByRole('radio', { name: 'Web' }).click()], size: { width: 1440, height: 1500 } },
+  'sprint-report-teams': { steps: [work, side('Sprint reports')], size: { width: 1440, height: 760 } },
+  'sprint-report-next': { steps: [work, side('Sprint reports'), async (p) => p.getByLabel('Sprint', { exact: true }).selectOption({ label: 'Sprint 8' }), async (p) => p.getByRole('radio', { name: 'Mobile' }).click()], size: { width: 1440, height: 1240 } },
+  'sprint-report-layout': { steps: [work, side('Sprint reports'), button('Teams and layout'), async (p) => p.getByRole('tab', { name: 'What the report shows' }).click()] },
+  summary: { steps: [work, side('Summary')] },
+  flow: { steps: [work, side('Flow report')] },
+  roadmap: { steps: [work, side('Roadmap')] },
+  releases: { steps: [work, side('Releases')] },
+  'project-plan': { steps: [work, side('Project plan'), see('AI drafts to review'), to(/^All$/)] },
+  'project-plan-drafts': { steps: [work, side('Project plan'), see('AI drafts to review')] },
+  'project-plan-ai': { steps: [work, side('Project plan'), button('Draft with AI')] },
+  'registers-risks': { steps: [work, side('Registers')] },
+  'registers-risk': { steps: [work, side('Registers'), text('The card provider goes down')] },
+  'registers-change': { steps: [work, side('Registers'), async (p) => p.getByRole('tab', { name: /^Change requests/ }).click(), text('Add gift cards to release 2.0'), async (p) => p.locator('.reg-decide').scrollIntoViewIfNeeded()] },
+  budget: { steps: [work, side('Budget')] },
+  'release-page': { query: `?release=${release}` },
+  'release-readiness': { query: `?release=${release}`, steps: [async (p) => p.getByRole('tab', { name: 'Readiness' }).click()] },
+  create: { steps: [work, top('Create')] },
+  ticket: itemPage('SHOP-2'),
+  'ticket-activity': { ...itemPage('SHOP-2'), steps: [to('Activity')] },
+  'ticket-undo': { ...itemPage('SHOP-2'), steps: [async (p) => p.getByRole('tab', { name: /^History/ }).click(), to('Activity')] },
+  'ticket-development': { ...itemPage('SHOP-2'), steps: [to('Development')] },
+  'ticket-tests': { ...itemPage('SHOP-2'), steps: [to(/^Tests ?\d+ failing/)] },
+  'ticket-drafts': { ...itemPage('SHOP-6'), steps: [to('AI test drafts')] },
+  epic: itemPage('SHOP-1'),
+  docs: { steps: [docs] },
+  'docs-page': { steps: [docs, async (p) => p.getByText('Checkout v2 requirements').first().click()] },
+  'docs-editor': { steps: [docs, async (p) => p.getByText('Checkout v2 requirements').first().click(), wait(800), button(/^Edit/)] },
+  'test-overview': { steps: [tests] },
+  'test-todo': { steps: [tests, side('Todo')] },
+  milestones: { steps: [tests, side('Milestones')] },
+  'test-runs': { steps: [tests, side('Test runs & results')] },
+  'test-run': { steps: [tests, side('Test runs & results'), text('Release 2.0 regression'), to(/^Build 2.0.0-rc1/), text('3-D Secure challenge opens for a card that asks')] },
+  'test-triage': { steps: [tests, side('Test runs & results'), text('Nightly #806'), button(/triage|Group/i), to('Failure triage')] },
+  'browser-run': { steps: [tests, side('Test runs & results'), text('Pizza shop in Chrome'), async (p) => p.locator('.bcase-head').nth(1).click(), to(/^Ran against/)] },
+  'test-cases': { steps: [tests, side('Test cases')] },
+  'test-case': { steps: [tests, side('Test cases'), button(/expand all/i), text('Pay with a saved card that needs 3-D Secure')] },
+  'shared-steps': { steps: [tests, side('Shared steps'), button('Sign in as a shopper')] },
+  'case-data': { steps: [tests, side('Test cases'), button(/expand all/i), text('Pay with each card we accept'), to('Pay with each card we accept')] },
+  'run-rows': { steps: [tests, side('Test runs & results'), text('Cards on staging'), text('Pay with each card we accept'), to(/^Build|^Manual · started/)], size: { width: 1536, height: 1100 } },
+  generate: { steps: [tests, side('Generate from requirements'), text(/Pay by card at checkout/), to(/^FAIL$/)] },
+  reports: { steps: [tests, side('Reports')] },
+  'report-comparison': { steps: [tests, side('Reports'), async (p) => p.getByRole('tab', { name: /Comparison/ }).click()] },
+  'ai-quality': { steps: [tests, side('AI quality')] },
+  'ai-usage': { steps: [tests, side('AI quality'), async (p) => p.getByRole('tab', { name: "Trace's own AI" }).click(), see('By feature'), button('Test drafts from a story')], size: { width: 1536, height: 1200 } },
+  'ai-reject': { ...itemPage('SHOP-6'), steps: [to('AI test drafts'), button(/^Reject$/), button('Too vague'), async (p) => p.getByPlaceholder('Anything to add?').fill('Say which error the shopper sees')] },
+  'ai-limit': { steps: [top('Apps'), text(/^Claude$/), see('Monthly token limit')] },
+  'plan-signoff': { steps: [tests, side('Test plans & sign-off')] },
+  'case-review': { steps: [tests, side('Case review')] },
+  charters: { steps: [tests, side('Exploratory sessions')] },
+  search: { steps: [top('Filters'), async (p) => p.locator('.menu-pop').getByRole('button', { name: /Untested stories/ }).click(), async (p) => p.locator('main input').first().fill('project = SHOP AND type = story AND status != done AND coverage != full'), button('Search')] },
+  'command-menu': { steps: [work, async (p) => p.keyboard.press('Control+k'), wait(300), async (p) => p.keyboard.type('checkout')] },
+  dashboard: { steps: [top('Dashboards'), async (p) => p.locator('.menu-pop').getByRole('button', { name: /Checkout health/ }).click(), wait(2500)] },
+  apps: { steps: [top('Apps')] },
+  'app-install': { steps: [top('Apps'), text('Slack')] },
+  automation: { steps: [top('Automation')] },
+  'automation-rule': { steps: [top('Automation'), text('Critical bugs are urgent')] },
+  people: { steps: [gear(/People/)] },
+  'two-step': {
+    steps: [work, async (p) => p.locator('.topbar .icon-menu:not(.off-menu) .menu-button').last().click(), async (p) => p.getByRole('button', { name: 'Two-step sign-in' }).click(),
+      async (p) => p.getByLabel('Your password').fill(PASSWORD), async (p) => p.getByRole('button', { name: 'Set it up' }).click(), see('Scan this with your phone')],
+  },
+  security: { steps: [gear(/Security/)] },
+  features: { steps: [gear(/^\s*Features/)] },
+  'settings-people': { steps: [settings('People')], size: { width: 1440, height: 1060 } },
+  'access-check': {
+    steps: [settings('People'), async (p) => p.getByLabel('Check access of').selectOption({ label: 'Noor Ahmed' }), to('Why can someone get in, or not?'), wait(400)],
+  },
+  groups: { steps: [gear(/People/), to(/^Groups$/), wait(400)], size: { width: 1440, height: 1000 } },
+  'settings-permissions': { steps: [settings('Permissions')] },
+  'settings-workflow': { steps: [settings('Workflow')] },
+  'settings-transitions': { steps: [settings('Workflow'), to(/^Transitions$/)] },
+  'settings-issue-types': { steps: [settings('Issue types')] },
+  'settings-fields': { steps: [settings('Fields & checklists')] },
+  'settings-limits': { steps: [settings('Limits & sprints')] },
+  'settings-components': { steps: [settings('Components')] },
+  'settings-case-rules': { steps: [settings('Test case rules')] },
+  'settings-result-statuses': { steps: [settings('Result statuses')] },
+  'settings-repositories': { steps: [settings('Repositories')] },
+  'settings-imports': { steps: [settings('Imports and sync', 'Moved from Jira')] },
+  'viewer-board': { as: 'vic@example.com', steps: [work] },
+};
+
+const failed = [];
+const take = async ([name, shot]) => {
+  const who = shot.as === null ? null : shot.as ? await signIn(shot.as, TEAM_PASSWORD) : owner;
+  const context = await browser.newContext({ viewport: shot.size ?? { width: 1536, height: 960 }, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce' });
+  if (who) {
+    await context.addInitScript(([t, w, k, theme, language]) => {
+      localStorage.setItem('trace.token', t);
+      localStorage.setItem('trace.workspace', w);
+      localStorage.setItem('trace.project', k);
+      localStorage.setItem('trace.theme', theme);
+      localStorage.setItem('trace.language', language);
+    }, [who.token, who.workspace, 'SHOP', shot.theme ?? theme, shot.language ?? 'en']);
+  }
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  try {
+    await page.goto(`${URL_}/${shot.query ?? ''}`);
+    await page.waitForTimeout(who ? 1800 : 900);
+    for (const step of shot.steps ?? []) {
+      await step(page);
+      await page.waitForTimeout(700);
+    }
+    await page.waitForTimeout(900);
+  } catch (e) {
+    failed.push(`${name}: ${e.message.split('\n')[0]}`);
+  }
+  await writeFile(join(out, `${name}.webp`), await webp(await page.screenshot()));
+  await context.close();
+};
+const queue = Object.entries(SHOTS).filter(([n]) => !only.size || only.has(n));
+const total = queue.length;
+await Promise.all([1, 2, 3].map(async () => {
+  while (queue.length) await take(queue.shift());
+}));
+await browser.close();
+console.log(`${total - failed.length} of ${total} pictures taken in ${out}`);
+if (failed.length) {
+  console.error(failed.join('\n'));
+  process.exitCode = 1;
+}

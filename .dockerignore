@@ -1,0 +1,6 @@
+**/node_modules
+**/dist
+**/dist-app
+.env
+.git
+backups

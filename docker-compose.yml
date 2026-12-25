@@ -1,0 +1,142 @@
+# Self-host Trace with one command: docker compose up -d --build
+# Then open http://localhost:8080. Settings come from .env (see .env.example).
+x-db-url: &db-url postgres://trace:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/trace
+x-mqtt-service: &mqtt-service
+  MQTT_USERNAME: trace-service
+  MQTT_PASSWORD: ${MQTT_SERVICE_PASSWORD:?set MQTT_SERVICE_PASSWORD in .env}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    # Sized for a small computer. A server with a few million rows does better with more: set TRACE_DB_CACHE=512MB.
+    command: postgres -c shared_buffers=${TRACE_DB_CACHE:-48MB} -c max_connections=50 -c jit=off -c autovacuum_max_workers=2
+    environment:
+      POSTGRES_USER: trace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: trace
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trace"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      DATABASE_URL: *db-url
+      MQTT_URL: mqtt://broker:1883
+      # The most the API may use for data, in MB. Raise it if importing a very large project runs out.
+      NODE_OPTIONS: --max-old-space-size=${TRACE_API_MEMORY:-512} --max-semi-space-size=4
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
+      # Encrypts each workspace's model API key at rest. Leave empty to turn AI off.
+      TRACE_SECRET_KEY: ${TRACE_SECRET_KEY:-}
+      # Google, Microsoft and SAML sign-in (see .env.example). Each is off until its values are set.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      SSO_GOOGLE_CLIENT_ID: ${SSO_GOOGLE_CLIENT_ID:-}
+      SSO_GOOGLE_CLIENT_SECRET: ${SSO_GOOGLE_CLIENT_SECRET:-}
+      SSO_MICROSOFT_CLIENT_ID: ${SSO_MICROSOFT_CLIENT_ID:-}
+      SSO_MICROSOFT_CLIENT_SECRET: ${SSO_MICROSOFT_CLIENT_SECRET:-}
+      SSO_MICROSOFT_TENANT: ${SSO_MICROSOFT_TENANT:-organizations}
+      SSO_SAML_NAME: ${SSO_SAML_NAME:-}
+      SSO_SAML_URL: ${SSO_SAML_URL:-}
+      SSO_SAML_ISSUER: ${SSO_SAML_ISSUER:-}
+      SSO_SAML_CERT: ${SSO_SAML_CERT:-}
+      SSO_ALLOWED_DOMAINS: ${SSO_ALLOWED_DOMAINS:-}
+      # The web container proxies the API, so the audit log reads the client address it forwards.
+      TRUST_PROXY: "1"
+      JIRA_EXTRA_HOSTS: ${JIRA_EXTRA_HOSTS:-}
+      TESTRAIL_EXTRA_HOSTS: ${TESTRAIL_EXTRA_HOSTS:-}
+      TRACE_SYNC_BATCH: ${TRACE_SYNC_BATCH:-}
+      # Apps (Slack, webhooks) may send to these hosts inside your network too.
+      WEBHOOK_EXTRA_HOSTS: ${WEBHOOK_EXTRA_HOSTS:-}
+      # Only tells people whether email is on; the notifier sends it.
+      SMTP_URL: ${SMTP_URL:-}
+      # Trace's tunnel (below): where to read its public address. Nothing happens while it isn't running.
+      TRACE_TUNNEL_METRICS: ${TRACE_TUNNEL_METRICS:-http://tunnel:2000}
+      # Trace's share tunnel (below): where to read the address that opens Trace from another computer.
+      TRACE_SHARE_METRICS: ${TRACE_SHARE_METRICS:-http://share:2001}
+      <<: *mqtt-service
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  # MQTT broker (Go). Sign-in and topic access are checked against Trace tokens.
+  broker:
+    build: { context: ./services, args: { SERVICE: broker } }
+    environment:
+      DATABASE_URL: *db-url
+      MQTT_SERVICE_USERNAME: trace-service
+      MQTT_SERVICE_PASSWORD: ${MQTT_SERVICE_PASSWORD}
+    depends_on: [api]
+    restart: unless-stopped
+
+  ingest:
+    build: { context: ./services, args: { SERVICE: ingest } }
+    environment:
+      DATABASE_URL: *db-url
+      MQTT_URL: tcp://broker:1883
+      <<: *mqtt-service
+    # Bound to localhost by default; set INGEST_PORT=0.0.0.0:3001 to open CI uploads to your network.
+    ports: ["${INGEST_PORT:-127.0.0.1:3001}:3001"]
+    depends_on: [api, broker]
+    restart: unless-stopped
+
+  notifier:
+    build: { context: ./services, args: { SERVICE: notifier } }
+    environment:
+      DATABASE_URL: *db-url
+      MQTT_URL: tcp://broker:1883
+      # Email for notifications, retried until it goes (see .env.example). Off when empty.
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      NOTIFY_TIME_ZONE: ${NOTIFY_TIME_ZONE:-UTC}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      <<: *mqtt-service
+    depends_on: [api, broker]
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    # Bound to localhost by default; set WEB_PORT=0.0.0.0:8080 to reach Trace from other machines.
+    ports: ["${WEB_PORT:-127.0.0.1:8080}:80"]
+    depends_on: [api, broker]
+    restart: unless-stopped
+
+  # A secure public https address so GitHub can reach Trace running on your own computer, with no
+  # account or setup: docker compose --profile tunnel up -d
+  # It exposes only webhook addresses (/v1/hooks/...), never the app. Project settings, Repositories
+  # fills it in, and moves connected webhooks when the address changes after a restart.
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.10.4
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://web:8081
+    depends_on: [web]
+    restart: unless-stopped
+
+  # A public https address that opens the whole app, so you can use Trace from another computer:
+  # docker compose --profile share up -d
+  # Signing in is still required. New accounts can't be made through it, and sign-in attempts are
+  # slowed down. Security settings shows the address; it changes each time this service restarts.
+  share:
+    profiles: [share]
+    image: cloudflare/cloudflared:2026.10.4
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2001 --url http://web:8082
+    depends_on: [web]
+    restart: unless-stopped
+
+  # Runs plain-English browser tests. Make an agent token for a workspace, put it and the
+  # workspace id in .env, then: docker compose --profile runner up -d
+  runner:
+    profiles: [runner]
+    build: { context: ., dockerfile: apps/runner/Dockerfile }
+    environment:
+      TRACE_URL: http://api:3000
+      TRACE_TOKEN: ${RUNNER_TOKEN:-}
+      TRACE_WORKSPACE: ${RUNNER_WORKSPACE:-}
+      RUNNER_NAME: ${RUNNER_NAME:-compose}
+    shm_size: 512m
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,135 @@
+/* For you: the landing page, like Jira's: your work across every project. */
+.for-you { max-width: 1120px; margin: 0 auto; padding: 8px 8px 40px; }
+.fy-head { display: flex; align-items: flex-end; gap: 16px; margin: 4px 0 22px; }
+.fy-head h1 { margin: 0; font-size: 26px; font-weight: 650; }
+.fy-head p { margin: 4px 0 0; }
+.fy-landing { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); font-weight: 500; }
+.fy-landing select { min-height: 34px; padding: 5px 10px; font-size: 13px; font-weight: 600; max-width: 260px; }
+
+.fy-section { margin-bottom: 30px; }
+.fy-section-head { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.fy-section-head h2 { margin: 0; font-size: 17px; font-weight: 650; flex: 1; }
+
+/* A segmented control, as Jira's tabs. */
+.fy-tabs { display: inline-flex; gap: 2px; padding: 3px; background: #eef1f4; border-radius: 9px; }
+.fy-tabs button { border: none; background: transparent; padding: 6px 14px; border-radius: 7px; color: var(--ink-2); font-size: 13.5px;
+  display: inline-flex; align-items: center; gap: 6px; }
+.fy-tabs button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.6); border: none; }
+.fy-tabs button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+.fy-count { font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 5px; background: var(--brand-soft); color: var(--brand); line-height: 18px; }
+
+.fy-group h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.fy-group:first-of-type h3 { margin-top: 4px; }
+.fy-list { list-style: none; margin: 0; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.fy-row { display: flex; align-items: center; gap: 14px; padding: 4px 8px 4px 4px; border-radius: 8px; }
+.fy-row:hover { background: #f6f8fa; }
+.fy-row + .fy-row { border-top: 1px solid var(--line-2, #f0f2f4); }
+.fy-row:hover + .fy-row, .fy-row:hover { border-top-color: transparent; }
+.fy-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: none; background: none; text-align: left; padding: 8px; }
+.fy-open:hover:not(:disabled) { background: none; }
+.fy-open .type-badge { width: 30px; height: 30px; border-radius: 7px; flex: none; display: grid; place-items: center; }
+.fy-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fy-title { font-size: 14.5px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fy-open:hover .fy-title { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+.fy-meta { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fy-meta i { font-style: normal; margin: 0 4px; color: var(--ink-4); }
+.fy-status { flex: none; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; padding: 2px 8px; border-radius: 4px;
+  background: #eef1f4; color: #44546f; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fy-status.stage-in_progress, .fy-status.stage-in_review { background: #e9f2ff; color: #0055cc; }
+.fy-status.stage-done { background: #dcfff1; color: #216e4e; }
+.fy-people { display: inline-flex; flex: none; min-width: 64px; justify-content: flex-end; }
+.fy-people .avatar.xs { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 10.5px; font-weight: 600;
+  border: 2px solid #fff; margin-left: -7px; }
+.fy-people .avatar.xs.more { background: #e5e9ee; color: var(--ink-2); }
+.fy-when { flex: none; width: 92px; text-align: right; font-size: 13px; color: var(--ink-3); }
+.fy-row .star-button { opacity: 0; }
+.fy-row:hover .star-button, .fy-row .star-button.on, .fy-row .star-button:focus-visible { opacity: 1; }
+.star-button.on { color: #e2a400; }
+.star-button.on .icon path { fill: currentColor; }
+.fy-empty { padding: 14px 12px; margin: 0; }
+.fy-blank { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 16px; text-align: center; }
+.fy-blank p { margin: 0; max-width: 380px; }
+.fy-foot { margin-top: 14px; font-size: 13px; }
+
+/* The sidebar outside a project: For you and every project. */
+.sidebar.home .side-title { margin-top: 6px; }
+.sidebar.home .side-project { display: flex; align-items: center; gap: 10px; width: 100%; }
+.sidebar.home .side-project span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 900px) {
+  .fy-people, .fy-status { display: none; }
+  .fy-head { flex-direction: column; align-items: flex-start; }
+}
+
+/* The logo goes to For you, as Jira's does. */
+button.logo-home { border: none; background: none; padding: 4px 6px; margin-left: -6px; font-size: 17px; color: inherit; }
+button.logo-home:hover:not(:disabled) { background: #f1f5f9; border: none; }
+.topnav .menu-button { white-space: nowrap; }
+
+/* My work: the signed-in person's items by role, grouped by when they are due. */
+.my-work { --due-overdue: #c9372c; --due-overdue-bg: #ffeceb; --due-today: #a54800; --due-today-bg: #fff3e0;
+  --due-soon: #7f5f01; --due-soon-bg: #fff7d6; --due-later: #0055cc; --due-later-bg: #e9f2ff;
+  --due-none: #626f86; --due-none-bg: #f1f2f4; --due-done: #216e4e; --due-done-bg: #dcfff1; }
+.mw-done { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.mw-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.mw-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--card-shadow); }
+.mw-tile:hover:not(:disabled) { box-shadow: var(--lift); background: var(--surface); border-color: var(--line); }
+.mw-tile-n { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mw-tile-label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.mw-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--due-none); }
+.mw-tile.zero .mw-tile-n { color: var(--ink-4, #8590a2); }
+.mw-tile.on { outline: 2px solid var(--brand); outline-offset: -1px; }
+.mw-tile.zero.due-overdue .mw-dot { background: var(--due-done); }
+.due-overdue .mw-dot { background: var(--due-overdue); }
+.due-today .mw-dot { background: #e56910; }
+.due-soon .mw-dot { background: #d9a400; }
+.due-later .mw-dot { background: #1d7afc; }
+.due-done .mw-dot { background: #22a06b; }
+.mw-tile.due-overdue:not(.zero) { background: var(--due-overdue-bg); border-color: #ffd5d2; }
+.mw-tile.due-overdue:not(.zero) .mw-tile-n { color: var(--due-overdue); }
+.mw-tile.due-today:not(.zero) { background: var(--due-today-bg); border-color: #fedec8; }
+.mw-tile.due-today:not(.zero) .mw-tile-n { color: var(--due-today); }
+.mw-tile.due-soon:not(.zero) .mw-tile-n { color: var(--due-soon); }
+
+.mw-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.mw-bar select { min-height: 34px; padding: 5px 10px; font-size: 13px; max-width: 220px; }
+.mw-find { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink-3); min-height: 34px; }
+.mw-find input { border: none; outline: none; padding: 6px 0; font-size: 13px; width: 170px; background: transparent; box-shadow: none; }
+
+.mw-group h3 { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.mw-group.due-overdue h3 { color: var(--due-overdue); }
+.mw-group-n { font-weight: 600; font-size: 12px; color: var(--ink-3); background: #eef1f4; padding: 0 7px; border-radius: 9px; line-height: 18px; }
+.mw-row.due-overdue { box-shadow: inset 3px 0 0 var(--due-overdue); }
+.mw-row.due-today { box-shadow: inset 3px 0 0 #e56910; }
+.mw-roles { display: inline-flex; gap: 4px; flex: none; justify-content: flex-end; min-width: 150px; }
+.mw-role { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; cursor: default; }
+.mw-role.r-assignee { background: #e9f2ff; color: #0055cc; }
+.mw-role.r-qa { background: #f3f0ff; color: #5e4db2; }
+.mw-role.r-reporter { background: #f1f2f4; color: #44546f; }
+.mw-due { flex: none; min-width: 150px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 12.5px; font-weight: 600;
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.mw-due .icon { width: 14px; height: 14px; }
+.mw-due.due-overdue { background: var(--due-overdue-bg); color: var(--due-overdue); }
+.mw-due.due-today { background: var(--due-today-bg); color: var(--due-today); }
+.mw-due.due-soon { background: var(--due-soon-bg); color: var(--due-soon); }
+.mw-due.due-later { background: var(--due-later-bg); color: var(--due-later); font-weight: 500; }
+.mw-due.due-none { color: var(--due-none); font-weight: 500; }
+.mw-due.due-done { color: var(--due-done); font-weight: 500; }
+.mw-prio { text-transform: capitalize; }
+.mw-prio.p-urgent, .mw-prio.p-high { color: #c9372c; font-weight: 600; }
+
+/* The overdue count beside My work in the top bar and the sidebar. */
+.nav-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 700;
+  line-height: 18px; text-align: center; background: #c9372c; color: #fff; vertical-align: 1px; }
+.nav-badge.today { background: #e56910; }
+
+@media (max-width: 1100px) {
+  .mw-roles { min-width: 0; }
+}
+@media (max-width: 900px) {
+  .mw-roles { display: none; }
+  .mw-due { width: auto; }
+}
+.create-note { margin: -4px 0 4px; font-size: 12.5px; }

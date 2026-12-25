@@ -1,0 +1,143 @@
+# Trace Helm values. Every image can be pointed at your own registry, so the chart
+# installs with no internet access (see scripts/airgap-bundle.sh).
+
+global:
+  # Put every image, Postgres included, behind this registry, such as registry.internal:5000.
+  # Leave empty to use each image's own registry.
+  imageRegistry: ""
+  imagePullSecrets: []   # [{name: regcred}]
+
+image:
+  registry: ghcr.io/hiroksarker
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Where people open Trace. Used for Google, Microsoft and SAML sign-in redirects.
+publicUrl: http://localhost:8080
+
+# Lets anyone who can reach Trace create an account. Off by default so strangers can't sign up;
+# a new server's first account can always be created even while this is false, so there is a way
+# in. Set it true only if you deliberately want open sign-up, then add people with invites.
+allowSignup: false
+
+secrets:
+  # An existing Secret with keys postgres-password, mqtt-service-password and
+  # trace-secret-key. Leave empty to have the chart make one; its values are kept across upgrades.
+  existingSecret: ""
+  # Encrypts each team's AI key and Jira and TestRail tokens at rest. Empty means the
+  # chart generates one. Keep it safe: if it changes, teams must enter their keys again.
+  traceSecretKey: ""
+
+api:
+  # Keep 1 while people edit Wiki pages together: each page's live editing runs in one API process.
+  replicas: 1
+  image: { repository: trace-api, tag: "" }
+  # Extra settings: SSO_GOOGLE_CLIENT_ID, SSO_MICROSOFT_TENANT, SSO_SAML_URL, SSO_ALLOWED_DOMAINS,
+  # JIRA_EXTRA_HOSTS, TESTRAIL_EXTRA_HOSTS, TRACE_SYNC_BATCH, TRACE_CONFLUENCE_SYNC_MINUTES,
+  # TRACE_DOCS_MAX_FILE_MB, TRACE_CONFLUENCE_WORKERS, TRACE_DOCS_MIN_FREE_GB, TRACE_DOCS_MAX_DB_GB,
+  # TRACE_DOCS_MAX_PAGES, ANTHROPIC_BASE_URL (a model
+  # gateway inside your network), TRACE_GITHUB_API_URL (GitHub Enterprise Server), and so on.
+  env: {}
+  # The same, read from Secrets: [{name: SSO_GOOGLE_CLIENT_SECRET, valueFrom: {secretKeyRef: {name: sso, key: google}}}]
+  extraEnv: []
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    # The API keeps its data under 512 MB (NODE_OPTIONS); raise both together for very large imports.
+    limits: { memory: 768Mi }
+
+web:
+  replicas: 1
+  image: { repository: trace-web, tag: "" }
+  service: { type: ClusterIP, port: 80 }
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+broker:
+  image: { repository: trace-broker, tag: "" }
+  # MQTT for CLI and other clients outside the cluster. The web app reaches the broker
+  # through the web service at /mqtt, so ClusterIP is enough for browsers.
+  service: { type: ClusterIP }
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 256Mi }
+
+ingest:
+  replicas: 1
+  image: { repository: trace-ingest, tag: "" }
+  # Where CI uploads JUnit results (port 3001).
+  service: { type: ClusterIP, port: 3001 }
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 256Mi }
+
+notifier:
+  image: { repository: trace-notifier, tag: "" }
+  # The time zone due dates turn overdue in for people whose browser hasn't sent theirs.
+  timeZone: UTC
+  # Email notifications too: name a Secret with an "smtp-url" key
+  # (smtp://user:password@host:587) and the address mail comes from. Off when empty.
+  smtpSecret: ""
+  smtpFrom: ""
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 128Mi }
+
+# Runs plain-English test cases in Chromium. Make an agent token for one workspace
+# first (Settings, or POST /v1/tokens with kind "agent"), then turn this on.
+runner:
+  enabled: false
+  replicas: 1
+  image: { repository: trace-runner, tag: "" }
+  workspace: ""          # workspace id
+  token: ""              # trc_... ; or use existingSecret
+  existingSecret: ""     # a Secret with key "token"
+  name: ""               # shown on results; defaults to the pod name
+  stepTimeoutMs: 5000
+  # Chromium needs shared memory for big pages.
+  shmSize: 512Mi
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 2Gi }
+
+# A single Postgres for small teams and trials. For production, point externalDatabase
+# at a managed or HA Postgres 16+ and set postgresql.enabled to false.
+postgresql:
+  enabled: true
+  image: { registry: docker.io, repository: library/postgres, tag: 17-alpine }
+  persistence:
+    size: 10Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+externalDatabase:
+  # postgres://user:password@host:5432/trace?sslmode=require
+  url: ""
+  # Or read the URL from a Secret.
+  existingSecret: ""
+  existingSecretKey: database-url
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: trace.example.com
+  tls: []                # [{secretName: trace-tls, hosts: [trace.example.com]}]
+  # A second host for CI uploads to ingest, such as trace-ci.example.com. Empty means none.
+  ingestHost: ""
+
+# Applied to every pod except web, whose nginx starts as root to bind port 80 and
+# then drops to its worker user.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile: { type: RuntimeDefault }
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities: { drop: [ALL] }
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

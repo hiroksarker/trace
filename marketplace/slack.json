@@ -1,0 +1,28 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "publisher": "Trace",
+  "category": "Chat",
+  "summary": "Post bugs, failed tests and finished runs to a Slack channel.",
+  "description": "Sends the events you pick to one Slack channel through an incoming webhook. Each message names the item or run, what changed and who changed it, with a link back to Trace. Add it more than once for different channels, such as bugs to #qa and finished runs to #releases.",
+  "docs": "https://api.slack.com/messaging/webhooks",
+  "kind": "webhook",
+  "format": "slack",
+  "url": {
+    "label": "Incoming webhook URL",
+    "placeholder": "https://hooks.slack.com/services/T000/B000/XXXX",
+    "hosts": [
+      "hooks.slack.com"
+    ]
+  },
+  "defaultEvents": [
+    "defect.created",
+    "test_run.completed",
+    "test_result.failed"
+  ],
+  "setup": [
+    "In Slack, open Apps, search for Incoming Webhooks and add it to the channel you want.",
+    "Copy the webhook URL and paste it here.",
+    "Pick the events and, if you like, the projects, then send a test message."
+  ]
+}

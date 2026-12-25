@@ -1,0 +1,18 @@
+name: Feature idea
+description: Something Trace could do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way? Leave out company names and real tickets.
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today instead

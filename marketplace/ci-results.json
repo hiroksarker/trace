@@ -1,0 +1,15 @@
+{
+  "id": "ci-results",
+  "name": "CI test results",
+  "publisher": "Trace",
+  "category": "Testing",
+  "summary": "Upload JUnit XML from any CI: GitHub Actions, GitLab, Jenkins, CircleCI.",
+  "description": "Point your CI at the ingest service with an agent token. Each upload becomes a test run, new tests become cases, and failures can be triaged into one bug per cause.",
+  "docs": "https://github.com/hiroksarker/trace#cli-and-ai-agents",
+  "kind": "builtin",
+  "opens": "docs",
+  "setup": [
+    "Make an agent token for the workspace.",
+    "Run trace upload KEY results.xml in CI, or POST the XML to the ingest service."
+  ]
+}

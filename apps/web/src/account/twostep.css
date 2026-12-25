@@ -1,0 +1,15 @@
+/* Two-step sign-in: the setup dialog, and the screen for a workspace that requires it. */
+.ts p { margin: 0 0 12px; line-height: 1.5; }
+.ts-steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 12px; }
+.ts-qr { display: block; width: 184px; height: 184px; margin: 10px 0; border: 1px solid var(--line); border-radius: 8px; }
+.ts details summary { cursor: pointer; font-size: 13px; color: var(--brand); }
+.ts details code { user-select: all; }
+.ts-code, .modal input.ts-code:not([type='checkbox'], [type='radio']) { display: block; width: 190px; height: 44px; margin-top: 8px; font-family: var(--mono); font-size: 20px; letter-spacing: 0.08em; }
+.login .ts-code { width: 100%; box-sizing: border-box; margin: 0; }
+.ts-codes { list-style: none; margin: 0 0 12px; padding: 14px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; font-family: var(--mono); font-size: 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); user-select: all; }
+.ts-keep { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ts-keep a.button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.ts-low { color: var(--retest); font-weight: 600; }
+.ts-gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+.ts-gate .modal { position: static; }
+.ts-gate-other { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

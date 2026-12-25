@@ -1,0 +1,14 @@
+{
+  "id": "testrail",
+  "name": "TestRail",
+  "publisher": "Trace",
+  "category": "Import",
+  "summary": "Bring TestRail cases, runs and results into Trace with no CSV export.",
+  "description": "Connect TestRail Cloud or Server with an API key. Trace imports cases with their steps and sections, then runs and their latest results, linked to the stories they test.",
+  "kind": "builtin",
+  "opens": "project-settings",
+  "setup": [
+    "Open Project settings, then TestRail.",
+    "Enter your site, email and API key."
+  ]
+}

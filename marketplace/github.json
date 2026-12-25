@@ -1,0 +1,14 @@
+{
+  "id": "github",
+  "name": "GitHub",
+  "publisher": "Trace",
+  "category": "Source code",
+  "summary": "Link pull requests and commits to stories, and learn which tests to run.",
+  "description": "A GitHub webhook sends pull request and push events. Trace links them to the items they name (such as WEB-42), moves items when pull requests merge, and records which files changed with which stories to pick tests later.",
+  "kind": "builtin",
+  "opens": "project-settings",
+  "setup": [
+    "Open Project settings, then GitHub pull requests and commits.",
+    "Make a webhook secret and add the webhook in your repository's settings."
+  ]
+}

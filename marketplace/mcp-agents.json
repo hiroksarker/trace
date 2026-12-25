@@ -1,0 +1,15 @@
+{
+  "id": "mcp-agents",
+  "name": "AI agents (MCP)",
+  "publisher": "Trace",
+  "category": "AI and agents",
+  "summary": "Let Claude and other agents read and work on Trace through the MCP server.",
+  "description": "trace mcp serves Trace's tools over the Model Context Protocol: find the next item, claim it, add tests, upload results, read the roadmap and start browser runs. Agents act under their own agent token, so the history shows what they did.",
+  "docs": "https://github.com/hiroksarker/trace#cli-and-ai-agents",
+  "kind": "builtin",
+  "opens": "docs",
+  "setup": [
+    "Make an agent token for the workspace.",
+    "Add trace mcp to your agent's MCP servers."
+  ]
+}

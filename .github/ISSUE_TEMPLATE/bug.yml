@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out company names, real tickets, customers, passwords, keys and addresses.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+      placeholder: |
+        1. Open the board
+        2. …
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you run Trace
+      options: [Docker (install.sh), Mac app, Kubernetes (Helm), From source]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release, or what `git rev-parse --short HEAD` prints. Add your browser if it is about a page.
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages or logs
+      description: Such as `docker compose logs api`. Read them first and take out anything private.
+      render: text

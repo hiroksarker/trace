@@ -1,0 +1,15 @@
+{
+  "id": "browser-runner",
+  "name": "Browser runner",
+  "publisher": "Trace",
+  "category": "Testing",
+  "summary": "Run test cases written in plain English in Chromium, with a screenshot per step.",
+  "description": "The open-source runner claims queued cases, follows them in headless Chromium and reports each step with a screenshot. Run it on a laptop, in Docker Compose or in Kubernetes with the Helm chart.",
+  "docs": "https://github.com/hiroksarker/trace#browser-runner",
+  "kind": "builtin",
+  "opens": "test-runs",
+  "setup": [
+    "Open Test runs and set up a browser run.",
+    "Start a runner with an agent token: npm start in apps/runner, the compose runner profile, or runner.enabled in Helm."
+  ]
+}

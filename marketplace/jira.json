@@ -1,0 +1,14 @@
+{
+  "id": "jira",
+  "name": "Jira",
+  "publisher": "Trace",
+  "category": "Import",
+  "summary": "Copy every Jira project, issue, sprint and comment into Trace, then keep it in sync.",
+  "description": "Connect Jira Cloud with an API token. Trace copies whole projects in batches with progress, then pulls only what changed on each later sync, so a team can move at its own pace.",
+  "kind": "builtin",
+  "opens": "project-settings",
+  "setup": [
+    "Open Project settings, then Jira.",
+    "Enter your site, email and an Atlassian API token."
+  ]
+}

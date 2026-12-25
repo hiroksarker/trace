@@ -1,0 +1,10 @@
+Summary,Issue key,Issue id,Issue Type,Status,Priority,Assignee,Reporter,Description,Fix Version/s,Sprint,Sprint,Labels,Labels,Parent,Custom field (Acceptance Criteria),Custom field (Severity)
+Checkout,SHOP-1,10001,Epic,In Progress,High,,Ann Lee,Everything about paying,2.0,,,,,,,
+Pay by card,SHOP-2,10002,Story,In Review,Highest,qa@example.com,Ann Lee,"Shoppers pay with Visa, Mastercard or Amex.",2.0,Sprint 6,Sprint 7,payments,web,SHOP-1,"* A valid card is charged
+* A declined card shows an error
+* 3-D Secure opens when the bank asks",
+Save cards,SHOP-3,10003,Story,To Do,Medium,Someone Else,Ann Lee,"Quote ""remember me"" option",2.1,Sprint 7,,,,SHOP-1,"1. Shoppers can save a card
+2. Saved cards show the last four digits",
+Total is wrong with coupons,SHOP-4,10004,Bug,Open,High,,Ann Lee,Steps: add coupon,2.0,Sprint 7,,,,,,Critical
+Update SDK,SHOP-5,10005,Sub-task,Done,Low,,Ann Lee,,,,,,,SHOP-2,,
+Spike: wallets,SHOP-6,10006,Spike,Blocked,Lowest,,Ann Lee,,,,,,,,,

@@ -1,0 +1,12 @@
+apiVersion: v2
+name: trace
+description: Trace, open-source project and test management. API, web app, MQTT broker, CI ingest, notifier and the browser runner.
+type: application
+# The chart's own version. appVersion is the image tag used when image tags are left empty.
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/hiroksarker/trace
+sources: [https://github.com/hiroksarker/trace]
+annotations:
+  licenses: AGPL-3.0-only
+keywords: [project-management, test-management, jira, testrail]

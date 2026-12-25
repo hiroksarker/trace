@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "trace.fullname" . }}-notifier
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  # One notifier, so each notification goes out once.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "trace.selector" (list . "notifier") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "trace.selector" (list . "notifier") | nindent 8 }}
+      annotations:
+        checksum/secrets: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      {{- include "trace.podExtras" . | nindent 6 }}
+      {{- include "trace.podSecurity" (list . 65532) | nindent 6 }}
+      containers:
+        - name: notifier
+          image: {{ include "trace.image" (list . .Values.notifier.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            {{- include "trace.databaseEnv" . | nindent 12 }}
+            {{- include "trace.mqttEnv" . | nindent 12 }}
+            - name: MQTT_URL
+              value: tcp://{{ include "trace.fullname" . }}-broker:1883
+            - name: NOTIFY_TIME_ZONE
+              value: {{ .Values.notifier.timeZone | quote }}
+            {{- with .Values.publicUrl }}
+            - name: PUBLIC_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.notifier.smtpSecret }}
+            - name: SMTP_URL
+              valueFrom: { secretKeyRef: { name: {{ .Values.notifier.smtpSecret }}, key: smtp-url } }
+            - name: SMTP_FROM
+              value: {{ .Values.notifier.smtpFrom | quote }}
+            {{- end }}
+          resources: {{- toYaml .Values.notifier.resources | nindent 12 }}

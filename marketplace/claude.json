@@ -1,0 +1,14 @@
+{
+  "id": "claude",
+  "name": "Claude",
+  "publisher": "Trace",
+  "category": "AI and agents",
+  "summary": "Use your own Anthropic key for triage, release briefs and rewriting unclear test steps.",
+  "description": "Each workspace brings its own key, stored encrypted. Trace uses it to group failures by cause, write go or no-go briefs and turn unclear test steps into ones the browser runner can follow. Nothing is sent without a key.",
+  "docs": "https://docs.anthropic.com/",
+  "kind": "builtin",
+  "opens": "ai-key",
+  "setup": [
+    "Paste an Anthropic API key here (workspace admins only). It is stored encrypted and never shown again."
+  ]
+}

@@ -1,0 +1,46 @@
+{{- if .Values.runner.enabled }}
+{{- if not .Values.runner.workspace }}{{ fail "runner.workspace is required when runner.enabled is true" }}{{ end }}
+{{- if not (or .Values.runner.token .Values.runner.existingSecret) }}{{ fail "Set runner.token or runner.existingSecret" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "trace.fullname" . }}-runner
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.runner.replicas }}
+  selector:
+    matchLabels: {{- include "trace.selector" (list . "runner") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "trace.selector" (list . "runner") | nindent 8 }}
+    spec:
+      {{- include "trace.podExtras" . | nindent 6 }}
+      {{- include "trace.podSecurity" (list . 1001) | nindent 6 }}
+      containers:
+        - name: runner
+          image: {{ include "trace.image" (list . .Values.runner.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: TRACE_URL
+              value: http://{{ include "trace.fullname" . }}-api:3000
+            - name: TRACE_WORKSPACE
+              value: {{ .Values.runner.workspace | quote }}
+            - name: TRACE_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ .Values.runner.existingSecret | default (printf "%s-runner" (include "trace.fullname" .)) }}, key: token } }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: RUNNER_NAME
+              value: {{ .Values.runner.name | default "$(POD_NAME)" | quote }}
+            - name: RUNNER_STEP_TIMEOUT
+              value: {{ .Values.runner.stepTimeoutMs | quote }}
+          resources: {{- toYaml .Values.runner.resources | nindent 12 }}
+          volumeMounts:
+            - { name: shm, mountPath: /dev/shm }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: {{ .Values.runner.shmSize }} }
+        - name: tmp
+          emptyDir: {}
+{{- end }}

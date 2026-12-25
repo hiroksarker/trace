@@ -1,0 +1,52 @@
+{{- $name := printf "%s-broker" (include "trace.fullname" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.broker.service.type }}
+  selector: {{- include "trace.selector" (list . "broker") | nindent 4 }}
+  ports:
+    - { name: mqtt, port: 1883, targetPort: mqtt }
+    - { name: ws, port: 9001, targetPort: ws }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "trace.labels" . | nindent 4 }}
+spec:
+  # One broker: clients and retained messages live in its memory.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "trace.selector" (list . "broker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "trace.selector" (list . "broker") | nindent 8 }}
+      annotations:
+        checksum/secrets: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      {{- include "trace.podExtras" . | nindent 6 }}
+      {{- include "trace.podSecurity" (list . 65532) | nindent 6 }}
+      containers:
+        - name: broker
+          image: {{ include "trace.image" (list . .Values.broker.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            {{- include "trace.databaseEnv" . | nindent 12 }}
+            - { name: MQTT_SERVICE_USERNAME, value: trace-service }
+            - name: MQTT_SERVICE_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "trace.secretName" . }}, key: mqtt-service-password } }
+          ports:
+            - { name: mqtt, containerPort: 1883 }
+            - { name: ws, containerPort: 9001 }
+          readinessProbe:
+            tcpSocket: { port: mqtt }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: mqtt }
+            periodSeconds: 20
+          resources: {{- toYaml .Values.broker.resources | nindent 12 }}
