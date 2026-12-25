@@ -5,7 +5,7 @@ internet. It needs a Mac with Apple silicon and macOS 13 or later.
 
 ## Install
 
-Open `Trace-<version>.dmg` and drag Trace to Applications. The first time, it asks where Trace should run:
+Download `Trace-<version>.dmg` from the [releases](https://github.com/hiroksarker/trace/releases), open it and drag Trace to Applications. The first time, it asks where Trace should run:
 
 | | |
 | --- | --- |

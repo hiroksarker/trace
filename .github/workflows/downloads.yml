@@ -1,0 +1,40 @@
+name: Downloads chart
+# Every day, adds the number of release downloads to the history on the `stats` branch and redraws the chart in the README.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/download-chart.mjs, .github/workflows/downloads.yml]
+
+permissions:
+  contents: write
+
+concurrency: downloads-chart
+
+jobs:
+  chart:
+    if: github.repository == 'hiroksarker/trace' # not in forks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Open the stats branch
+        run: |
+          if git ls-remote --exit-code --heads origin stats; then
+            git fetch --depth 1 origin stats
+            git worktree add -B stats ../stats FETCH_HEAD
+          else
+            git worktree add --orphan -b stats ../stats
+          fi
+      - run: node scripts/download-chart.mjs ../stats
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+      - name: Save
+        working-directory: ../stats
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Downloads on $(date -u +%F)"
+          git push origin stats
