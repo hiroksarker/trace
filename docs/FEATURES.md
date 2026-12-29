@@ -353,6 +353,7 @@ pictures, see the [guide](guide/README.md).
   with parts that always change left out. A page that looks different fails its test and waits, side
   by side or with a slider, for someone to approve the new look or call it a bug. The comparing is
   done by pixelmatch inside your own runner, so no picture leaves your server.
+- **Test screens:** watch every test of a run at once, each on its own live screen, and play all their videos afterwards.
 - **Test map:** watch a run live on a map of your app: a picture of every page the tests open, the lines between
   them, what was clicked and typed, where each test is now and the page where one failed.
 - **Watch a run:** a video of each browser test, with its steps to jump to, starting at the failure.

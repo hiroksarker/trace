@@ -114,6 +114,7 @@ export const LEFT_BEHIND: Record<string, string> = {
   test_designs: 'what the AI worked from',
   item_code_insights: 'made again from the code connected there',
   browser_jobs: 'browser tests waiting to run',
+  live_screens: 'only there while a test runs',
   test_environments: 'the addresses and secrets of the apps tested from here',
   test_suites: 'they run against the environments here',
   test_suite_cases: 'they run against the environments here',

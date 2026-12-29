@@ -22,11 +22,12 @@ export class Recording {
   private readonly frames: { at: number; jpeg: string }[] = [];
   private bytes = 0;
   private over = false;
-  private constructor(private readonly cdp: CDPSession, readonly started: number) {}
+  private constructor(private readonly cdp: CDPSession, readonly started: number, private readonly watch?: (jpeg: string) => void) {}
 
-  static async start(page: Page, width: number, height: number): Promise<Recording> {
+  /** `watch` gets every picture as it comes, for people who look on. */
+  static async start(page: Page, width: number, height: number, watch?: (jpeg: string) => void): Promise<Recording> {
     const cdp = await page.context().newCDPSession(page);
-    const r = new Recording(cdp, Date.now());
+    const r = new Recording(cdp, Date.now(), watch);
     cdp.on('Page.screencastFrame', (f) => {
       cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
       r.add(f.data);
@@ -36,6 +37,7 @@ export class Recording {
   }
 
   private add(jpeg: string) {
+    if (!this.over) this.watch?.(jpeg);
     const at = Date.now() - this.started;
     if (this.over || at > LONGEST || this.bytes > MOST) return;
     const last = this.frames.at(-1);

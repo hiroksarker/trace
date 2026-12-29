@@ -63,13 +63,31 @@ The command holds a token that runs tests as you. Trace shows it once.
 
 The token's owner needs **Execute tests** in a project to run its cases.
 
-Start as many as you like. Each takes one case at a time and two never take the same one.
+A runner follows up to three tests at the same time, each in its own browser window ([`RUNNER_PARALLEL`](../CONFIGURATION.md#browser-runner)
+says how many). Tests must not lean on each other: one that needs an order makes its own. Start as many runners as you like; two
+never take the same test.
 
 ## Watch the tests run
 
+![Four tests at work, each on its own screen, and those that are done](../images/guide/test-screens-live.webp)
+
+A run opens on **Screens**: one for every test, live while it runs. Failed tests stay above those that passed.
+
+- **Live** tests show what is on their page now, the step they are at and what they do. Choose one to watch it large, with its
+  steps beside it. When it ends, its video opens.
+- **Finished** tests play their video when you point at them. **Play all videos** plays every one. Choose a test to go through its video
+  step by step, and **Open the result** for the cause and the errors.
+- **Full screen** is made for a second monitor or a wall.
+
+![One test, watched large while it runs](../images/guide/test-watch.webp)
+
+![A finished run in full screen, with every video playing](../images/guide/test-screens.webp)
+
+## See where they went: the map
+
 ![A run at work: the pages opened so far, and the test that is typing a coupon in the cart](../images/guide/test-map-live.webp)
 
-A run that opens web pages has a **Map** beside its **List**. It fills in while the tests run:
+A run that opens web pages also has a **Map**. It fills in while the tests run:
 
 - **Each page** the tests opened is there once, with a picture. Pages that differ only by an id, such as `/orders/12` and
   `/orders/13`, are one page.
@@ -121,8 +139,9 @@ Values marked secret show as dots when they are typed.
 | Permissions | Manage test runs |
 | Reading steps | `apps/api/src/browser/steps.ts`: a list of patterns with unit tests. Add a phrase there |
 | Runner | `apps/runner` (Node, `playwright-core`), and `POST /v1/runner/claim` |
-| Tables | `browser_jobs`, `result_shots`, `result_videos`, `result_moves`, `run_pages` |
+| Tables | `browser_jobs`, `result_shots`, `result_videos`, `result_moves`, `run_pages`, `live_screens` |
 | The map | The runner sends each move to `POST /v1/runner/jobs/:id/moves`, and one picture of each page. `GET /v1/runs/:ref/map` puts them together (`apps/api/src/browser/run-map.ts`) |
+| Screens | The runner sends the newest picture of each running test about once a second to `POST /v1/runner/jobs/:id/screen`. `live_screens` keeps only that one, and it is deleted when the test ends |
 | Videos | Chromium records and encodes them itself, so the runner needs no other program. `RUNNER_VIDEO=off` turns them off |
 | Private data | The map keeps a page's path without what follows the `?`, and the name of a field but not what was typed. A failed request is kept without what follows the `?` in its address, and without its body |
 | CLI | `trace browser-run SHOP --url https://staging.example.com --tag smoke --dry-run` |

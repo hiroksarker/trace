@@ -29,12 +29,12 @@ export function useRunMap(api: Api, run: RunDetail): RunMap | null {
   return map && map.tests.some((t) => t.web) && (!map.finished || map.pages.length) ? map : null;
 }
 
-const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+export const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 const count = (pages: number) => (pages === 1 ? tr('1 page') : tr(`${pages} pages`));
 
 /** What a test just did, in words. */
-function said(m: RunMapMove): string {
+export function said(m: RunMapMove): string {
   const what = m.target ?? '';
   switch (m.kind) {
     case 'open': return tr(`Opens ${m.path}`);
@@ -51,7 +51,7 @@ function said(m: RunMapMove): string {
   }
 }
 
-function Picture({ load, id, alt }: { load: (id: string) => Promise<string>; id: string | null; alt: string }) {
+export function Picture({ load, id, alt }: { load: (id: string) => Promise<string>; id: string | null; alt: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     if (!id) return;
@@ -70,7 +70,7 @@ const STATE: Record<string, { icon: string; label: string }> = {
   waiting: { icon: 'clock', label: tr('Waiting for a runner') }, running: { icon: 'play', label: tr('Running') },
   passed: { icon: 'check', label: tr('Passed') }, failed: { icon: 'close', label: tr('Failed') }, blocked: { icon: 'warn', label: tr('Blocked') },
 };
-const stateOf = (status: string) => STATE[status] ?? { icon: 'open', label: status };
+export const stateOf = (status: string) => STATE[status] ?? { icon: 'open', label: status };
 
 interface View { x: number; y: number; k: number }
 const inside = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
@@ -80,6 +80,36 @@ const place = ([x, y, w, h]: number[]) => {
   const top = inside(y, 0, 0.97);
   return { left, top, width: inside(w, 0.01, 1 - left), height: inside(h, 0.015, 1 - top), below: y > 0.98 };
 };
+
+/** How far the run is: the counts, a bar and the time. */
+export function Progress({ map }: { map: RunMap }) {
+  // Tells the time between two answers.
+  const [clocked, setClocked] = useState(map.tookMs);
+  useEffect(() => {
+    const since = Date.now();
+    setClocked(map.tookMs);
+    if (map.finished || !map.tookMs) return;
+    const t = setInterval(() => setClocked(map.tookMs + Date.now() - since), 500);
+    return () => clearInterval(t);
+  }, [map]);
+
+  const running = map.tests.filter((t) => t.status === 'running');
+  const done = map.tests.filter((t) => t.status !== 'waiting' && t.status !== 'running');
+  const failed = done.filter((t) => t.status === 'failed').length;
+  const waiting = map.tests.length - done.length - running.length;
+  const share = (n: number) => `${(n / map.tests.length) * 100}%`;
+  return (
+    <div className="map-progress">
+      <b>{map.finished ? 'Finished' : running.length ? 'Running' : 'Waiting for a runner'}</b>
+      <span className="meta">{[running.length && tr(`${running.length} in progress`), waiting && tr(`${waiting} waiting`), failed && tr(`${failed} failed`)].filter(Boolean).join(' · ')}</span>
+      <span className="map-bar">
+        <i className="passed" style={{ width: share(done.length - failed) }} /><i className="failed" style={{ width: share(failed) }} /><i className="running" style={{ width: share(running.length) }} />
+      </span>
+      <b className="map-count">{done.length}/{map.tests.length}</b>
+      <span className="meta map-clock">{clock(clocked)}</span>
+    </div>
+  );
+}
 
 /** Which pages a run's tests go to, the ways between them, and where each test is now. */
 export function TestMap({ api, map, onPick }: { api: Api; map: RunMap; onPick: (caseRef: string) => void }) {
@@ -123,16 +153,6 @@ export function TestMap({ api, map, onPick }: { api: Api; map: RunMap; onPick: (
     setView(whole.k < 0.45 && placed.has(nowAt) ? centre(nowAt, 0.7) : whole);
   }, [follow, all, nowAt]);
 
-  // Tells the time between two answers.
-  const [clocked, setClocked] = useState(map.tookMs);
-  useEffect(() => {
-    const since = Date.now();
-    setClocked(map.tookMs);
-    if (map.finished || !map.tookMs) return;
-    const t = setInterval(() => setClocked(map.tookMs + Date.now() - since), 500);
-    return () => clearInterval(t);
-  }, [map]);
-
   const zoom = (by: number, cx = size.width / 2, cy = size.height / 2) => {
     setFollow(false);
     setView((v) => {
@@ -174,27 +194,15 @@ export function TestMap({ api, map, onPick }: { api: Api; map: RunMap; onPick: (
   };
   const up = () => void (drag.current = null);
 
-  const done = map.tests.filter((t) => t.status !== 'waiting' && t.status !== 'running');
-  const failed = done.filter((t) => t.status === 'failed').length;
-  const waiting = map.tests.length - done.length - running.length;
   const status = new Map(map.tests.map((t) => [t.caseRef, t.status]));
   const on = (tests: string[]) => !traced || tests.includes(traced);
   const failedLine = (tests: string[]) => tests.some((t) => status.get(t) === 'failed');
   const listed = map.tests.filter((t) => !only || t.status === only);
   const folders = [...new Set(listed.map((t) => t.feature))];
-  const share = (n: number) => `${(n / map.tests.length) * 100}%`;
 
   return (
     <section className={`test-map ${large ? 'large' : ''}`} aria-label="Test map">
-      <div className="map-progress">
-        <b>{map.finished ? 'Finished' : running.length ? 'Running' : 'Waiting for a runner'}</b>
-        <span className="meta">{[running.length && tr(`${running.length} in progress`), waiting && tr(`${waiting} waiting`), failed && tr(`${failed} failed`)].filter(Boolean).join(' · ')}</span>
-        <span className="map-bar">
-          <i className="passed" style={{ width: share(done.length - failed) }} /><i className="failed" style={{ width: share(failed) }} /><i className="running" style={{ width: share(running.length) }} />
-        </span>
-        <b className="map-count">{done.length}/{map.tests.length}</b>
-        <span className="meta map-clock">{clock(clocked)}</span>
-      </div>
+      <Progress map={map} />
       <div className="map-body">
         <div className={`map-board ${drag.current?.moved ? 'dragging' : ''}`} ref={board} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
           style={{ backgroundSize: `${28 * view.k}px ${28 * view.k}px`, backgroundPosition: `${view.x}px ${view.y}px` }}>

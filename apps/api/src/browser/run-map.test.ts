@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { buildMap, type MapTest, type Move } from './run-map.js';
 
 const move = (kind: Move['kind'], path: string, target: string | null = null, box: number[] | null = null): Move => ({ step: 1, kind, path, target, box });
-const one = (caseRef: string, status: string, moves: Move[]): MapTest => ({ caseRef, status, moves, title: caseRef, feature: '', steps: 2, web: true, shot: null });
+const one = (caseRef: string, status: string, moves: Move[]): MapTest => ({ caseRef, status, moves, title: caseRef, feature: '', steps: 2, web: true, shot: null, id: caseRef, live: null, filmed: false, tookMs: null, doing: null });
 
 test('pages, the ways between them and what was touched come from what tests did', () => {
   const map = buildMap([

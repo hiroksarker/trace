@@ -52,6 +52,24 @@ export class RunMapService {
     return { ok: true };
   }
 
+  /** What a running test shows right now. Only the newest picture is kept. */
+  async addScreen(ctx: RequestContext, job: string, data: Buffer) {
+    const { result_id } = await this.browser.runningJob(ctx, job);
+    if (!Buffer.isBuffer(data) || data[0] !== 0xff || data[1] !== 0xd8) throw new BadRequestException('send the picture as a JPEG');
+    await this.db.query(
+      `INSERT INTO live_screens AS l (result_id, data) VALUES ($1, $2)
+       ON CONFLICT (result_id) DO UPDATE SET data = excluded.data, seq = l.seq + 1, at = now()`, [result_id, data]);
+    return { ok: true };
+  }
+
+  async screen(ctx: RequestContext, id: string) {
+    const { rows } = await this.db.query<{ data: Buffer }>(
+      `SELECT l.data FROM live_screens l JOIN test_results t ON t.id = l.result_id JOIN test_runs r ON r.id = t.run_id JOIN projects p ON p.id = r.project_id
+       WHERE l.result_id = $1 AND p.workspace_id = $2 AND 'browse' = ANY(project_permissions(p.id, $3))`, [id, ctx.workspaceId, ctx.userId]);
+    if (!rows[0]) throw new NotFoundException('this test is not running');
+    return rows[0].data;
+  }
+
   async page(ctx: RequestContext, id: string) {
     const { rows } = await this.db.query<{ data: Buffer }>(
       `SELECT g.data FROM run_pages g JOIN test_runs r ON r.id = g.run_id JOIN projects p ON p.id = r.project_id
@@ -73,10 +91,13 @@ export class RunMapService {
     const run = runs[0];
     const [{ rows: tests }, { rows: moves }, { rows: pictures }] = await Promise.all([
       this.db.query(
-        `SELECT r.id, r.status, c.number, c.title, c.feature, j.status AS job, j.plan,
+        `SELECT r.id, r.status, c.number, c.title, c.feature, j.status AS job, j.plan, l.seq AS live,
+                EXISTS (SELECT 1 FROM result_videos v WHERE v.result_id = r.id) AS filmed,
+                coalesce(r.duration_ms, CASE WHEN j.status = 'running' THEN (extract(epoch FROM now() - j.claimed_at) * 1000)::int END) AS took,
                 (SELECT s.id FROM result_shots s WHERE s.result_id = r.id ORDER BY s.created_at DESC LIMIT 1) AS shot
          FROM test_results r JOIN test_cases c ON c.id = r.test_case_id
          LEFT JOIN browser_jobs j ON j.run_id = r.run_id AND j.test_case_id = r.test_case_id
+         LEFT JOIN live_screens l ON l.result_id = r.id
          WHERE r.run_id = $1 ORDER BY c.feature, c.number`, [run.id]),
       this.db.query(
         `SELECT m.result_id, m.step, m.kind, m.path, m.target, m.box FROM result_moves m JOIN test_results r ON r.id = m.result_id
@@ -87,11 +108,16 @@ export class RunMapService {
     for (const { result_id, ...m } of moves) did.set(result_id, [...(did.get(result_id) ?? []), m as Move]);
     const map = buildMap(
       tests.map((t) => {
-        const plan = (t.plan ?? []) as { actions: BrowserAction[] }[];
+        const plan = (t.plan ?? []) as { index: number; action: string; expected: string; actions: BrowserAction[] }[];
+        const running = t.job === 'running';
         return {
           caseRef: formatRef('case', project.key, t.number), title: t.title, feature: t.feature ?? '',
           status: t.job === 'queued' ? 'waiting' : t.job === 'running' ? 'running' : t.status,
-          steps: plan.length, web: plan.some((s) => s.actions.some((a) => !API.has(a.do))), shot: t.shot, moves: did.get(t.id) ?? [],
+          steps: plan.length, web: plan.some((s) => s.actions.some((a) => !API.has(a.do))), shot: t.shot,
+          id: t.id, live: running ? (t.live as number | null) : null, filmed: t.filmed, tookMs: t.took,
+          // The words of its steps, for who watches it; a finished test has them in its result.
+          doing: running ? plan.map((s) => ({ step: s.index, text: s.action || s.expected })) : null,
+          moves: did.get(t.id) ?? [],
         };
       }),
       new Map(pictures.map((p) => [p.path, p.id])),

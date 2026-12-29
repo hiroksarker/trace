@@ -10,6 +10,7 @@ import { areasOf } from './visual.js';
 import { pageName, Sender, type Move } from './moves.js';
 import { Recording } from './video.js';
 import { sampleFile } from './files.js';
+import { Live } from './live.js';
 import { SignedIn } from './sign-in.js';
 
 const PAGE = `<!doctype html><title>Shop - Sign in</title>
@@ -419,4 +420,25 @@ test('signs in once for a run, and starts each test from there', async () => {
   const wrong = { caseRef: 'WEB-TC-1', steps: [step(1, [{ do: 'goto', url: '/enter' }, { do: 'see', text: 'Welcome' }])] };
   for (let i = 0; i < 2; i++) await assert.rejects(signedIn.state(browser, 'RUN-3', base, wrong, {}, size), /Signing in with WEB-TC-1 didn't work/);
   assert.equal(logins, 3, 'a sign-in that fails is not tried again');
+});
+
+test('people who look on get the newest picture, and a slow connection skips the others', async () => {
+  const got: string[] = [];
+  let release = () => {};
+  const live = new Live(async (jpeg) => {
+    got.push(jpeg.toString());
+    await new Promise<void>((r) => (release = r));
+  }, 0);
+  const show = (s: string) => live.show(Buffer.from(s).toString('base64'));
+  const soon = () => new Promise((r) => setTimeout(r, 20));
+  for (const s of ['one', 'two', 'three']) show(s);
+  release();
+  await soon();
+  assert.deepEqual(got, ['one', 'three']);
+  show('four');
+  live.end();
+  release();
+  await soon();
+  show('five');
+  assert.deepEqual(got, ['one', 'three'], 'nothing is sent once the test is over');
 });

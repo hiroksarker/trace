@@ -135,6 +135,7 @@ services:
       TRACE_WORKSPACE: ${RUNNER_WORKSPACE:-}
       RUNNER_NAME: ${RUNNER_NAME:-compose}
       RUNNER_VIDEO: ${RUNNER_VIDEO:-on}
+      RUNNER_PARALLEL: ${RUNNER_PARALLEL:-}
     shm_size: 512m
     depends_on: [api]
     restart: unless-stopped

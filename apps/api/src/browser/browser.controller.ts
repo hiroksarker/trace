@@ -263,6 +263,20 @@ export class BrowserController {
     return this.maps.addPage(ctx, id, path, req.body);
   }
 
+  /** What a running test shows right now, as a JPEG. */
+  @Post('runner/jobs/:id/screen')
+  addScreen(@Ctx() ctx: RequestContext, @Param('id') id: string, @Req() req: { body: Buffer }) {
+    return this.maps.addScreen(ctx, id, req.body);
+  }
+
+  /** The newest picture of a test that runs, by its result's id; 404 once it is over. */
+  @Get('live-screens/:id')
+  async liveScreen(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Res({ passthrough: true }) res: { set(h: Record<string, string>): void }) {
+    const data = await this.maps.screen(ctx, id);
+    res.set({ 'cache-control': 'no-store' });
+    return new StreamableFile(data, { type: 'image/jpeg' });
+  }
+
   /** The pages a browser run went to, the ways between them, and where each test is now. */
   @Get('runs/:ref/map')
   runMap(@Ctx() ctx: RequestContext, @Param('ref') ref: string) {

@@ -9,9 +9,10 @@
  * --once exits when the queue is empty instead of waiting for more work.
  */
 import { existsSync, statSync } from 'node:fs';
-import { hostname } from 'node:os';
+import { availableParallelism, hostname } from 'node:os';
 import { chromium, type Browser, type BrowserContextOptions } from 'playwright-core';
 import { runCase, type Pictures, type PlannedStep } from './execute.js';
+import { Live } from './live.js';
 import { Sender } from './moves.js';
 import { Recording } from './video.js';
 import { SignedIn, type First } from './sign-in.js';
@@ -24,6 +25,8 @@ const name = process.env.RUNNER_NAME ?? hostname();
 const once = process.argv.includes('--once');
 const headed = process.argv.includes('--headed');
 const video = process.env.RUNNER_VIDEO !== 'off';
+/** Tests followed at the same time, each in a browser window of its own. */
+const parallel = Math.min(20, Math.max(1, Math.floor(Number(process.env.RUNNER_PARALLEL)) || Math.min(3, Math.ceil(availableParallelism() / 2))));
 const idle = Number(process.env.RUNNER_IDLE_MS ?? 3000);
 
 if (!token || !workspace) {
@@ -107,8 +110,15 @@ const SIZE = { width: 1280, height: 800 };
 /** Steps that need no page have nothing to film. */
 const API_STEPS = new Set(['request', 'header', 'status', 'json', 'body', 'notBody', 'faster', 'save']);
 
-/** The pages this runner has sent a picture of, for the run it works on. One picture of each is enough. */
-let pictured = { run: '', pages: new Set<string>() };
+/** The pages this runner has sent a picture of, for the runs it works on. One picture of each is enough. */
+const pictured = new Map<string, Set<string>>();
+function pagesOf(run: string): Set<string> {
+  const pages = pictured.get(run) ?? new Set<string>();
+  pictured.delete(run);
+  pictured.set(run, pages);
+  if (pictured.size > 10) pictured.delete(pictured.keys().next().value!);
+  return pages;
+}
 
 const signedIn = new SignedIn();
 
@@ -129,17 +139,18 @@ async function work(browser: Browser, job: Job) {
   // A test counts without its video, so nothing about one ever fails it.
   const without = (e: Error) => (console.error(`${job.caseRef}: no video: ${e.message.split('\n')[0]}`), null);
   const seen = job.steps.some((s) => s.actions.some((a) => !API_STEPS.has(a.do)));
-  const film = video && seen ? await Recording.start(page, SIZE.width, SIZE.height).catch(without) : null;
-  if (pictured.run !== job.runRef) pictured = { run: job.runRef, pages: new Set() };
+  const live = new Live((jpeg) => call('POST', `/runner/jobs/${job.id}/screen`, jpeg, 'image/jpeg', 10_000));
+  const film = video && seen ? await Recording.start(page, SIZE.width, SIZE.height, live.show).catch(without) : null;
   const watcher = new Sender(
     (moves) => call('POST', `/runner/jobs/${job.id}/moves`, { moves }, undefined, 10_000),
     (path, jpeg) => call('POST', `/runner/jobs/${job.id}/pages?path=${encodeURIComponent(path)}`, jpeg, 'image/jpeg', 10_000),
-    pictured.pages,
+    pagesOf(job.runRef),
   );
   try {
     const outcome = await runCase(page, job.baseUrl, job.steps, async (index, jpeg) => {
       await call('POST', `/runner/jobs/${job.id}/shots/${index}`, jpeg, 'image/jpeg');
     }, { variables: job.variables, secrets: job.secrets, heal: job.heal, pictures: picturesOf(job.id), since: film?.started, watcher });
+    live.end();
     await watcher.done();
     const webm = await film?.finish(browser, SIZE.width, SIZE.height).catch(without);
     if (webm) await call('POST', `/runner/jobs/${job.id}/video`, webm, 'video/webm').catch(without);
@@ -151,6 +162,7 @@ async function work(browser: Browser, job: Job) {
     await call('POST', `/runner/jobs/${job.id}/result`, { status: 'blocked', message, steps: [], runner: name }).catch(() => {});
     console.error(`${job.runRef} ${job.caseRef} blocked: ${message}`);
   } finally {
+    live.end();
     await context.close();
   }
 }
@@ -184,7 +196,7 @@ const nextExploration = () =>
 const executablePath = browserPath();
 // In a container Chromium can't make its own sandbox; on a person's own Mac it can, and should.
 const args = process.platform === 'darwin' ? [] : ['--no-sandbox'];
-const browser = await chromium.launch({ executablePath, headless: !headed, args }).catch(async (e: Error) => {
+const browser = await chromium.launch({ executablePath, headless: !headed, args, slowMo: Number(process.env.RUNNER_SLOW) || 0 }).catch(async (e: Error) => {
   if (!once) throw e;
   // Nobody watches a runner that is started for each run, so the results say why nothing ran.
   const message = executablePath ? `The browser did not start: ${e.message.split('\n')[0]}` : 'No browser to run this in. Install Google Chrome on the computer that runs Trace, then run it again.';
@@ -199,18 +211,30 @@ const browser = await chromium.launch({ executablePath, headless: !headed, args 
     await call('POST', `/runner/jobs/${job.id}/result`, { status: 'blocked', message, steps: [], runner: name });
   }
 });
-console.log(`runner ${name} ready (${executablePath ?? 'bundled browser'}), asking ${api} for work`);
+console.log(`runner ${name} ready (${executablePath ?? 'bundled browser'}), ${parallel} at a time, asking ${api} for work`);
 let stop = false;
 process.on('SIGINT', () => (stop = true));
 process.on('SIGTERM', () => (stop = true));
-try {
+let connected = false;
+/** Takes one piece of work after another. Only the first looks for apps to explore. */
+async function worker(first: boolean) {
   while (!stop) {
-    const { job } = await call<{ job: Job | null }>('POST', '/runner/claim', { runner: name });
+    const claimed = await call<{ job: Job | null }>('POST', '/runner/claim', { runner: name }).then((r) => ((connected = true), r), (e: Error) => {
+      // Trace may be restarting. The tests at work go on, so this only waits; a token that was ended stops it.
+      if (once || !connected || /: 40[13] /.test(e.message)) throw e;
+      console.error(`Trace can't be reached, trying again: ${e.message.split('\n')[0]}`);
+      return null;
+    });
+    if (!claimed) {
+      await new Promise((r) => setTimeout(r, 5000));
+      continue;
+    }
+    const { job } = claimed;
     if (job) {
       await work(browser, job);
       continue;
     }
-    const x = await nextExploration();
+    const x = first ? await nextExploration() : null;
     if (x) {
       await walk(browser, x);
       continue;
@@ -218,6 +242,9 @@ try {
     if (once) break;
     await new Promise((r) => setTimeout(r, idle));
   }
+}
+try {
+  await Promise.all(Array.from({ length: parallel }, (_, i) => worker(i === 0)));
 } finally {
   await browser.close();
 }
