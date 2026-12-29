@@ -858,6 +858,24 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   if [ "$(call GET /v1/ai/settings | jq -r .configured)" = true ]; then
     expect "a journey with a button the app doesn't have is left out" "$(call POST $T/explorations/$X/ai-drafts | jq -r '[.added, .dropped] | join(" ")')" "1 1"
   fi
+  # Pictures: the first waits for a person, a page that changed fails its test without stopping it, and a bug stays one.
+  V1=$(call POST $T/cases "{\"title\":\"Cart looks right\",\"tags\":[\"look-$n\"],\"steps\":[{\"action\":\"Go to \\\"/cart\\\"\",\"expected\":\"Page looks like \\\"Cart\\\"\"},{\"action\":\"Click \\\"Apply\\\"\",\"expected\":\"See \\\"Coupon not found\\\"\"}]}" | jq -r .ref)
+  VS=$(call POST $T/suites "{\"name\":\"Looks\",\"tag\":\"look-$n\",\"environmentId\":\"$TE\"}" | jq -r .id)
+  look() { VR=$(call POST $T/suites/$VS/run '{}' | jq -r .run); run_queue; call GET /v1/runs/$VR | jq -r '.results[0] | [.status, .evidence[0].looks[0].state, .evidence[1].status] | join(" ")'; }
+  picture() { call GET $T/pictures | jq -r ".[0] | $1"; }
+  decide() { call POST $T/pictures/$(picture .id)/$1 "{\"version\":\"$(picture .latestVersion)\"}" >/dev/null; }
+  expect "the first picture of a page passes, and waits to be approved" "$(look) $(picture '[.caseRef, .status] | join(" ")')" "passed new passed $V1 new"
+  expect "viewers cannot approve a picture" "$(TOKEN=$VIEWER_TOKEN status POST $T/pictures/$(picture .id)/approve "{\"version\":\"$(picture .latestVersion)\"}")" 403
+  expect "a picture nobody looked at can't be approved" "$(status POST $T/pictures/$(picture .id)/approve '{"version":"another"}')" 409
+  decide approve
+  expect "a page that looks as approved passes" "$(look) $(picture .status)" "passed same passed same"
+  curl -fsS -o /dev/null -X POST "$SHOP/restyle"
+  expect "a page that looks different fails, and the steps after it still run" "$(look) $(picture '[.status, (.changed > 0), (.areas | length > 0)] | join(" ")')" "failed changed passed changed true true"
+  expect "both pictures can be seen, by members only" "$(for w in approved latest; do curl -s -o /dev/null -w '%{content_type} ' "$API$T/pictures/$(picture .id)/$w" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS"; done)$(TOKEN='' status GET $T/pictures/$(picture .id)/latest)" "image/png image/png 401"
+  decide bug
+  expect "a change called a bug keeps failing, and isn't asked again" "$(look) $(picture .status)" "failed changed passed bug"
+  curl -fsS -o /dev/null -X POST "$SHOP/restyle"
+  expect "once the page is right again, it is over" "$(look) $(picture '[.status, .latestVersion] | join(" ")')" "passed same passed same "
   TH=$(call POST $T/suite-schedules "{\"suiteId\":\"$TS\",\"every\":\"week\",\"weekdays\":[1,3],\"atTime\":\"02:00\",\"timezone\":\"Asia/Dhaka\"}")
   expect "a schedule knows its next run" "$(echo "$TH" | jq -r '.nextRunAt[11:16]')" "20:00"
   expect "a paused schedule has none" "$(call POST $T/suite-schedules/$(echo "$TH" | jq -r .id)/pause | jq -r '[.enabled, .nextRunAt] | join(" ")')" "false "

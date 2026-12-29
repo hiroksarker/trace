@@ -117,6 +117,7 @@ export const LEFT_BEHIND: Record<string, string> = {
   suite_schedules: 'the same tests would run twice',
   app_explorations: 'the tests accepted from them are copied',
   exploration_drafts: 'the tests accepted from them are copied',
+  test_pictures: 'pictures of pages, which the next run there takes again',
   step_heals: 'suggestions nobody has decided on yet, and old ones',
   automation_hits: 'rules belong to the workspace',
   item_watchers: "each person's own",

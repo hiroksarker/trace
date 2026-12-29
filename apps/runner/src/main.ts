@@ -11,7 +11,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { chromium, type Browser } from 'playwright-core';
-import { runCase, type PlannedStep } from './execute.js';
+import { runCase, type Pictures, type PlannedStep } from './execute.js';
 import { explore } from './explore.js';
 
 const api = (process.env.TRACE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -40,8 +40,8 @@ function browserPath(): string | undefined {
   return CANDIDATES.find((p) => existsSync(p) && statSync(p).isFile());
 }
 
-/** What this runner can do; Trace gives it only cases it can follow. 2: API steps, variables and healing. */
-const VERSION = '2';
+/** What this runner can do; Trace gives it only cases it can follow. 2: API steps, variables and healing. 3: comparing pictures. */
+const VERSION = '3';
 
 async function call<T>(method: string, path: string, body?: unknown, type = 'application/json'): Promise<T> {
   const res = await fetch(`${api}/v1${path}`, {
@@ -53,6 +53,23 @@ async function call<T>(method: string, path: string, body?: unknown, type = 'app
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
   return (text ? JSON.parse(text) : null) as T;
 }
+
+/** The project's approved pictures, as one job sees them. */
+const picturesOf = (job: string): Pictures => ({
+  approved: async (picture) => {
+    const res = await fetch(`${api}/v1/runner/jobs/${job}/pictures?name=${encodeURIComponent(picture)}`, {
+      headers: { authorization: `Bearer ${token}`, 'x-trace-workspace': workspace, 'x-trace-runner': VERSION },
+    });
+    if (res.status === 204) return null;
+    if (!res.ok) throw new Error(`Trace didn't give the approved picture: ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
+  },
+  same: (step, picture) => call('POST', `/runner/jobs/${job}/pictures/${step}/same`, { name: picture }),
+  keep: (step, picture, png, changed, areas) => {
+    const q = new URLSearchParams({ name: picture, runner: `${name} (${process.platform})`, changed: String(changed), areas: areas.map((a) => [a.x, a.y, a.width, a.height].join(',')).join(';') });
+    return call('POST', `/runner/jobs/${job}/pictures/${step}?${q}`, png, 'image/png');
+  },
+});
 
 interface Job {
   id: string;
@@ -85,7 +102,7 @@ async function work(browser: Browser, job: Job) {
   try {
     const outcome = await runCase(page, job.baseUrl, job.steps, async (index, jpeg) => {
       await call('POST', `/runner/jobs/${job.id}/shots/${index}`, jpeg, 'image/jpeg');
-    }, { variables: job.variables, secrets: job.secrets, heal: job.heal });
+    }, { variables: job.variables, secrets: job.secrets, heal: job.heal, pictures: picturesOf(job.id) });
     await call('POST', `/runner/jobs/${job.id}/result`, { ...outcome, runner: name });
     console.log(`${job.runRef} ${job.caseRef} ${outcome.status}${outcome.message ? `: ${outcome.message}` : ''}`);
   } catch (e) {

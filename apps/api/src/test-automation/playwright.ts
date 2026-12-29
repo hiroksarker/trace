@@ -33,6 +33,12 @@ const inPage = (a: BrowserAction): string => {
     case 'notSee': return `await expect(page.getByText(${str(a.text)}).filter({ visible: true })).toHaveCount(0);`;
     case 'url': return `await expect.poll(() => page.url()).toContain(${str(a.contains)});`;
     case 'title': return `await expect.poll(() => page.title()).toContain(${str(a.contains)});`;
+    case 'looks': {
+      const file = a.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'page';
+      const mask = (a.ignore ?? []).map((x) => `page.getByLabel(${str(x)}).or(page.getByText(${str(x)}))`);
+      const options = [...(a.full ? ['fullPage: true'] : []), ...(mask.length ? [`mask: [${mask.join(', ')}]`] : [])];
+      return `await expect(page).toHaveScreenshot(${one(`${file}.png`)}${options.length ? `, { ${options.join(', ')} }` : ''});`;
+    }
     case 'header': return `headers[${str(a.name)}] = ${str(a.value)};`;
     case 'request':
       return `answer = await send(page, ${one(a.method)}, ${str(a.url)}, headers${a.body ? `, ${body(a.body)}` : ''});`;

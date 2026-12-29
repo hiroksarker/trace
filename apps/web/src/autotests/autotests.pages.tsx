@@ -8,6 +8,7 @@ const Suites = lazy(() => import('./Suites').then((m) => ({ default: m.Suites })
 const Schedules = lazy(() => import('./Schedules').then((m) => ({ default: m.Schedules })));
 const Explore = lazy(() => import('./Explore').then((m) => ({ default: m.Explore })));
 const Heals = lazy(() => import('./Heals').then((m) => ({ default: m.Heals })));
+const Pictures = lazy(() => import('./Pictures').then((m) => ({ default: m.Pictures })));
 const Environments = lazy(() => import('./Environments').then((m) => ({ default: m.Environments })));
 
 type Rest = Omit<ProjectPage, 'scope' | 'area' | 'section' | 'feature'>;
@@ -35,6 +36,10 @@ export default definePages(
   page({
     id: 'heals', title: tr('Healed steps'), icon: 'refresh', order: 388,
     render: (c) => <Heals api={c.api} projectKey={c.projectKey} canDecide={can(c.project, 'manage_tests')} onOpenRun={c.openRun} />,
+  }),
+  page({
+    id: 'pictures', title: tr('Visual changes'), icon: 'image', order: 389,
+    render: (c) => <Pictures api={c.api} projectKey={c.projectKey} canDecide={can(c.project, 'manage_tests')} onOpenRun={c.openRun} />,
   }),
   page({
     id: 'environments', title: tr('Environments'), command: tr('Test environments'), icon: 'deploy', order: 390,

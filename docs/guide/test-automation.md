@@ -72,6 +72,28 @@ puts the new name in the test case. **Keep the old name** means you won't be ask
 
 Only the names of buttons and fields are healed, never what a test expects to see. Turn it off for a suite with **Heal steps**.
 
+## Visual changes
+
+![The cart as approved next to the cart now, with the changed part outlined](../images/guide/visual-changes.webp)
+
+Some mistakes are only seen: a button that moved, a colour that is gone, text on top of text. Add this step to any test:
+
+| Step you write | What happens |
+| --- | --- |
+| `Page looks like "Checkout"` | Compares what is on the screen with the approved picture of that name |
+| `Full page looks like "Checkout"` | The whole page, also what you scroll to |
+| `Page looks like "Cart", ignoring "Total" and "Date"` | Covers those parts first, for what changes every time |
+
+1. The first run takes the picture and passes. It waits in **Visual changes** until you **Approve** it.
+2. When the page looks different later, the test fails, and the steps after it still run.
+3. Compare the two side by side or with the slider, then decide. **Approve the new look** if you meant it. **It's a bug** keeps
+   the old picture, and the test fails until the page is right again.
+
+![The slider: the approved page on the left, the page now on the right](../images/guide/visual-slider.webp)
+
+Tiny differences in how a letter is drawn are left out. Fonts still differ between a Mac and a Linux computer, so run
+these tests on one kind of runner. Trace tells you when the two pictures came from different ones.
+
 ## Test an API
 
 Write the steps in plain English, on their own or between browser steps:
@@ -107,9 +129,10 @@ It prints the failures and exits with 1 unless every test passed.
 
 | | |
 | --- | --- |
-| Permissions | Manage test runs for suites, schedules, environments and exploring. Manage test cases to accept drafts and healed names. Execute tests for the runner's token |
+| Permissions | Manage test runs for suites, schedules, environments and exploring. Manage test cases to accept drafts, healed names and pictures. Execute tests for the runner's token |
 | Code | `apps/api/src/test-automation`, `apps/api/src/browser`, `apps/web/src/autotests`, `apps/runner` |
-| Tables | `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `step_heals`, `browser_runners` |
+| Tables | `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `step_heals`, `test_pictures`, `browser_runners` |
 | CLI | `trace suites WEB`, `trace suite-run WEB Smoke --wait` |
-| Runner | Update it with Trace: an older one isn't given API steps, values or explorations |
+| Runner | Update it with Trace: an older one isn't given API steps, values, explorations or pictures to compare |
+| Comparing | [pixelmatch](https://github.com/mapbox/pixelmatch), open source, inside the runner. Pictures stay in your database |
 | Settings | Secrets need [`TRACE_SECRET_KEY`](../CONFIGURATION.md). Admins can turn the pages off in Settings |

@@ -45,6 +45,10 @@ const CART = page('Cart', `<h1>Your cart</h1><p id="total"></p>
 
 const DONE = page('Order placed', `<p class="ok">Order placed</p><p>Your pizza is on its way.</p><script>localStorage.removeItem('cart')</script>`);
 
+/** POST /restyle gives the cart its new look, and back, for tests that compare pictures. */
+let restyled = false;
+const cart = () => (restyled ? CART.replace('<button>Place order</button>', '<button style="background:#15803d">Pay now</button>').replace('</h1>', '</h1><p class="ok">Free delivery today</p>') : CART);
+
 const orders = new Map();
 let nextOrder = 1;
 
@@ -101,6 +105,7 @@ createServer((req, res) => {
   if (req.method === 'POST' && url.pathname === '/order') return html(200, DONE);
   if (url.pathname === '/' || url.pathname === '/login') return html(200, LOGIN);
   if (url.pathname === '/menu') return html(200, MENU(url.searchParams.get('who')));
-  if (url.pathname === '/cart') return html(200, CART);
+  if (url.pathname === '/cart') return html(200, cart());
+  if (req.method === 'POST' && url.pathname === '/restyle') return (restyled = !restyled), html(200, page('Restyled', ''));
   html(404, page('Not found', '<h1>Not found</h1>'));
 }).listen(port, () => console.log(`demo shop on :${port}`));

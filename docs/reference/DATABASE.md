@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 119 of them, made by the 70 files in [`db/migrations`](../../db/migrations), up to
-`20261229163616_test_automation.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 120 of them, made by the 71 files in [`db/migrations`](../../db/migrations), up to
+`20261229172931_test_pictures.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -499,6 +499,12 @@ What a runner saw walking through an app.
 Tests drafted from an exploration, waiting for a person.
 
 **id** `uuid` · exploration_id `uuid` → [app_explorations](#app_explorations) · position `integer` · title `text` · why `text` · steps `jsonb` · written_by `text` · status `text` · *test_case_id* `uuid` → [test_cases](#test_cases) · *decided_by* `text` · *decided_at* `timestamptz` · created_at `timestamptz`
+
+### test_pictures
+
+How pages should look: the approved picture, and the newest one that differs.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · test_case_id `uuid` → [test_cases](#test_cases) · name `text` · status `text` · *approved* `bytea` · *approved_hash* `text` · *approved_from* `text` · *approved_by* `text` · *approved_at* `timestamptz` · *latest* `bytea` · *latest_hash* `text` · *latest_from* `text` · changed `real` · areas `jsonb` · *run_id* `uuid` → [test_runs](#test_runs) · step `integer` · seen_at `timestamptz`
 
 ### step_heals
 

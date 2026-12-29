@@ -311,6 +311,7 @@ const GROUPS = {
     suite_schedules: 'When a suite runs by itself.',
     app_explorations: 'What a runner saw walking through an app.',
     exploration_drafts: 'Tests drafted from an exploration, waiting for a person.',
+    test_pictures: 'How pages should look: the approved picture, and the newest one that differs.',
     step_heals: 'Buttons and fields found under a new name, and what a person decided.',
   },
   'AI': {

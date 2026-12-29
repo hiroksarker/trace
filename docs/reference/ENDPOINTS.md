@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 416 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 425 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -223,6 +223,15 @@ them, with examples.
 | GET | `/v1/runs/:ref/browser-queue` | `browse` | Queue: browser queue |  |
 | POST | `/v1/runner/claim` | member | Claim: claim | Body: `runner?` |
 | POST | `/v1/runner/jobs/:id/shots/:step` | member | Shot: shots |  |
+| GET | `/v1/runner/jobs/:id/pictures` | viewer | The approved picture for a page, as a PNG; 204 when nobody has approved one. | Query: `name?` |
+| POST | `/v1/runner/jobs/:id/pictures/:step/same` | member | Same picture | Body: `name` |
+| POST | `/v1/runner/jobs/:id/pictures/:step` | member | A page that is new or looks different, as a PNG. Areas are "x,y,width,height" joined by ";". | Query: `name?`, `changed?`, `areas?`, `runner?` |
+| GET | `/v1/projects/:key/pictures` | `browse` | Every page tests compare, those that wait for a person first. |  |
+| GET | `/v1/projects/:key/pictures/:id` | `browse` | Picture: pictures |  |
+| GET | `/v1/projects/:key/pictures/:id/:which` | `browse` | The picture itself: `approved`, or the `latest` one that differs from it. |  |
+| POST | `/v1/projects/:key/pictures/:id/approve` | `manage_tests` | The page should look like this from now on. | Body: `version` |
+| POST | `/v1/projects/:key/pictures/:id/bug` | `manage_tests` | The change is a mistake in the app: the approved picture stays, and the test goes on failing until the page matches it. | Body: `version` |
+| DELETE | `/v1/projects/:key/pictures/:id` | `manage_tests` | Remove picture |  |
 | POST | `/v1/runner/jobs/:id/result` | member | Report: result | Body: `status`, `message?`, `durationMs?`, `steps`, `runner?` |
 | GET | `/v1/shots/:id` | viewer | Image: shots |  |
 

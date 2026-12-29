@@ -349,6 +349,11 @@ pictures, see the [guide](guide/README.md).
   English too ("Send POST /api/orders", "Status is 201"), with values carried between steps and
   cleanup that always runs. When a button was renamed the runner finds it again, and a person
   decides whether the test should follow.
+- **Visual testing:** "Page looks like "Checkout"" compares a page with the picture a person approved,
+  with parts that always change left out. A page that looks different fails its test and waits, side
+  by side or with a slider, for someone to approve the new look or call it a bug. The comparing is
+  done by pixelmatch inside your own runner, so no picture leaves your server.
+- **Play a run:** watch a test's screenshots one after another.
 - **Explore an app:** a runner walks through your app without pressing anything, reports broken
   links, script errors and failed requests, and drafts tests. Your own model can add journeys;
   any that name something the runner didn't see are left out, and a person accepts each one.

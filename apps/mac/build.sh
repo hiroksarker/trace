@@ -54,10 +54,10 @@ wait $runner_job
 cp -R apps/api/dist-app "$res/api/dist"
 cp apps/api/package.json "$res/api/"
 cp -R apps/web/dist "$res/web"
-# The runner with the part of Playwright that drives a browser, without its trace viewer and types.
+# The runner with the part of Playwright that drives a browser, without its trace viewer and types, and what compares pictures.
 mkdir -p "$res/runner/node_modules"
 cp -R apps/runner/dist apps/runner/package.json "$res/runner/"
-cp -R apps/runner/node_modules/playwright-core "$res/runner/node_modules/"
+cp -R apps/runner/node_modules/{playwright-core,pixelmatch,pngjs} "$res/runner/node_modules/"
 rm -rf "$res/runner/node_modules/playwright-core"/{types,bin,lib/vite}
 cp -R db/migrations marketplace "$res/"
 cp LICENSE "$res/"

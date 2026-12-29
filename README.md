@@ -232,7 +232,7 @@ every step.
 
 **[Test automation](docs/guide/test-automation.md).** Run suites on a schedule against any environment, test APIs in plain
 English, and let a runner walk through your app to draft the first tests. When a button is renamed, the test finds it again
-and asks you.
+and asks you. When a page looks different, you see both pictures and decide.
 
 ![Automated tests: results, the latest runs and what runs next](docs/images/guide/autotests.webp)
 

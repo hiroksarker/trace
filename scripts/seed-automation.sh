@@ -37,6 +37,16 @@ call POST $P/suite-schedules/$H3/pause >/dev/null
 for s in $S1 $S2 $S3 $S1 $S2 $S1 $S3 $S2 $S1; do call POST $P/suites/$s/run '{}' >/dev/null; done
 X=$(call POST $P/explorations "{\"environmentId\":\"$E1\",\"startPath\":\"/login\",\"goal\":\"Ordering a pizza\",\"maxPages\":10}" | jq -r .id)
 runner
+# Three pages compared with their pictures: one as approved, one that changed since, one still new.
+look() { case_ "{\"title\":\"$1 looks right\",\"feature\":\"Slice > Looks\",\"type\":\"automated\",\"tags\":[\"slice-look\"],\"steps\":[{\"action\":\"Go to \\\"$2\\\"\",\"expected\":\"Page looks like \\\"$1\\\"\"}]}" >/dev/null; }
+look "Sign in" /login; look Cart /cart
+S4=$(suite "{\"name\":\"Looks\",\"description\":\"Do the pages look the way we approved?\",\"tag\":\"slice-look\",\"environmentId\":\"$E1\"}")
+call POST $P/suites/$S4/run '{}' >/dev/null; runner
+call GET $P/pictures | jq -r '.[] | [.id, .latestVersion] | @tsv' | while read -r id version; do call POST $P/pictures/$id/approve "{\"version\":\"$version\"}" >/dev/null; done
+look Menu /menu
+curl -fsS -o /dev/null -X POST "$SHOP/restyle"
+call POST $P/suites/$S4/run '{}' >/dev/null; runner
+curl -fsS -o /dev/null -X POST "$SHOP/restyle"
 # With a database to hand, the runs came in over the last days, not all in one minute.
 if [ -n "${DATABASE_URL:-}" ]; then
   psql -q "$DATABASE_URL" -v ON_ERROR_STOP=1 -v ws="$WS" -v key="$KEY" <<'SQL'

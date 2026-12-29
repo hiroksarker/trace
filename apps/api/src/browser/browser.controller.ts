@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, Headers, Param, ParseIntPipe, ParseUUIDPipe, Post, Put, Query, Req, Res, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Post, Put, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { Perm } from '../access/permissions.js';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min, ValidateNested,
+  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min, ValidateNested,
 } from 'class-validator';
 import { Ctx, type RequestContext } from '../common/context.js';
+import { PicturesService } from './pictures.service.js';
 import { BrowserService, MAX_BROWSER_CASES } from './browser.service.js';
 
 export class StartBrowserRunDto {
@@ -38,6 +39,22 @@ export class HealedDto {
   @IsString() @Length(1, 300) to!: string;
 }
 
+export class LookDto {
+  @IsUUID() picture!: string;
+  @IsString() @Length(1, 300) name!: string;
+  @IsIn(['new', 'same', 'changed']) state!: 'new' | 'same' | 'changed';
+  @IsNumber() @Min(0) @Max(1) changed!: number;
+}
+
+export class PictureNameDto {
+  @IsString() @Length(1, 300) name!: string;
+}
+
+export class DecidePictureDto {
+  /** The `latestVersion` of the picture that was looked at, so a newer one is never decided unseen. */
+  @IsString() @Length(1, 64) version!: string;
+}
+
 export class ClaimDto {
   /** A name for this runner, shown on the results it records. */
   @IsOptional() @IsString() @Length(1, 60) runner?: string;
@@ -52,6 +69,8 @@ export class StepReportDto {
   @IsOptional() @IsString() @Length(0, 2000) info?: string;
   /** Buttons and fields found under another name. */
   @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => HealedDto) healed?: HealedDto[];
+  /** Pages compared with their approved pictures. */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => LookDto) looks?: LookDto[];
 }
 
 export class JobReportDto {
@@ -69,7 +88,10 @@ const flag = (v?: string) => (v === undefined ? undefined : v === 'true');
 
 @Controller()
 export class BrowserController {
-  constructor(private readonly browser: BrowserService) {}
+  constructor(
+    private readonly browser: BrowserService,
+    private readonly pictures: PicturesService,
+  ) {}
 
   /** Plans the cases and queues the readable ones for a runner. dryRun shows the plan only. */
   @Perm('manage_runs')
@@ -118,6 +140,70 @@ export class BrowserController {
     @Headers('content-type') type: string, @Req() req: { body: Buffer },
   ) {
     return this.browser.addShot(ctx, id, step, (type ?? '').split(';')[0].trim(), req.body);
+  }
+
+  /** The approved picture for a page, as a PNG; 204 when nobody has approved one. */
+  @Get('runner/jobs/:id/pictures')
+  async approvedPicture(@Ctx() ctx: RequestContext, @Param('id') id: string, @Res({ passthrough: true }) res: { status(n: number): void }, @Query('name') name?: string) {
+    const png = await this.pictures.approved(ctx, id, name);
+    if (png) return new StreamableFile(png, { type: 'image/png' });
+    res.status(204);
+  }
+
+  @Post('runner/jobs/:id/pictures/:step/same')
+  samePicture(@Ctx() ctx: RequestContext, @Param('id') id: string, @Param('step', ParseIntPipe) step: number, @Body() dto: PictureNameDto) {
+    return this.pictures.same(ctx, id, step, dto.name);
+  }
+
+  /** A page that is new or looks different, as a PNG. Areas are "x,y,width,height" joined by ";". */
+  @Post('runner/jobs/:id/pictures/:step')
+  keepPicture(
+    @Ctx() ctx: RequestContext, @Param('id') id: string, @Param('step', ParseIntPipe) step: number, @Req() req: { body: Buffer },
+    @Query('name') name?: string, @Query('changed') changed?: string, @Query('areas') areas?: string, @Query('runner') runner?: string,
+  ) {
+    return this.pictures.keep(ctx, id, step, req.body, { name, changed, areas, runner });
+  }
+
+  /** Every page tests compare, those that wait for a person first. */
+  @Get('projects/:key/pictures')
+  listPictures(@Ctx() ctx: RequestContext, @Param('key') key: string) {
+    return this.pictures.list(ctx, key);
+  }
+
+  @Get('projects/:key/pictures/:id')
+  picture(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.pictures.one(ctx, key, id);
+  }
+
+  /** The picture itself: `approved`, or the `latest` one that differs from it. */
+  @Get('projects/:key/pictures/:id/:which')
+  async pictureFile(
+    @Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string,
+    @Param('which', new ParseEnumPipe({ approved: 'approved', latest: 'latest' })) which: 'approved' | 'latest', @Res({ passthrough: true }) res: { set(h: Record<string, string>): void },
+  ) {
+    const png = await this.pictures.image(ctx, key, id, which);
+    res.set({ 'cache-control': 'private, no-cache' });
+    return new StreamableFile(png, { type: 'image/png' });
+  }
+
+  /** The page should look like this from now on. */
+  @Perm('manage_tests')
+  @Post('projects/:key/pictures/:id/approve')
+  approvePicture(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecidePictureDto) {
+    return this.pictures.decide(ctx, key, id, dto.version, true);
+  }
+
+  /** The change is a mistake in the app: the approved picture stays, and the test goes on failing until the page matches it. */
+  @Perm('manage_tests')
+  @Post('projects/:key/pictures/:id/bug')
+  pictureIsBug(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecidePictureDto) {
+    return this.pictures.decide(ctx, key, id, dto.version, false);
+  }
+
+  @Perm('manage_tests')
+  @Delete('projects/:key/pictures/:id')
+  removePicture(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.pictures.remove(ctx, key, id);
   }
 
   @Post('runner/jobs/:id/result')

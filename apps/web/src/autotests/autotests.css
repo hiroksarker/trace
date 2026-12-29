@@ -34,7 +34,7 @@ button.run-mark:hover { opacity: 0.75; }
 .auto-paused { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13.5px; color: #8a5a00; }
 .auto-paused .icon { flex: none; width: 14px; height: 14px; }
 
-.auto-stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+.auto-stats { display: grid; grid-template-columns: repeat(5, 1fr); }
 .auto-stat { display: grid; gap: 2px; padding: 2px 20px; border: 0; border-left: 1px solid var(--line-2); border-radius: 0; background: none; text-align: left; font: inherit; color: var(--ink-3); }
 .auto-stat:first-child { border-left: 0; padding-left: 0; }
 .auto-stat span { font-size: 13px; }

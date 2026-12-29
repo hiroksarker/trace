@@ -43,6 +43,7 @@ export function AutomatedTests({ api, projectKey, onOpenRun, onView }: { api: Ap
           <button className="auto-stat" onClick={() => onView('suites')}><b>{o.suites}</b><span>test suites</span></button>
           <button className="auto-stat" onClick={() => onView('explore')}><b>{o.drafts}</b><span>drafted tests to decide on</span></button>
           <button className="auto-stat" onClick={() => onView('heals')}><b>{o.heals}</b><span>healed steps to check</span></button>
+          <button className="auto-stat" onClick={() => onView('pictures')}><b>{o.pictures}</b><span>visual changes to check</span></button>
         </div>
       </section>
       <div className="tm-cols">

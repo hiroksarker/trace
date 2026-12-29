@@ -18,7 +18,7 @@ describe('pages', () => {
     ]);
     expect(names('tests')).toEqual([
       'Test Management: Overview, Todo, Milestones, Test runs & results, Test cases, Shared steps, Generate from requirements, Reports, AI quality',
-      'Test automation: Automated tests, Test suites, Schedules, Explore an app, Healed steps, Environments',
+      'Test automation: Automated tests, Test suites, Schedules, Explore an app, Healed steps, Visual changes, Environments',
       'QA practice: Test plans & sign-off, Case review, Exploratory sessions',
     ]);
     expect(names('work', project(['browse']))[1]).toBe('Project management: Project plan, Registers');

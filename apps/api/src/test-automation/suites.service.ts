@@ -71,7 +71,7 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
   /** How the project's automated tests are doing: runners, the last 30 days, flaky tests, and what waits for a person. */
   async overview(ctx: RequestContext, key: string) {
     const project = await projectByKey(this.db, ctx.workspaceId, key);
-    const [runners, queue, runs, results, waiting, schedules, counts] = await Promise.all([
+    const [runners, queue, runs, results, waiting, pictures, schedules, counts] = await Promise.all([
       this.db.query(
         `SELECT name, version, seen_at AS "seenAt", seen_at > now() - ${AWAKE} AS awake FROM browser_runners
          WHERE workspace_id = $1 AND seen_at > now() - interval '7 days' ORDER BY seen_at DESC LIMIT 10`, [ctx.workspaceId]),
@@ -91,6 +91,7 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
              WHERE r.test_case_id = c.id AND t.source = 'browser' AND r.status IN ('passed', 'failed') ORDER BY r.recorded_at DESC LIMIT 10) l) x ON x.history IS NOT NULL
          WHERE c.project_id = $1 AND c.deleted_at IS NULL AND 'failed' = ANY(x.history) AND 'passed' = ANY(x.history)`, [project.id]),
       this.db.query(`SELECT count(*)::int AS n FROM step_heals h JOIN test_cases c ON c.id = h.test_case_id WHERE h.project_id = $1 AND h.status = 'waiting' AND c.deleted_at IS NULL`, [project.id]),
+      this.db.query(`SELECT count(*)::int AS n FROM test_pictures t JOIN test_cases c ON c.id = t.test_case_id WHERE t.project_id = $1 AND t.status IN ('new', 'changed') AND c.deleted_at IS NULL`, [project.id]),
       this.schedules(ctx, key),
       this.db.query(
         `SELECT (SELECT count(*)::int FROM test_suites WHERE project_id = $1) AS suites, (SELECT count(*)::int FROM test_environments WHERE project_id = $1) AS environments,
@@ -104,6 +105,7 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
         .map((c) => ({ ref: formatRef('case', project.key, c.number), title: c.title, history: c.history, flips: flipCount(c.history) }))
         .filter((c) => c.flips >= 3).sort((a, b) => b.flips - a.flips).slice(0, 8),
       heals: waiting.rows[0].n as number,
+      pictures: pictures.rows[0].n as number,
       ...counts.rows[0] as { suites: number; environments: number; drafts: number },
       next: schedules.filter((s) => s.nextRunAt).sort((a, b) => +a.nextRunAt! - +b.nextRunAt!).slice(0, 5),
       paused: schedules.filter((s) => !s.enabled && s.pausedWhy).length,

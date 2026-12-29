@@ -6,6 +6,7 @@ import { chromium, type Browser } from 'playwright-core';
 import { runCase, type PlannedStep } from './execute.js';
 import { explore, follow, shape } from './explore.js';
 import { putJson } from './api.js';
+import { areasOf } from './visual.js';
 
 const PAGE = `<!doctype html><title>Shop - Sign in</title>
 <form onsubmit="event.preventDefault(); location.href='/menu?u=' + encodeURIComponent(document.querySelector('#email').value)">
@@ -21,6 +22,9 @@ const SHOP = `<!doctype html><title>Shop</title><h1>Shop</h1><a href="/">Sign in
 <a href="/gone">Old page</a> <a href="/logout">Log out</a> <a href="/orders/1/delete">Delete</a> <a href="/list.pdf">List</a> <a href="https://example.com/">Elsewhere</a>
 <script>fetch('/api/none')</script>`;
 
+let color = 'green';
+const CART = () => `<!doctype html><title>Cart</title><h1>Cart</h1><p>Now: ${Math.random()}</p><button style="background:${color}">Pay</button>`;
+
 let browser: Browser;
 let base = '';
 const visited: string[] = [];
@@ -28,6 +32,7 @@ const server = createServer((req, res) => {
   res.setHeader('content-type', 'text/html');
   if (req.url === '/') return res.end(PAGE);
   if (req.url?.startsWith('/menu')) return res.end(MENU);
+  if (req.url === '/cart') return res.end(CART());
   if (req.url === '/shop') return res.end(SHOP);
   if (/^\/orders\/\d$/.test(req.url ?? '')) return res.end('<!doctype html><title>Order</title><h1>Order</h1>');
   visited.push(`${req.method} ${req.url}`);
@@ -193,4 +198,44 @@ test('variables in a JSON body are escaped, and can not add to it', () => {
   const vars = { a: '", "admin": true, "x": "', n: '3', b: '{{n}}' };
   assert.deepEqual(JSON.parse(putJson('{"v": "{{a}}", "n": {{n}}, "t": {{a}}, "b": "{{b}}"}', vars, missing)), { v: vars.a, n: 3, t: vars.a, b: '{{n}}' });
   assert.throws(() => putJson('{"v": {{none}}}', vars, missing), /none/);
+});
+
+test('a page is compared with its approved picture, and a change does not stop the test', async () => {
+  let approved: Buffer | null = null;
+  let kept: { png: Buffer; changed: number; areas: { x: number; y: number }[] } | null = null;
+  const pictures = {
+    approved: async () => approved,
+    same: async () => ({ id: 'p1' }),
+    keep: async (_step: number, _name: string, png: Buffer, changed: number, areas: { x: number; y: number }[]) => ((kept = { png, changed, areas }), { id: 'p1' }),
+  };
+  const steps: PlannedStep[] = [
+    { index: 1, action: 'Go to /cart', expected: '', actions: [{ do: 'goto', url: '/cart' }] },
+    { index: 2, action: '', expected: 'Page looks like "Cart", ignoring "Now:"', actions: [{ do: 'looks', name: 'Cart', ignore: ['Now:'] }] },
+    { index: 3, action: '', expected: 'See "Pay"', actions: [{ do: 'see', text: 'Pay' }] },
+  ];
+  const run = async () => {
+    const page = await browser.newPage();
+    const out = await runCase(page, base, steps, async () => {}, { pictures });
+    await page.close();
+    return out;
+  };
+  const first = await run();
+  assert.equal(first.status, 'passed');
+  assert.equal(first.steps[1].looks![0].state, 'new');
+  approved = kept!.png;
+  const second = await run();
+  assert.deepEqual(second.steps[1].looks, [{ picture: 'p1', name: 'Cart', state: 'same', changed: 0 }], 'the number that changes every time is ignored');
+  color = 'red';
+  const third = await run();
+  color = 'green';
+  assert.equal(third.status, 'failed');
+  assert.match(third.message!, /doesn't look like "Cart" any more/);
+  assert.deepEqual(third.steps.map((s) => s.status), ['passed', 'failed', 'passed']);
+  assert.equal(kept!.areas.length, 1);
+});
+
+test('changed pixels near each other are one area', () => {
+  const mask = Buffer.alloc(200 * 100 * 4);
+  for (const [x, y] of [[5, 5], [30, 6], [150, 90]]) mask[(y * 200 + x) * 4 + 3] = 255;
+  assert.deepEqual(areasOf(mask, 200, 100), [{ x: 0, y: 0, width: 32, height: 16 }, { x: 144, y: 80, width: 16, height: 16 }]);
 });

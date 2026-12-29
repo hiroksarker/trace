@@ -118,3 +118,14 @@ test('variables, cleanup and the runner a plan needs', () => {
   assert.equal(runnerNeeded(planCase([{ action: 'Go to /' }, { action: 'Click "Save"', data: '{"not": "used"}' }]).steps), 1);
   assert.match(planCase([{ action: 'Send POST /x', data: '{oops}' }]).problems[0].reason, /isn't valid JSON/);
 });
+
+test('reads a page to compare with its approved picture', () => {
+  const read = (s: string) => { const r = readExpected(s); return r.ok ? r.actions : r.reason; };
+  assert.deepEqual(read('Page looks like "Checkout"'), [{ do: 'looks', name: 'Checkout' }]);
+  assert.deepEqual(read(`The full page should look the same as "Cart", ignoring "Today's date", 'Total' and "Offers"; See "Pay"`), [
+    { do: 'looks', name: 'Cart', full: true, ignore: ["Today's date", 'Total', 'Offers'] }, { do: 'see', text: 'Pay' },
+  ]);
+  assert.equal(read('Page looks good'), `can't read "Page looks good"`);
+  const plan = planCase([{ action: 'Go to "/cart"', expected: 'Page looks like "Cart"' }]);
+  assert.equal(runnerNeeded(plan.steps), 3, 'an older runner would not know the step');
+});

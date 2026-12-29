@@ -23,6 +23,7 @@ Write steps the way you would tell a tester, and Trace follows them in a real br
 | `Press Enter` | Presses a key |
 | `Wait for "Order placed"`, `Wait 2 seconds` | Waits, up to 30 seconds |
 | `See "Welcome back"`, `Should not see "Error"` | Checks the text on the page |
+| `Page looks like "Checkout"` | Compares the page with the [picture you approved](test-automation.md#visual-changes) |
 | `URL contains /orders`, `Title is "Orders"` | Checks the address or title |
 
 Join steps with "then", a semicolon or a new line. Quotes name what is on the page, as a person sees it.
@@ -49,6 +50,13 @@ The [Mac app](../MAC-APP.md) has one built in and needs none of this.
 The token's owner needs **Execute tests** in a project to run its cases.
 
 Start as many as you like. Each takes one case at a time and two never take the same one.
+
+## Watch a run
+
+![A run playing step by step](../images/guide/play-steps.webp)
+
+Open a test in the run and choose **Play the steps**. It shows the screenshots one after another. Use the arrow keys to go
+step by step.
 
 ## Why it's there and what makes it easy
 

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Locator, Page } from 'playwright-core';
 import { asText, at, put, putJson, send, type Answer } from './api.js';
 import { sameThing } from './names.js';
+import { compare, steadyPicture, type Area } from './visual.js';
 
 /** The actions Trace sends; the same shapes as apps/api/src/browser/steps.ts. */
 export type BrowserAction =
@@ -24,7 +25,8 @@ export type BrowserAction =
   | { do: 'body'; contains: string }
   | { do: 'notBody'; contains: string }
   | { do: 'faster'; ms: number }
-  | { do: 'save'; path: string; as: string };
+  | { do: 'save'; path: string; as: string }
+  | { do: 'looks'; name: string; full?: boolean; ignore?: string[] };
 
 const API = new Set<BrowserAction['do']>(['request', 'header', 'status', 'json', 'body', 'notBody', 'faster', 'save']);
 
@@ -42,6 +44,24 @@ export interface Healed {
   to: string;
 }
 
+/** Where approved pictures are kept. */
+export interface Pictures {
+  /** The approved picture, or null when nobody has approved one. */
+  approved(name: string): Promise<Buffer | null>;
+  /** The page still looks like it. */
+  same(step: number, name: string): Promise<{ id: string }>;
+  /** The page looks different, or has no approved picture yet: a person decides. */
+  keep(step: number, name: string, png: Buffer, changed: number, areas: Area[]): Promise<{ id: string }>;
+}
+
+/** How a page compared with its approved picture. */
+export interface Look {
+  picture: string;
+  name: string;
+  state: 'new' | 'same' | 'changed';
+  changed: number;
+}
+
 /** What a run knows besides the steps. */
 export interface RunOptions {
   /** Values for {{variables}}. */
@@ -50,6 +70,7 @@ export interface RunOptions {
   secrets?: string[];
   /** Look for a renamed button or field when the name in the step isn't there. */
   heal?: boolean;
+  pictures?: Pictures;
 }
 
 /** One case being followed. */
@@ -58,6 +79,9 @@ export class Session {
   readonly headers: Record<string, string> = {};
   answer: Answer | null = null;
   healed: Healed[] = [];
+  looks: Look[] = [];
+  /** The step being followed. */
+  step = 0;
   /** Fields that hold a secret, covered in pictures. */
   readonly covered: Locator[] = [];
   private readonly hidden: string[];
@@ -98,6 +122,7 @@ export interface StepOutcome {
   /** What an API call answered. */
   info?: string;
   healed?: Healed[];
+  looks?: Look[];
 }
 
 export interface CaseOutcome {
@@ -109,6 +134,9 @@ export interface CaseOutcome {
 
 /** How long one action may wait for the page, in ms. */
 export const STEP_TIMEOUT = Number(process.env.RUNNER_STEP_TIMEOUT ?? 5000);
+
+/** The largest picture Trace takes. */
+const MAX_PICTURE = 5 * 1024 * 1024;
 
 class StepFailure extends Error {}
 
@@ -295,17 +323,40 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       s.vars[a.as] = asText(value);
       return;
     }
+    case 'looks': {
+      const store = s.options.pictures;
+      if (!store) throw new StepFailure('pictures can only be compared in a run started by Trace');
+      const name = s.safe(s.text(a.name));
+      const ignored = (a.ignore ?? []).map((raw) => {
+        const what = s.text(raw);
+        return page.getByLabel(what).or(page.getByText(what)).or(page.getByTestId(what)).filter({ visible: true });
+      });
+      const png = await steadyPicture(page, a.full ?? false, [...s.covered, ...ignored], STEP_TIMEOUT);
+      if (png.length > MAX_PICTURE) throw new StepFailure('the picture of this page is over 5 MB; compare the page without "full"');
+      const approved = await store.approved(name);
+      const difference = approved ? compare(approved, png) : null;
+      if (difference?.same) {
+        s.looks.push({ picture: (await store.same(s.step, name)).id, name, state: 'same', changed: 0 });
+        return;
+      }
+      const { id } = await store.keep(s.step, name, png, difference?.changed ?? 0, difference?.areas ?? []);
+      s.looks.push({ picture: id, name, state: difference ? 'changed' : 'new', changed: difference?.changed ?? 0 });
+      return;
+    }
     default:
       // Passing a step nobody followed would be worse than failing it.
       throw new StepFailure(`this runner can't do "${(a as { do: string }).do}"; update it`);
   }
 }
 
+/** "3%", "0.4%", or "under 0.1%". */
+const share = (x: number) => (x < 0.001 ? 'under 0.1%' : `${Number((x * 100).toFixed(x < 0.1 ? 1 : 0))}%`);
+
 const short = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text || '(empty)');
 
 /**
  * Follows a case's steps in order. The first failing step fails the case and the rest are
- * skipped, except those that clean up. After every step on a page, `shot` gets a screenshot of it.
+ * skipped, except those that clean up. A page that looks different fails the case too, but the steps go on: it still works. After every step on a page, `shot` gets a screenshot of it.
  */
 export async function runCase(
   page: Page,
@@ -318,14 +369,17 @@ export async function runCase(
   const s = new Session(page, baseUrl, options);
   const out: StepOutcome[] = [];
   let failure: string | null = null;
+  let stopped = false;
   for (const step of steps) {
     // What was never made has no id to clean up with.
-    if (failure && (!step.always || !hasValues(s, step.actions))) {
+    if (stopped && (!step.always || !hasValues(s, step.actions))) {
       out.push({ index: step.index, status: 'skipped' });
       continue;
     }
     const t = Date.now();
     s.healed = [];
+    s.looks = [];
+    s.step = step.index;
     const answers: string[] = [];
     const done = (status: 'passed' | 'failed', note?: string) =>
       out.push({
@@ -333,16 +387,24 @@ export async function runCase(
         ...(note ? { note } : {}),
         ...(answers.length ? { info: s.safe(answers.join('\n')) } : {}),
         ...(s.healed.length ? { healed: s.healed } : {}),
+        ...(s.looks.length ? { looks: s.looks } : {}),
       });
     try {
       for (const a of step.actions) {
         await act(s, a);
         if (a.do === 'request') answers.push(`${s.last().method} ${s.last().path} answered ${s.last().status} in ${s.last().ms} ms`);
       }
-      done('passed');
+      const different = s.looks.filter((l) => l.state === 'changed').map((l) => `the page doesn't look like "${l.name}" any more: ${share(l.changed)} of it changed`);
+      if (different.length) {
+        failure ??= `Step ${step.index} (${step.action || step.expected}): ${different.join('; ')}`;
+        done('failed', different.join('; '));
+      } else done('passed');
     } catch (e) {
       const why = s.safe(e instanceof StepFailure ? e.message : (e as Error).message.split('\n')[0]);
-      if (!step.always) failure = `Step ${step.index} (${step.action || step.expected}): ${why}`;
+      if (!step.always) {
+        stopped = true;
+        failure ??= `Step ${step.index} (${step.action || step.expected}): ${why}`;
+      }
       done('failed', why);
     }
     if (step.actions.every((a) => API.has(a.do))) continue; // there is nothing on the page to see

@@ -18,6 +18,7 @@ export type BrowserAction =
   | { do: 'notSee'; text: string }
   | { do: 'url'; contains: string }
   | { do: 'title'; contains: string }
+  | { do: 'looks'; name: string; full?: true; ignore?: string[] }
   | ApiAction;
 
 /** Calls to the app's API, and checks on what the last one answered. */
@@ -90,8 +91,19 @@ const API_CHECK: Rule[] = [
 
 const WHO = '(?:(?:the page|the screen|you|i|it|user|the user)\\s+)?';
 
+const NAMES = Q.replace(/\((?!\?)/g, '(?:');
+/** The page against the picture a person approved under a name, leaving out what changes every time. */
+const LOOKS: Rule = {
+  re: re(`${THE}(full\\s+|whole\\s+)?(?:page|screen)\\s+(?:should\\s+)?looks?\\s+(?:the\\s+same\\s+as|like|as\\s+in)\\s+${Q}(?:,?\\s+(?:ignoring|except(?:\\s+for)?)\\s+(${NAMES}(?:(?:\\s*,\\s*|\\s+and\\s+)${NAMES})*))?`),
+  make: (m) => ({
+    do: 'looks', name: q(m, 2), ...(m[1] ? { full: true as const } : {}),
+    ...(m[6] ? { ignore: [...m[6].matchAll(new RegExp(Q, 'g'))].map((x) => x[1] ?? x[2] ?? x[3] ?? x[4]) } : {}),
+  }),
+};
+
 /** Things to check. They work as actions too ("See "Cart (1)"" as a step). */
 const CHECK: Rule[] = [
+  LOOKS,
   { re: re(`${WHO}(?:should\\s+)?(?:not see|does not (?:see|show)|doesn't (?:see|show)|no longer (?:sees|shows)|never (?:sees|shows))\\s+${THE}(?:text\\s+)?${Q}`), make: (m) => ({ do: 'notSee', text: q(m, 1) }) },
   { re: re(`${THE}(?:text\\s+)?${Q}\\s+(?:is not|isn't)\\s+(?:shown|visible|displayed)`), make: (m) => ({ do: 'notSee', text: q(m, 1) }) },
   { re: re(`${WHO}(?:should\\s+)?(?:see|sees|show|shows|display|displays)\\s+${THE}(?:text\\s+|message\\s+)?${Q}`), make: (m) => ({ do: 'see', text: q(m, 1) }) },
@@ -211,8 +223,8 @@ const API_ACTIONS = new Set(['request', 'header', 'status', 'json', 'body', 'not
  * The oldest runner that can follow a plan. A runner from before API steps would skip what it doesn't know
  * and call the case passed, so it is never given one.
  */
-export const runnerNeeded = (steps: { actions: BrowserAction[]; always?: boolean }[]): 1 | 2 =>
-  steps.some((s) => s.always || s.actions.some((a) => API_ACTIONS.has(a.do) || /\{\{/.test(JSON.stringify(a)))) ? 2 : 1;
+export const runnerNeeded = (steps: { actions: BrowserAction[]; always?: boolean }[]): 1 | 2 | 3 =>
+  steps.some((s) => s.actions.some((a) => a.do === 'looks')) ? 3 : steps.some((s) => s.always || s.actions.some((a) => API_ACTIONS.has(a.do) || /\{\{/.test(JSON.stringify(a)))) ? 2 : 1;
 
 const CLEANUP = /^(?:clean\s?up|always)\s*:\s*/i;
 
@@ -268,6 +280,7 @@ export const PHRASES = [
   'See "Welcome back" / Not see "Error"',
   'URL contains "/orders"',
   'Title contains "Checkout"',
+  'Page looks like "Checkout" / Full page looks like "Checkout", ignoring "Total" and "Date" (compares it with the approved picture)',
   'Send POST /api/orders with {"sku": "A1"} (also GET, PUT, PATCH, DELETE)',
   'Set header "Authorization" to "Bearer {{token}}"',
   'Status is 201',

@@ -1854,6 +1854,30 @@ export interface StepEvidence {
   info?: string;
   /** Buttons and fields found under another name. */
   healed?: { from: string; to: string }[];
+  /** Pages compared with their approved pictures; `picture` opens the comparison. */
+  looks?: { picture: string; name: string; state: 'new' | 'same' | 'changed'; changed: number }[];
+}
+
+/** How a page should look, and what a runner saw instead. */
+export interface TestPicture {
+  id: string;
+  caseRef: string;
+  title: string;
+  name: string;
+  /** new: nobody approved one yet. changed: waits for a person. bug: a person said the change is a mistake. */
+  status: 'new' | 'same' | 'changed' | 'bug';
+  /** 0 to 1. */
+  changed: number;
+  areas: { x: number; y: number; width: number; height: number }[];
+  step: number;
+  seenAt: string;
+  runRef: string | null;
+  approvedVersion: string | null;
+  approvedFrom: string | null;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  latestVersion: string | null;
+  latestFrom: string | null;
 }
 
 /** Where an app under test runs, and the values its tests use as {{name}}. */
@@ -1933,6 +1957,8 @@ export interface AutomationOverview {
   runs: (AutoRun & { name: string; suite: string | null; scheduled: boolean; completedAt: string | null })[];
   flaky: { ref: string; title: string; history: ('passed' | 'failed')[]; flips: number }[];
   heals: number;
+  /** Pages that are new or look different. */
+  pictures: number;
   suites: number;
   environments: number;
   drafts: number;
@@ -2690,6 +2716,14 @@ export class Api {
   heals = (key: string) => this.call<StepHeal[]>(`/projects/${key}/heals`);
   decideHeal = (key: string, id: string, accept: boolean) =>
     this.call<{ caseRef: string }>(`/projects/${key}/heals/${id}/${accept ? 'accept' : 'dismiss'}`, { method: 'POST' });
+  pictures = (key: string) => this.call<TestPicture[]>(`/projects/${key}/pictures`);
+  picture = (key: string, id: string) => this.call<TestPicture>(`/projects/${key}/pictures/${id}`);
+  /** A picture as an object URL. The version is in the address, so one kept on this device is never an old one. */
+  pictureFile = (key: string, id: string, which: 'approved' | 'latest', version: string) =>
+    this.fileUrl(`/projects/${key}/pictures/${id}/${which}?v=${version}`, (status) => tr(`picture ${status}`));
+  decidePicture = (key: string, id: string, version: string, approve: boolean) =>
+    this.call<TestPicture>(`/projects/${key}/pictures/${id}/${approve ? 'approve' : 'bug'}`, { method: 'POST', body: JSON.stringify({ version }) });
+  removePicture = (key: string, id: string) => this.call(`/projects/${key}/pictures/${id}`, { method: 'DELETE' });
   /** A runner's screenshot as an object URL (images need the auth header, so no plain src). */
   shot = (id: string) => this.fileUrl(`/shots/${id}`, (status) => tr(`screenshot ${status}`));
   run = (ref: string) => this.call<RunDetail>(`/runs/${ref}`);

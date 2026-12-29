@@ -40,11 +40,20 @@ export interface Healed {
   to: string;
 }
 
+/** How a page compared with its approved picture; `picture` is its row in test_pictures. */
+export interface Look {
+  picture: string;
+  name: string;
+  state: 'new' | 'same' | 'changed';
+  changed: number;
+}
+
 export interface StepReport {
   index: number;
   /** What an API call answered, for a step that has no picture. */
   info?: string;
   healed?: Healed[];
+  looks?: Look[];
   status: 'passed' | 'failed' | 'skipped';
   note?: string;
   ms?: number;
@@ -334,7 +343,8 @@ export class BrowserService {
     };
   }
 
-  private async runningJob(ctx: RequestContext, id: string) {
+  /** The job this runner holds, or an error. */
+  async runningJob(ctx: RequestContext, id: string) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new NotFoundException('job not found');
     const { rows } = await this.db.query(
       `SELECT j.id, j.run_id, j.test_case_id, j.status, j.plan, res.id AS result_id
@@ -376,6 +386,7 @@ export class BrowserService {
         shot: shots.find((x) => x.step === s.index)?.id ?? null,
         ...(r?.info ? { info: r.info.slice(0, 1000) } : {}),
         ...(r?.healed?.length ? { healed: r.healed } : {}),
+        ...(r?.looks?.length ? { looks: r.looks } : {}),
       };
     });
     const outcome = await this.db.tx(async (tx) => {
