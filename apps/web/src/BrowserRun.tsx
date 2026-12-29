@@ -1,4 +1,6 @@
 import { tr } from './i18n';
+import { PictureDialog } from './PictureCompare';
+import { StepPlayer } from './StepPlayer';
 import { useEffect, useState } from 'react';
 import type { Api, BrowserPlan, RunDetail, StepEvidence } from './api';
 import { Icon } from './icons';
@@ -146,7 +148,9 @@ export function BrowserRunStart({ api, projectKey, onRun }: { api: Api; projectK
   );
 }
 
-function Shot({ api, id, alt, onZoom }: { api: Api; id: string; alt: string; onZoom: (url: string) => void }) {
+const LOOK = { new: tr('New picture, waiting to be approved'), same: tr('Matches the approved picture'), changed: tr('Looks different') };
+
+export function Shot({ api, id, alt, onZoom }: { api: Api; id: string; alt: string; onZoom: (url: string) => void }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     let gone = false;
@@ -174,6 +178,9 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
   const [picked, setOpenCase] = useState<string | null>(null);
   const openCase = picked ?? run.results.find((r) => r.status === 'failed')?.caseRef ?? run.results.find((r) => r.evidence?.length)?.caseRef ?? '';
   const [zoom, setZoom] = useState('');
+  const [picture, setPicture] = useState('');
+  const [playing, setPlaying] = useState('');
+  const played = run.results.find((r) => r.caseRef === playing);
   const waiting = run.results.filter((r) => r.status === 'untested').length;
   return (
     <div className="browser-results">
@@ -195,6 +202,10 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
           </button>
           {r.message && r.status !== 'passed' && <div className="message mono">{r.message}</div>}
           {openCase === r.caseRef && !!r.evidence?.length && (
+            <>
+            {r.evidence.some((x) => x.shot) && (
+              <button className="play-steps" onClick={() => setPlaying(r.caseRef)}><Icon name="play" /> Play the steps</button>
+            )}
             <ol className="bsteps">
               {r.evidence.map((s) => (
                 <li key={s.step} className={s.status}>
@@ -209,16 +220,30 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
                         Read by AI as <code>{s.readAs}</code>
                       </div>
                     )}
+                    {s.info && s.info.split('\n').map((line, i) => <div key={i} className="meta mono">{line}</div>)}
+                    {s.healed?.map((h) => (
+                      <div key={h.from} className="healed-note">
+                        <Icon name="refresh" /> Found “{h.to}” where the step says “{h.from}”
+                      </div>
+                    ))}
+                    {s.looks?.map((l) => (
+                      <button key={l.picture} className={`look-note ${l.state}`} onClick={() => setPicture(l.picture)}>
+                        <Icon name="eye" /> {l.name}: {LOOK[l.state]}{l.state !== 'same' && <span className="link">Compare</span>}
+                      </button>
+                    ))}
                     {s.note && <div className="note">{s.note}</div>}
                   </div>
                   {s.ms != null && <span className="meta ms">{(s.ms / 1000).toFixed(1)}s</span>}
-                  {s.shot ? <Shot api={api} id={s.shot} alt={`Step ${s.step}`} onZoom={setZoom} /> : <span className="shot empty" />}
+                  {s.shot ? <Shot api={api} id={s.shot} alt={`Step ${s.step}`} onZoom={setZoom} /> : r.evidence!.some((x) => x.shot) && <span className="shot empty" />}
                 </li>
               ))}
             </ol>
+            </>
           )}
         </article>
       ))}
+      {picture && <PictureDialog api={api} projectKey={run.ref.split('-RUN-')[0]} id={picture} onClose={() => setPicture('')} />}
+      {played?.evidence && <StepPlayer api={api} title={played.title} steps={played.evidence} onClose={() => setPlaying('')} />}
       {zoom && (
         <div className="modal-back" onClick={() => setZoom('')}>
           <img className="zoomed" src={zoom} alt="Screenshot" />

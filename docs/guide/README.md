@@ -41,6 +41,7 @@ Looking for a quick answer? Try [Questions and answers](../FAQ.md).
 | [Test cases](test-cases.md) | Write, organise and review cases |
 | [Test runs and results](test-runs.md) | Runs, plans, milestones, CI results, failure triage, test picks |
 | [Browser tests in plain English](browser-tests.md) | Steps a browser follows, with screenshots |
+| [Test automation](test-automation.md) | Suites, schedules, exploring an app for tests, API tests, visual changes, steps that heal, environments |
 | [Reports](reports.md) | Coverage, traceability, comparison, activity |
 | [QA practice](qa-practice.md) | Case review, sign-off, exploratory sessions |
 | [AI help](ai.md) | Drafts, generating tests, and testing your own AI |

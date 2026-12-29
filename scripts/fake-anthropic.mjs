@@ -51,6 +51,23 @@ function rewriteAnswer(request) {
   };
 }
 
+// Journeys through an explored app: one that can be followed, and one that presses a button the
+// app doesn't have, which Trace must leave out.
+const journeys = {
+  cases: [
+    {
+      title: 'Order a pizza from start to finish',
+      why: 'Ordering is what people come for.',
+      steps: [
+        { action: 'Go to "/menu"', expected: 'See "Menu"' },
+        { action: 'Click "Add Margherita"', expected: 'See "Cart (1)"' },
+        { action: 'Go to "/cart"; click "Place order"', expected: 'See "Order placed"' },
+      ],
+    },
+    { title: 'Pay with a gift card', why: 'Made up.', steps: [{ action: 'Go to "/cart"', expected: '' }, { action: 'Click "Use gift card"', expected: '' }] },
+  ],
+};
+
 // Reviews every group in a triage prompt: the first group is confirmed as a
 // product bug with a rewritten title, so tests can see the review applied.
 function triageAnswer(request) {
@@ -312,6 +329,8 @@ createServer((req, res) => {
       ? codeAnswer(request)
       : system.includes('browser test runner understands')
       ? rewriteAnswer(request)
+      : system.includes('tests of the journeys that matter most')
+      ? journeys
       : system.includes('triaging failed tests')
       ? triageAnswer(request)
       : system.includes('go or no-go briefs')

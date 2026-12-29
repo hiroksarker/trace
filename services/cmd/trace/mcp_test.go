@@ -43,7 +43,7 @@ func TestToolsAreListedWithSchemas(t *testing.T) {
 	for _, tool := range res.Tools {
 		byName[tool.Name] = tool
 	}
-	for _, name := range []string{"claim_item", "release_item", "next_item", "create_item", "record_result", "file_bug", "release_readiness", "search_items", "list_runs", "triage_run", "file_triage_group", "pick_tests", "list_cases", "map_case", "item_tests", "code_summary", "list_unlinked_commits", "link_commit", "coverage_gaps", "release_brief", "list_dashboards", "get_dashboard"} {
+	for _, name := range []string{"claim_item", "release_item", "next_item", "create_item", "record_result", "file_bug", "release_readiness", "search_items", "list_runs", "triage_run", "file_triage_group", "pick_tests", "list_cases", "map_case", "item_tests", "code_summary", "list_unlinked_commits", "link_commit", "coverage_gaps", "release_brief", "list_dashboards", "get_dashboard", "list_suites", "run_suite"} {
 		if byName[name] == nil {
 			t.Errorf("tool %s is missing", name)
 		}

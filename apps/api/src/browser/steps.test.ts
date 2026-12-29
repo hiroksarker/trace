@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { planCase, readAction, readExpected, resolveUrl, sentences } from './steps.js';
+import { planCase, readAction, readExpected, resolveUrl, runnerNeeded, sentences, variablesNeeded } from './steps.js';
 
 const one = (text: string) => {
   const r = readAction(text);
@@ -76,4 +76,56 @@ test('addresses resolve against the run base and stay on the web', () => {
   assert.equal(resolveUrl('https://other.example.com/', 'http://localhost:4050'), 'https://other.example.com/');
   assert.throws(() => resolveUrl('file:///etc/passwd', 'http://localhost:4050'), /only http and https/);
   assert.throws(() => resolveUrl('javascript:alert(1)', 'http://localhost:4050'), /only http and https/);
+});
+
+test('calls to an API, and checks on the answer', () => {
+  assert.deepEqual(one('Send GET /api/orders'), [{ do: 'request', method: 'GET', url: '/api/orders' }]);
+  assert.deepEqual(one('Send a POST request to "/api/orders" with {"note": "a; b, then c", "qty": {{qty}}}; status is 201'), [
+    { do: 'request', method: 'POST', url: '/api/orders', body: '{"note": "a; b, then c", "qty": {{qty}}}' },
+    { do: 'status', is: 201 },
+  ]);
+  assert.deepEqual(one('Set header "Authorization" to "Bearer {{token}}"'), [{ do: 'header', name: 'Authorization', value: 'Bearer {{token}}' }]);
+  assert.deepEqual(one('Save response "data.id" as "orderId"'), [{ do: 'save', path: 'data.id', as: 'orderId' }]);
+  assert.deepEqual(one('Save "items[0].id" as {{first}}'), [{ do: 'save', path: 'items[0].id', as: 'first' }]);
+  const ok = (text: string) => {
+    const r = readExpected(text);
+    assert.ok(r.ok, `${text}: ${!r.ok && r.reason}`);
+    return r.actions;
+  };
+  assert.deepEqual(ok('Status is 200. Response "total" is 12.5; response "items[0].name" contains "Pizza"; response has "id"'), [
+    { do: 'status', is: 200 }, { do: 'json', path: 'total', is: '12.5' }, { do: 'json', path: 'items[0].name', contains: 'Pizza' }, { do: 'json', path: 'id' },
+  ]);
+  assert.deepEqual(ok('Response contains "ok"; response does not contain "error"; response takes under 2 seconds'), [
+    { do: 'body', contains: 'ok' }, { do: 'notBody', contains: 'error' }, { do: 'faster', ms: 2000 },
+  ]);
+  const bad = readAction('Send POST /api with {"a": }');
+  assert.ok(!bad.ok && /isn't valid JSON/.test(bad.reason));
+});
+
+test('variables, cleanup and the runner a plan needs', () => {
+  const plan = planCase([
+    { action: 'Send POST /api/orders', data: '{"name": "{{random}}", "key": "{{apiKey}}"}', expected: 'Status is 201' },
+    { action: 'Save response "id" as "id"' },
+    { action: 'Go to /orders/{{id}}' },
+    { action: 'Cleanup: send DELETE /api/orders/{{id}}' },
+  ]);
+  assert.deepEqual(plan.problems, []);
+  assert.equal((plan.steps[0].actions[0] as { body: string }).body, '{"name": "{{random}}", "key": "{{apiKey}}"}');
+  assert.deepEqual(plan.steps.map((s) => !!s.always), [false, false, false, true]);
+  assert.deepEqual(variablesNeeded(plan.steps), ['apiKey']);
+  assert.equal(runnerNeeded(plan.steps), 2);
+  assert.equal(runnerNeeded(planCase([{ action: 'Go to /' }, { action: 'Type "{{user}}" into "Email"' }]).steps), 2);
+  assert.equal(runnerNeeded(planCase([{ action: 'Go to /' }, { action: 'Click "Save"', data: '{"not": "used"}' }]).steps), 1);
+  assert.match(planCase([{ action: 'Send POST /x', data: '{oops}' }]).problems[0].reason, /isn't valid JSON/);
+});
+
+test('reads a page to compare with its approved picture', () => {
+  const read = (s: string) => { const r = readExpected(s); return r.ok ? r.actions : r.reason; };
+  assert.deepEqual(read('Page looks like "Checkout"'), [{ do: 'looks', name: 'Checkout' }]);
+  assert.deepEqual(read(`The full page should look the same as "Cart", ignoring "Today's date", 'Total' and "Offers"; See "Pay"`), [
+    { do: 'looks', name: 'Cart', full: true, ignore: ["Today's date", 'Total', 'Offers'] }, { do: 'see', text: 'Pay' },
+  ]);
+  assert.equal(read('Page looks good'), `can't read "Page looks good"`);
+  const plan = planCase([{ action: 'Go to "/cart"', expected: 'Page looks like "Cart"' }]);
+  assert.equal(runnerNeeded(plan.steps), 3, 'an older runner would not know the step');
 });

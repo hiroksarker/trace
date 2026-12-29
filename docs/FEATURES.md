@@ -343,6 +343,22 @@ pictures, see the [guide](guide/README.md).
   With an AI key set, steps the runner can't read (such as "Sign in as Ann") are rewritten by
   your own model and shown as "Read by AI as"; anything still unclear blocks the case instead
   of guessing. Preview a plan before starting it.
+- **Test automation:** group tests in suites by tag or by hand, run them on an environment with
+  its own values and encrypted secrets, and schedule them by the hour, day, week or month in any
+  time zone. A schedule pauses itself after 10 runs with nothing passing. API tests are plain
+  English too ("Send POST /api/orders", "Status is 201"), with values carried between steps and
+  cleanup that always runs. When a button was renamed the runner finds it again, and a person
+  decides whether the test should follow.
+- **Visual testing:** "Page looks like "Checkout"" compares a page with the picture a person approved,
+  with parts that always change left out. A page that looks different fails its test and waits, side
+  by side or with a slider, for someone to approve the new look or call it a bug. The comparing is
+  done by pixelmatch inside your own runner, so no picture leaves your server.
+- **Play a run:** watch a test's screenshots one after another.
+- **Explore an app:** a runner walks through your app without pressing anything, reports broken
+  links, script errors and failed requests, and drafts tests. Your own model can add journeys;
+  any that name something the runner didn't see are left out, and a person accepts each one.
+- **Your tests are yours:** download a suite as a Playwright file, or run it from a pipeline with
+  `trace suite-run WEB Smoke --wait`.
 - **CI ingest (Go):** post JUnit XML from Playwright, Cypress, pytest, Jest, etc. Tests map
   to cases by automation key, and unknown tests become new cases tagged `automated`.
 - **Test picks for a change:** give Trace the files a pull request changes and it ranks the tests

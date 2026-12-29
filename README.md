@@ -26,7 +26,7 @@ puts all three in one place, and imports from them.
 | **Outside accounts needed** | None |
 | **Works offline** | Yes: in the browser, sent when you are back, or as a whole Trace on your Mac |
 | **Languages** | 9 |
-| **For AI agents** | 42 tools over MCP, and a command for scripts |
+| **For AI agents** | 44 tools over MCP, and a command for scripts |
 
 > **Status:** early (v0.1), moving fast. **Licence:** [AGPL-3.0](LICENSE). Every feature is free
 > to self-host; the plan is to fund the project with managed hosting and support, never by
@@ -229,6 +229,12 @@ runner, and a failed test files a bug in one click.
 every step.
 
 ![A browser run with screenshots per step](docs/images/guide/browser-run.webp)
+
+**[Test automation](docs/guide/test-automation.md).** Run suites on a schedule against any environment, test APIs in plain
+English, and let a runner walk through your app to draft the first tests. When a button is renamed, the test finds it again
+and asks you. When a page looks different, you see both pictures and decide.
+
+![Automated tests: results, the latest runs and what runs next](docs/images/guide/autotests.webp)
 
 ### AI, with your own key
 

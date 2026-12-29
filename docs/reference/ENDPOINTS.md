@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 387 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 425 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -215,10 +215,23 @@ them, with examples.
 
 | Method | Path | Needs | Does | Takes |
 | --- | --- | --- | --- | --- |
-| POST | `/v1/projects/:key/browser-runs` | `manage_runs` | Plans the cases and queues the readable ones for a runner. dryRun shows the plan only. | Query: `dryRun?`, `ai?`<br>Body: `name?`, `baseUrl`, `caseRefs?`, `tag?` |
+| POST | `/v1/projects/:key/browser-runs` | `manage_runs` | Plans the cases and queues the readable ones for a runner. dryRun shows the plan only. | Query: `dryRun?`, `ai?`<br>Body: `name?`, `baseUrl?`, `environmentId?`, `heal?`, `caseRefs?`, `tag?` |
+| GET | `/v1/projects/:key/environments` | `browse` | Where the project's apps run, with the values tests use. A secret only says that it is set. |  |
+| POST | `/v1/projects/:key/environments` | `manage_runs` | Add environment | Body: `name`, `baseUrl`, `variables?` |
+| PUT | `/v1/projects/:key/environments/:id` | `manage_runs` | Change environment | Body: `name`, `baseUrl`, `variables?` |
+| DELETE | `/v1/projects/:key/environments/:id` | `manage_runs` | Delete environment |  |
 | GET | `/v1/runs/:ref/browser-queue` | `browse` | Queue: browser queue |  |
 | POST | `/v1/runner/claim` | member | Claim: claim | Body: `runner?` |
 | POST | `/v1/runner/jobs/:id/shots/:step` | member | Shot: shots |  |
+| GET | `/v1/runner/jobs/:id/pictures` | viewer | The approved picture for a page, as a PNG; 204 when nobody has approved one. | Query: `name?` |
+| POST | `/v1/runner/jobs/:id/pictures/:step/same` | member | Same picture | Body: `name` |
+| POST | `/v1/runner/jobs/:id/pictures/:step` | member | A page that is new or looks different, as a PNG. Areas are "x,y,width,height" joined by ";". | Query: `name?`, `changed?`, `areas?`, `runner?` |
+| GET | `/v1/projects/:key/pictures` | `browse` | Every page tests compare, those that wait for a person first. |  |
+| GET | `/v1/projects/:key/pictures/:id` | `browse` | Picture: pictures |  |
+| GET | `/v1/projects/:key/pictures/:id/:which` | `browse` | The picture itself: `approved`, or the `latest` one that differs from it. |  |
+| POST | `/v1/projects/:key/pictures/:id/approve` | `manage_tests` | The page should look like this from now on. | Body: `version` |
+| POST | `/v1/projects/:key/pictures/:id/bug` | `manage_tests` | The change is a mistake in the app: the approved picture stays, and the test goes on failing until the page matches it. | Body: `version` |
+| DELETE | `/v1/projects/:key/pictures/:id` | `manage_tests` | Remove picture |  |
 | POST | `/v1/runner/jobs/:id/result` | member | Report: result | Body: `status`, `message?`, `durationMs?`, `steps`, `runner?` |
 | GET | `/v1/shots/:id` | viewer | Image: shots |  |
 
@@ -572,6 +585,38 @@ them, with examples.
 | PUT | `/v1/projects/:key/sprint-reports/settings` | `manage_releases` | Which sections and columns the report shows, the velocity window, and the targets. | Body: `sections?`, `columns?`, `velocityWindow?`, `bugQuery?`, `bugTarget?`, `unplannedTarget?` |
 | PUT | `/v1/projects/:key/sprint-reports/:id/teams/:teamId` | `manage_releases` | A team's capacity for one sprint, and its notes. | Body: `capacity?`, `notes?` |
 | POST | `/v1/projects/:key/sprint-reports/:id/rebuild` | `manage_releases` | Works a finished sprint's kept report out again, with today's teams. |  |
+
+## test-automation/test-automation
+
+[`apps/api/src/test-automation/test-automation.controller.ts`](../../apps/api/src/test-automation/test-automation.controller.ts)
+
+| Method | Path | Needs | Does | Takes |
+| --- | --- | --- | --- | --- |
+| GET | `/v1/projects/:key/test-automation` | `browse` | Runners, the last 30 days of automated runs, flaky tests, and what waits for a person. |  |
+| GET | `/v1/projects/:key/suites` | `browse` | List: suites |  |
+| GET | `/v1/projects/:key/suites/:id` | `browse` | Suite: suites |  |
+| POST | `/v1/projects/:key/suites` | `manage_runs` | Add suite | Body: `name`, `description?`, `tag?`, `caseRefs?`, `environmentId?`, `heal?` |
+| PUT | `/v1/projects/:key/suites/:id` | `manage_runs` | Change suite | Body: `name`, `description?`, `tag?`, `caseRefs?`, `environmentId?`, `heal?` |
+| DELETE | `/v1/projects/:key/suites/:id` | `manage_runs` | Delete suite |  |
+| POST | `/v1/projects/:key/suites/:id/run` | `manage_runs` | Runs a suite now. dryRun shows how its steps read. | Query: `dryRun?`<br>Body: `environmentId?`, `name?` |
+| GET | `/v1/projects/:key/suites/:id/playwright` | `browse` | The suite as a Playwright test file, with variables read from the environment and no secrets in it. |  |
+| GET | `/v1/projects/:key/suite-schedules` | `browse` | Schedules: suite schedules |  |
+| POST | `/v1/projects/:key/suite-schedules` | `manage_runs` | Add schedule | Body: `suiteId`, `every`, `step?`, `atTime?`, `weekdays?`, `monthDay?`, `timezone`, `startsOn?`, `endsOn?` |
+| PUT | `/v1/projects/:key/suite-schedules/:id` | `manage_runs` | Change schedule | Body: `suiteId`, `every`, `step?`, `atTime?`, `weekdays?`, `monthDay?`, `timezone`, `startsOn?`, `endsOn?` |
+| POST | `/v1/projects/:key/suite-schedules/:id/pause` | `manage_runs` | Pause: pause |  |
+| POST | `/v1/projects/:key/suite-schedules/:id/resume` | `manage_runs` | Resume: resume |  |
+| DELETE | `/v1/projects/:key/suite-schedules/:id` | `manage_runs` | Delete schedule |  |
+| GET | `/v1/projects/:key/explorations` | `browse` | Explorations: explorations |  |
+| GET | `/v1/projects/:key/explorations/:id` | `browse` | The pages a runner saw, what was wrong on them, and the tests drafted from them. |  |
+| POST | `/v1/projects/:key/explorations` | `manage_runs` | Queues a walk through an app for a runner. It opens pages only: no button is pressed and no form is sent. | Body: `baseUrl?`, `environmentId?`, `startPath?`, `maxPages?`, `goal?`, `firstCaseRef?` |
+| POST | `/v1/projects/:key/explorations/:id/ai-drafts` | `manage_tests` | Asks the team's model for tests of whole journeys. Those that name something the runner didn't see are left out. |  |
+| POST | `/v1/projects/:key/explorations/:id/accept` | `manage_tests` | Makes test cases of the drafts, and puts them in a suite when one is named. | Body: `ids`, `suiteId?` |
+| POST | `/v1/projects/:key/explorations/:id/reject` | `manage_tests` | Reject: reject | Body: `ids`, `suiteId?` |
+| GET | `/v1/projects/:key/heals` | `browse` | Buttons and fields runners found under a new name. |  |
+| POST | `/v1/projects/:key/heals/:id/accept` | `manage_tests` | Writes the new name into the test case, and into its shared steps when it comes from there. |  |
+| POST | `/v1/projects/:key/heals/:id/dismiss` | `manage_tests` | Dismiss heal |  |
+| POST | `/v1/runner/explorations/claim` | member | Claim: claim | Body: `runner?` |
+| POST | `/v1/runner/explorations/:id/result` | member | Report: result | Body: `pages?`, `problems?`, `error?` |
 
 ## testing/testing
 

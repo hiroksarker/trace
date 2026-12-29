@@ -1,0 +1,55 @@
+.pic-frame { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.pic-frame img { display: block; width: 100%; }
+.pic-frame.loading { min-height: 160px; }
+.pic-area { position: absolute; box-sizing: border-box; border: 2px solid #c2255c; border-radius: 3px; pointer-events: none; }
+.pic-compare { display: grid; gap: 10px; }
+.pic-compare p { margin: 0; }
+.pic-tools { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13.5px; }
+.pic-tools > .meta { margin-left: auto; }
+.pic-modes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pic-modes button { border: 0; border-radius: 0; padding: 6px 12px; background: none; font-size: 13px; }
+.pic-modes button[aria-checked=true] { background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+.pic-tools .check-line { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.pic-tools .check-line input { margin: 0; }
+.pic-sides { display: flex; justify-content: space-between; margin-bottom: -4px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.pic-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.pic-pair figure { margin: 0; min-width: 0; }
+.pic-pair figcaption { margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.pic-slide { position: relative; }
+.pic-over { position: absolute; inset: 1px 1px auto; width: calc(100% - 2px); border-radius: 7px 7px 0 0; }
+.pic-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--brand); pointer-events: none; }
+.pic-slide input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.pic-slide:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
+.pic-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.modal-back.pic-back { padding: 4vh 16px; overflow-y: auto; }
+.pic-dialog { width: min(1120px, 100%); box-sizing: border-box; padding: 20px 24px; border-radius: 12px; background: var(--surface); box-shadow: 0 20px 60px #0005; display: grid; gap: 14px; outline: 0; }
+.pic-dialog.player { width: min(980px, 100%); }
+.pic-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pic-head h3 { margin: 0; }
+.pic-foot { display: flex; justify-content: flex-end; }
+
+.look-note { display: flex; align-items: center; gap: 5px; margin-top: 3px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--ink-3); text-align: left; cursor: pointer; }
+.look-note.changed { color: #b3261e; }
+.look-note .icon { width: 13px; height: 13px; flex: none; }
+.look-note .link { margin-left: 4px; }
+.play-steps { display: inline-flex; align-items: center; gap: 6px; margin: 0 12px 10px; }
+.play-steps .icon { width: 13px; height: 13px; }
+
+.player-screen { aspect-ratio: 1280 / 800; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.player-screen img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.player-step { margin: 0; min-height: 21px; font-size: 14px; }
+.player-step.failed b { color: #b3261e; }
+.player-bar { display: flex; align-items: center; gap: 12px; }
+.player-ticks { flex: 1; display: flex; gap: 4px; }
+.player-ticks button { flex: 1; height: 8px; padding: 0; border: 0; border-radius: 4px; background: var(--line); cursor: pointer; }
+.player-ticks button.seen { background: var(--pass); }
+.player-ticks button.seen.failed { background: var(--fail); }
+
+.pic-tile > .auto-head { margin-bottom: 14px; }
+.pic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.pic-card { display: grid; gap: 4px; align-content: start; min-width: 0; font-size: 13.5px; }
+.pic-card .pic-frame { height: 144px; }
+.pic-card .actions-line { display: flex; gap: 14px; font-size: 13px; }
+@media (max-width: 800px) { .pic-pair { grid-template-columns: 1fr; } }
+.pic-new { max-width: 640px; }

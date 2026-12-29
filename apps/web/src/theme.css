@@ -400,6 +400,8 @@ button.link.danger { color: var(--nogo); }
 .bsteps .dot .icon { width: 13px; height: 13px; }
 .bsteps .dot.passed { background: #e3f3e9; color: #146c3d; } .bsteps .dot.failed { background: #fbe7e5; color: #a82822; }
 .bsteps .note { color: #a82822; font-weight: 600; margin-top: 3px; }
+.bsteps .healed-note { color: #8a5a00; margin-top: 3px; }
+.bsteps .healed-note .icon { width: 13px; height: 13px; vertical-align: -2px; }
 .bsteps .ms { white-space: nowrap; }
 .shot { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; cursor: zoom-in; width: 136px; height: 85px; display: block; }
 .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }

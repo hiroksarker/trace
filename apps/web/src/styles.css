@@ -357,7 +357,7 @@ body { margin: 0; }
 .menu-button > .avatar, .avatar { display: grid; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 600; }
 .frame { flex: 1; display: flex; min-height: 0; }
 .sidebar { width: 232px; flex: none; background: var(--side); border-right: 1px solid #dcdfe4; padding: 16px 8px; display: flex;
-  flex-direction: column; position: sticky; top: 52px; height: calc(100vh - 52px); box-sizing: border-box; }
+  flex-direction: column; position: sticky; top: 52px; height: calc(100vh - 52px); box-sizing: border-box; overflow-y: auto; }
 .proj-head { display: flex; gap: 10px; align-items: center; padding: 0 8px 14px; }
 .proj-head b { display: block; font-size: 14px; color: #172b4d; }
 .proj-head .meta { font-size: 12px; }

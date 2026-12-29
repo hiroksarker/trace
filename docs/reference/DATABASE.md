@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 111 of them, made by the 69 files in [`db/migrations`](../../db/migrations), up to
-`20261224024747_proved_emails.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 120 of them, made by the 71 files in [`db/migrations`](../../db/migrations), up to
+`20261229172931_test_pictures.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -408,7 +408,7 @@ Which criteria a case covers.
 
 Manual, CI, browser and imported runs.
 
-**id** `uuid` · project_id `uuid` → [projects](#projects) · number `integer` · name `text` · source `text` · *release_id* `uuid` → [releases](#releases) · *sprint_id* `uuid` → [sprints](#sprints) · *commit_sha* `text` · created_at `timestamptz` · *completed_at* `timestamptz` · *base_url* `text` · *description* `text` · *closed_by* `text` · *plan_id* `uuid` → [run_plans](#run_plans) · *rerun_of* `uuid` → [test_runs](#test_runs) · *created_by* `text`
+**id** `uuid` · project_id `uuid` → [projects](#projects) · number `integer` · name `text` · source `text` · *release_id* `uuid` → [releases](#releases) · *sprint_id* `uuid` → [sprints](#sprints) · *commit_sha* `text` · created_at `timestamptz` · *completed_at* `timestamptz` · *base_url* `text` · *description* `text` · *closed_by* `text` · *plan_id* `uuid` → [run_plans](#run_plans) · *rerun_of* `uuid` → [test_runs](#test_runs) · *created_by* `text` · *environment_id* `uuid` → [test_environments](#test_environments) · *suite_id* `uuid` → [test_suites](#test_suites) · *schedule_id* `uuid` → [suite_schedules](#suite_schedules) · heal `boolean`
 
 ### test_results
 
@@ -450,13 +450,67 @@ Exploratory sessions.
 
 Cases waiting for, or claimed by, a browser runner.
 
-**id** `uuid` · workspace_id `uuid` → [workspaces](#workspaces) · run_id `uuid` → [test_runs](#test_runs) · test_case_id `uuid` → [test_cases](#test_cases) · plan `jsonb` · status `text` · *claimed_by* `text` · *claimed_at* `timestamptz` · *finished_at* `timestamptz` · created_at `timestamptz`
+**id** `uuid` · workspace_id `uuid` → [workspaces](#workspaces) · run_id `uuid` → [test_runs](#test_runs) · test_case_id `uuid` → [test_cases](#test_cases) · plan `jsonb` · status `text` · *claimed_by* `text` · *claimed_at* `timestamptz` · *finished_at* `timestamptz` · created_at `timestamptz` · needs `smallint`
 
 ### result_shots
 
 Screenshots from browser runs.
 
 **id** `uuid` · result_id `uuid` → [test_results](#test_results) · step `integer` · mime `text` · data `bytea` · created_at `timestamptz`
+
+### browser_runners
+
+Runners that asked for work, and when they last did.
+
+**workspace_id** `uuid` → [workspaces](#workspaces) · **name** `text` · version `smallint` · seen_at `timestamptz`
+
+### test_environments
+
+Where an app under test runs, with its values. Secrets are encrypted.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · name `text` · base_url `text` · variables `jsonb` · created_by `text` · updated_by `text` · created_at `timestamptz` · updated_at `timestamptz`
+
+### test_suites
+
+Named sets of tests to run together.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · name `text` · description `text` · *tag* `text` · *environment_id* `uuid` → [test_environments](#test_environments) · heal `boolean` · created_by `text` · created_at `timestamptz` · updated_at `timestamptz`
+
+### test_suite_cases
+
+Cases picked by hand for a suite.
+
+**suite_id** `uuid` → [test_suites](#test_suites) · **test_case_id** `uuid` → [test_cases](#test_cases)
+
+### suite_schedules
+
+When a suite runs by itself.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · suite_id `uuid` → [test_suites](#test_suites) · every `text` · step `integer` · at_time `text` · weekdays `integer[]` · month_day `integer` · timezone `text` · starts_on `date` · *ends_on* `date` · enabled `boolean` · *paused_why* `text` · *last_note* `text` · counted_from `timestamptz` · *next_run_at* `timestamptz` · *last_run_at* `timestamptz` · owner_id `uuid` → [users](#users) · created_by `text` · created_at `timestamptz` · updated_at `timestamptz`
+
+### app_explorations
+
+What a runner saw walking through an app.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · *environment_id* `uuid` → [test_environments](#test_environments) · base_url `text` · start_path `text` · max_pages `integer` · goal `text` · *first_case_id* `uuid` → [test_cases](#test_cases) · first_steps `jsonb` · status `text` · pages `jsonb` · problems `jsonb` · *error* `text` · *claimed_by* `text` · *claimed_at* `timestamptz` · *finished_at* `timestamptz` · created_by `text` · created_at `timestamptz`
+
+### exploration_drafts
+
+Tests drafted from an exploration, waiting for a person.
+
+**id** `uuid` · exploration_id `uuid` → [app_explorations](#app_explorations) · position `integer` · title `text` · why `text` · steps `jsonb` · written_by `text` · status `text` · *test_case_id* `uuid` → [test_cases](#test_cases) · *decided_by* `text` · *decided_at* `timestamptz` · created_at `timestamptz`
+
+### test_pictures
+
+How pages should look: the approved picture, and the newest one that differs.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · test_case_id `uuid` → [test_cases](#test_cases) · name `text` · status `text` · *approved* `bytea` · *approved_hash* `text` · *approved_from* `text` · *approved_by* `text` · *approved_at* `timestamptz` · *latest* `bytea` · *latest_hash* `text` · *latest_from* `text` · changed `real` · areas `jsonb` · *run_id* `uuid` → [test_runs](#test_runs) · step `integer` · seen_at `timestamptz`
+
+### step_heals
+
+Buttons and fields found under a new name, and what a person decided.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · test_case_id `uuid` → [test_cases](#test_cases) · *run_id* `uuid` → [test_runs](#test_runs) · step `integer` · was `text` · found `text` · times `integer` · status `text` · *decided_by* `text` · *decided_at* `timestamptz` · first_at `timestamptz` · last_at `timestamptz`
 
 ## AI
 

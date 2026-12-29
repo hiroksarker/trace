@@ -17,7 +17,20 @@ export type BrowserAction =
   | { do: 'see'; text: string }
   | { do: 'notSee'; text: string }
   | { do: 'url'; contains: string }
-  | { do: 'title'; contains: string };
+  | { do: 'title'; contains: string }
+  | { do: 'looks'; name: string; full?: true; ignore?: string[] }
+  | ApiAction;
+
+/** Calls to the app's API, and checks on what the last one answered. */
+export type ApiAction =
+  | { do: 'request'; method: string; url: string; body?: string }
+  | { do: 'header'; name: string; value: string }
+  | { do: 'status'; is: number }
+  | { do: 'json'; path: string; is?: string; contains?: string }
+  | { do: 'body'; contains: string }
+  | { do: 'notBody'; contains: string }
+  | { do: 'faster'; ms: number }
+  | { do: 'save'; path: string; as: string };
 
 /** One sentence, read: the actions it means, or why it can't be read. */
 export type Reading = { ok: true; actions: BrowserAction[] } | { ok: false; reason: string };
@@ -52,10 +65,45 @@ const DO: Rule[] = [
   { re: re(`wait\\s+(?:for|until)\\s+${THE}(?:text\\s+)?${Q}(?:\\s+(?:appears|shows|is shown|is visible))?`), make: (m) => ({ do: 'see', text: q(m, 1) }) },
 ];
 
+/** Milliseconds in "500 ms" or "2 seconds". */
+const span = (n: string, unit: string) => Math.round(Number(n) * (/^m/i.test(unit) ? 1 : 1000));
+const UNIT = '(ms|milliseconds?|s|secs?|seconds?)';
+const RESPONSE = '(?:the\\s+)?response';
+
+/** Calls to the app's API. */
+const API_DO: Rule[] = [
+  {
+    re: re(`(?:send|call|make)\\s+(?:an?\\s+)?(GET|POST|PUT|PATCH|DELETE|HEAD)\\s+(?:request\\s+)?(?:to\\s+)?(?:${Q}|(\\S+))(?:\\s+with\\s+(?:body\\s+|json\\s+)?([{[].*[}\\]]))?`),
+    make: (m) => ({ do: 'request', method: m[1].toUpperCase(), url: q(m, 2) ?? m[6], ...(m[7] ? { body: m[7] } : {}) }),
+  },
+  { re: re(`(?:set|use|send)\\s+${THE}header\\s+${Q}\\s+(?:to|with|as)\\s+${Q}`), make: (m) => ({ do: 'header', name: q(m, 1), value: q(m, 5) }) },
+  { re: re(`(?:save|store|keep)\\s+(?:${RESPONSE}\\s+)?${Q}\\s+(?:as|in|into)\\s+(?:["“']?(?:\\{\\{\\s*)?([A-Za-z_][\\w.-]*)(?:\\s*\\}\\})?["”']?)`), make: (m) => ({ do: 'save', path: q(m, 1), as: m[5] }) },
+];
+const API_CHECK: Rule[] = [
+  { re: re(`(?:${RESPONSE}\\s+)?(?:the\\s+)?status\\s+(?:code\\s+)?(?:should\\s+be|is|equals)\\s+["']?(\\d{3})["']?`), make: (m) => ({ do: 'status', is: Number(m[1]) }) },
+  { re: re(`${RESPONSE}\\s+${Q}\\s+(?:should\\s+be|is|equals)\\s+(?:${Q}|(true|false|null|-?\\d+(?:\\.\\d+)?))`), make: (m) => ({ do: 'json', path: q(m, 1), is: q(m, 5) ?? m[9] }) },
+  { re: re(`${RESPONSE}\\s+${Q}\\s+contains\\s+${Q}`), make: (m) => ({ do: 'json', path: q(m, 1), contains: q(m, 5) }) },
+  { re: re(`${RESPONSE}\\s+(?:has|includes)\\s+${Q}`), make: (m) => ({ do: 'json', path: q(m, 1) }) },
+  { re: re(`${RESPONSE}\\s+(?:does\\s+not|doesn't)\\s+contain\\s+${Q}`), make: (m) => ({ do: 'notBody', contains: q(m, 1) }) },
+  { re: re(`${RESPONSE}\\s+contains\\s+${Q}`), make: (m) => ({ do: 'body', contains: q(m, 1) }) },
+  { re: re(`${RESPONSE}\\s+(?:takes|comes|arrives)\\s+(?:in\\s+)?(?:under|less\\s+than|within)\\s+(\\d+(?:\\.\\d+)?)\\s*${UNIT}`), make: (m) => ({ do: 'faster', ms: span(m[1], m[2]) }) },
+];
+
 const WHO = '(?:(?:the page|the screen|you|i|it|user|the user)\\s+)?';
+
+const NAMES = Q.replace(/\((?!\?)/g, '(?:');
+/** The page against the picture a person approved under a name, leaving out what changes every time. */
+const LOOKS: Rule = {
+  re: re(`${THE}(full\\s+|whole\\s+)?(?:page|screen)\\s+(?:should\\s+)?looks?\\s+(?:the\\s+same\\s+as|like|as\\s+in)\\s+${Q}(?:,?\\s+(?:ignoring|except(?:\\s+for)?)\\s+(${NAMES}(?:(?:\\s*,\\s*|\\s+and\\s+)${NAMES})*))?`),
+  make: (m) => ({
+    do: 'looks', name: q(m, 2), ...(m[1] ? { full: true as const } : {}),
+    ...(m[6] ? { ignore: [...m[6].matchAll(new RegExp(Q, 'g'))].map((x) => x[1] ?? x[2] ?? x[3] ?? x[4]) } : {}),
+  }),
+};
 
 /** Things to check. They work as actions too ("See "Cart (1)"" as a step). */
 const CHECK: Rule[] = [
+  LOOKS,
   { re: re(`${WHO}(?:should\\s+)?(?:not see|does not (?:see|show)|doesn't (?:see|show)|no longer (?:sees|shows)|never (?:sees|shows))\\s+${THE}(?:text\\s+)?${Q}`), make: (m) => ({ do: 'notSee', text: q(m, 1) }) },
   { re: re(`${THE}(?:text\\s+)?${Q}\\s+(?:is not|isn't)\\s+(?:shown|visible|displayed)`), make: (m) => ({ do: 'notSee', text: q(m, 1) }) },
   { re: re(`${WHO}(?:should\\s+)?(?:see|sees|show|shows|display|displays)\\s+${THE}(?:text\\s+|message\\s+)?${Q}`), make: (m) => ({ do: 'see', text: q(m, 1) }) },
@@ -70,6 +118,8 @@ export function sentences(text: string): string[] {
   const out: string[] = [];
   let cur = '';
   let quote: string | null = null;
+  // The JSON a request sends stays in one piece.
+  let braces = 0;
   const closing: Record<string, string> = { '"': '"', "'": "'", '“': '”', '‘': '’' };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
@@ -84,8 +134,10 @@ export function sentences(text: string): string[] {
       cur += ch;
       continue;
     }
+    if (ch === '{' || ch === '[') braces++;
+    if ((ch === '}' || ch === ']') && braces) braces--;
     const rest = text.slice(i);
-    const sep = /^(?:;|\n|,?\s+then\s+|\.\s+(?=\S)|,\s+and\s+|\s+and then\s+)/i.exec(rest);
+    const sep = braces ? null : /^(?:;|\n|,?\s+then\s+|\.\s+(?=\S)|,\s+and\s+|\s+and then\s+)/i.exec(rest);
     if (sep) {
       out.push(cur);
       cur = '';
@@ -111,13 +163,23 @@ function readOne(sentence: string, rules: Rule[][]): BrowserAction | null {
 
 /** An action line: things to do, or checks written as steps. */
 export function readAction(text: string): Reading {
-  return read(text, [DO, CHECK]);
+  return read(text, [API_DO, DO, API_CHECK, CHECK]);
 }
 
 /** An expected result: checks only. */
 export function readExpected(text: string): Reading {
-  return read(text, [CHECK]);
+  return read(text, [API_CHECK, CHECK]);
 }
+
+/** Whether a body is JSON once its {{variables}} have values. */
+const validJson = (body: string) => {
+  try {
+    JSON.parse(body.replace(VARIABLE, '0'));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 function read(text: string, rules: Rule[][]): Reading {
   const parts = sentences(text);
@@ -126,6 +188,7 @@ function read(text: string, rules: Rule[][]): Reading {
   for (const p of parts) {
     const a = readOne(p, rules);
     if (!a) return { ok: false, reason: `can't read "${p}"` };
+    if (a.do === 'request' && a.body && !validJson(a.body)) return { ok: false, reason: `the body in "${p}" isn't valid JSON` };
     actions.push(a);
   }
   return { ok: true, actions };
@@ -134,11 +197,40 @@ function read(text: string, rules: Rule[][]): Reading {
 export interface CaseStep {
   action: string;
   expected?: string;
+  data?: string;
 }
+
+/** `{{name}}` in a step: a value from the environment, or one an earlier step saved. */
+export const VARIABLE = /\{\{\s*([\w.-]+)\s*\}\}/g;
+
+/** A value Trace makes for each case, so what a test creates has a name of its own. */
+const BUILT_IN = ['random'];
+
+/** The variables a plan needs from the environment: those no earlier step saves. */
+export function variablesNeeded(steps: { actions: BrowserAction[] }[]): string[] {
+  const known = new Set(BUILT_IN);
+  const needed = new Set<string>();
+  for (const a of steps.flatMap((s) => s.actions)) {
+    for (const [, name] of JSON.stringify(a).matchAll(VARIABLE)) if (!known.has(name)) needed.add(name);
+    if (a.do === 'save') known.add(a.as);
+  }
+  return [...needed];
+}
+
+const API_ACTIONS = new Set(['request', 'header', 'status', 'json', 'body', 'notBody', 'faster', 'save']);
+
+/**
+ * The oldest runner that can follow a plan. A runner from before API steps would skip what it doesn't know
+ * and call the case passed, so it is never given one.
+ */
+export const runnerNeeded = (steps: { actions: BrowserAction[]; always?: boolean }[]): 1 | 2 | 3 =>
+  steps.some((s) => s.actions.some((a) => a.do === 'looks')) ? 3 : steps.some((s) => s.always || s.actions.some((a) => API_ACTIONS.has(a.do) || /\{\{/.test(JSON.stringify(a)))) ? 2 : 1;
+
+const CLEANUP = /^(?:clean\s?up|always)\s*:\s*/i;
 
 /** A case's steps as a plan; `problems` names each step (from 1) that can't be read. */
 export interface Plan {
-  steps: { index: number; action: string; expected: string; actions: BrowserAction[]; rewritten?: { action: string; expected: string } }[];
+  steps: { index: number; action: string; expected: string; actions: BrowserAction[]; always?: true; rewritten?: { action: string; expected: string } }[];
   problems: { index: number; action: string; expected: string; reason: string }[];
 }
 
@@ -147,9 +239,22 @@ export function planCase(steps: CaseStep[]): Plan {
   steps.forEach((s, i) => {
     const action = (s.action ?? '').trim();
     const expected = (s.expected ?? '').trim();
-    const a = readAction(action);
+    const a = readAction(action.replace(CLEANUP, ''));
     const e = readExpected(expected);
-    if (a.ok && e.ok) plan.steps.push({ index: i + 1, action, expected, actions: [...a.actions, ...e.actions] });
+    if (a.ok && e.ok) {
+      const actions = [...a.actions, ...e.actions];
+      // A body written in the step's Test data box belongs to its request.
+      const data = s.data?.trim();
+      const request = data && /^[{[]/.test(data) ? actions.find((x) => x.do === 'request') : undefined;
+      if (request?.do === 'request' && !request.body) {
+        if (!validJson(data!)) {
+          plan.problems.push({ index: i + 1, action, expected, reason: "its test data isn't valid JSON" });
+          return;
+        }
+        request.body = data;
+      }
+      plan.steps.push({ index: i + 1, action, expected, actions, ...(CLEANUP.test(action) ? { always: true as const } : {}) });
+    }
     else plan.problems.push({ index: i + 1, action, expected, reason: (a.ok ? null : a.reason) ?? (e as { reason: string }).reason });
   });
   return plan;
@@ -175,4 +280,14 @@ export const PHRASES = [
   'See "Welcome back" / Not see "Error"',
   'URL contains "/orders"',
   'Title contains "Checkout"',
+  'Page looks like "Checkout" / Full page looks like "Checkout", ignoring "Total" and "Date" (compares it with the approved picture)',
+  'Send POST /api/orders with {"sku": "A1"} (also GET, PUT, PATCH, DELETE)',
+  'Set header "Authorization" to "Bearer {{token}}"',
+  'Status is 201',
+  'Response "data.id" is "42" / Response has "data.id" / Response contains "created"',
+  'Response takes under 500 ms',
+  'Save response "data.id" as "orderId" (then use {{orderId}} in later steps)',
 ];
+
+/** Variables as a message names them: {{user}}, {{password}}. */
+export const nameThem = (names: string[]) => names.map((n) => '{{' + n + '}}').join(', ');

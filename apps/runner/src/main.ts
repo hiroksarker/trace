@@ -11,7 +11,8 @@
 import { existsSync, statSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { chromium, type Browser } from 'playwright-core';
-import { runCase, type PlannedStep } from './execute.js';
+import { runCase, type Pictures, type PlannedStep } from './execute.js';
+import { explore } from './explore.js';
 
 const api = (process.env.TRACE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const token = process.env.TRACE_TOKEN ?? '';
@@ -39,16 +40,36 @@ function browserPath(): string | undefined {
   return CANDIDATES.find((p) => existsSync(p) && statSync(p).isFile());
 }
 
+/** What this runner can do; Trace gives it only cases it can follow. 2: API steps, variables and healing. 3: comparing pictures. */
+const VERSION = '3';
+
 async function call<T>(method: string, path: string, body?: unknown, type = 'application/json'): Promise<T> {
   const res = await fetch(`${api}/v1${path}`, {
     method,
-    headers: { authorization: `Bearer ${token}`, 'x-trace-workspace': workspace, 'content-type': type },
+    headers: { authorization: `Bearer ${token}`, 'x-trace-workspace': workspace, 'content-type': type, 'x-trace-runner': VERSION },
     body: body === undefined ? undefined : type === 'application/json' ? JSON.stringify(body) : new Uint8Array(body as Buffer),
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
   return (text ? JSON.parse(text) : null) as T;
 }
+
+/** The project's approved pictures, as one job sees them. */
+const picturesOf = (job: string): Pictures => ({
+  approved: async (picture) => {
+    const res = await fetch(`${api}/v1/runner/jobs/${job}/pictures?name=${encodeURIComponent(picture)}`, {
+      headers: { authorization: `Bearer ${token}`, 'x-trace-workspace': workspace, 'x-trace-runner': VERSION },
+    });
+    if (res.status === 204) return null;
+    if (!res.ok) throw new Error(`Trace didn't give the approved picture: ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
+  },
+  same: (step, picture) => call('POST', `/runner/jobs/${job}/pictures/${step}/same`, { name: picture }),
+  keep: (step, picture, png, changed, areas) => {
+    const q = new URLSearchParams({ name: picture, runner: `${name} (${process.platform})`, changed: String(changed), areas: areas.map((a) => [a.x, a.y, a.width, a.height].join(',')).join(';') });
+    return call('POST', `/runner/jobs/${job}/pictures/${step}?${q}`, png, 'image/png');
+  },
+});
 
 interface Job {
   id: string;
@@ -57,6 +78,22 @@ interface Job {
   title: string;
   baseUrl: string;
   steps: PlannedStep[];
+  /** Values for {{variables}} in the steps, and which of them are secret. */
+  variables?: Record<string, string>;
+  secrets?: string[];
+  heal?: boolean;
+}
+
+/** An app to walk through, so Trace can draft tests from what is there. */
+interface Exploration {
+  id: string;
+  baseUrl: string;
+  startPath: string;
+  maxPages: number;
+  /** Followed first, such as signing in. */
+  steps: PlannedStep[];
+  variables: Record<string, string>;
+  secrets: string[];
 }
 
 async function work(browser: Browser, job: Job) {
@@ -65,7 +102,7 @@ async function work(browser: Browser, job: Job) {
   try {
     const outcome = await runCase(page, job.baseUrl, job.steps, async (index, jpeg) => {
       await call('POST', `/runner/jobs/${job.id}/shots/${index}`, jpeg, 'image/jpeg');
-    });
+    }, { variables: job.variables, secrets: job.secrets, heal: job.heal, pictures: picturesOf(job.id) });
     await call('POST', `/runner/jobs/${job.id}/result`, { ...outcome, runner: name });
     console.log(`${job.runRef} ${job.caseRef} ${outcome.status}${outcome.message ? `: ${outcome.message}` : ''}`);
   } catch (e) {
@@ -78,6 +115,32 @@ async function work(browser: Browser, job: Job) {
   }
 }
 
+async function walk(browser: Browser, x: Exploration) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  let result: unknown;
+  try {
+    if (x.steps.length) {
+      const first = await runCase(page, x.baseUrl, x.steps, async () => {}, { variables: x.variables, secrets: x.secrets });
+      if (first.status !== 'passed') throw new Error(`The steps before exploring didn't work. ${first.message}`);
+    }
+    result = await explore(page, x.baseUrl, x.startPath, x.maxPages);
+  } catch (e) {
+    result = { error: (e as Error).message.split('\n')[0] };
+  } finally {
+    await context.close().catch(() => {});
+  }
+  await call('POST', `/runner/explorations/${x.id}/result`, result);
+  console.log(`explored ${x.baseUrl}`);
+}
+
+/** The next app to explore. An older Trace, or one with the feature turned off, has none. */
+const nextExploration = () =>
+  call<{ exploration: Exploration | null }>('POST', '/runner/explorations/claim', { runner: name }).then((r) => r.exploration, (e: Error) => {
+    if (/: 40[34] /.test(e.message)) return null;
+    throw e;
+  });
+
 const executablePath = browserPath();
 // In a container Chromium can't make its own sandbox; on a person's own Mac it can, and should.
 const args = process.platform === 'darwin' ? [] : ['--no-sandbox'];
@@ -87,7 +150,12 @@ const browser = await chromium.launch({ executablePath, headless: !headed, args 
   const message = executablePath ? `The browser did not start: ${e.message.split('\n')[0]}` : 'No browser to run this in. Install Google Chrome on the computer that runs Trace, then run it again.';
   for (;;) {
     const { job } = await call<{ job: Job | null }>('POST', '/runner/claim', { runner: name });
-    if (!job) process.exit(0);
+    if (!job) {
+      const x = await nextExploration();
+      if (!x) process.exit(0);
+      await call('POST', `/runner/explorations/${x.id}/result`, { error: message });
+      continue;
+    }
     await call('POST', `/runner/jobs/${job.id}/result`, { status: 'blocked', message, steps: [], runner: name });
   }
 });
@@ -100,6 +168,11 @@ try {
     const { job } = await call<{ job: Job | null }>('POST', '/runner/claim', { runner: name });
     if (job) {
       await work(browser, job);
+      continue;
+    }
+    const x = await nextExploration();
+    if (x) {
+      await walk(browser, x);
       continue;
     }
     if (once) break;

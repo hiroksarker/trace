@@ -840,6 +840,61 @@ func (c *Client) Roadmap(ctx context.Context, keys []string, completed string) (
 	return c.Call(ctx, "GET", path, nil)
 }
 
+// SuiteRun says which test suite to run, and where.
+type SuiteRun struct {
+	Suite       string `json:"suite" jsonschema:"the suite's name, such as Smoke (see list_suites)"`
+	Environment string `json:"environment,omitempty" jsonschema:"the environment's name, such as Staging; leave out for the suite's own"`
+	Name        string `json:"name,omitempty" jsonschema:"the run's name"`
+}
+
+// Suites lists a project's test suites with their latest runs.
+func (c *Client) Suites(ctx context.Context, key string) (any, error) {
+	return c.Call(ctx, "GET", "/projects/"+p(key)+"/suites", nil)
+}
+
+// idByName finds what is called name in a list the API gives, whatever its case.
+func (c *Client) idByName(ctx context.Context, path, what, name string) (string, error) {
+	raw, err := c.Call(ctx, "GET", path, nil)
+	if err != nil {
+		return "", err
+	}
+	b, _ := json.Marshal(raw)
+	var all []struct{ ID, Name string }
+	if err := json.Unmarshal(b, &all); err != nil {
+		return "", err
+	}
+	names := make([]string, 0, len(all))
+	for _, x := range all {
+		if strings.EqualFold(x.Name, strings.TrimSpace(name)) || x.ID == name {
+			return x.ID, nil
+		}
+		names = append(names, x.Name)
+	}
+	if len(names) == 0 {
+		return "", fmt.Errorf("this project has no %ss yet", what)
+	}
+	return "", fmt.Errorf("no %s is called %q; there is %s", what, name, strings.Join(names, ", "))
+}
+
+// RunSuite starts a suite, or with dryRun only says how its steps read.
+func (c *Client) RunSuite(ctx context.Context, key string, in SuiteRun, dryRun bool) (any, error) {
+	base := "/projects/" + p(key)
+	id, err := c.idByName(ctx, base+"/suites", "suite", in.Suite)
+	if err != nil {
+		return nil, err
+	}
+	body := map[string]string{}
+	if in.Name != "" {
+		body["name"] = in.Name
+	}
+	if in.Environment != "" {
+		if body["environmentId"], err = c.idByName(ctx, base+"/environments", "environment", in.Environment); err != nil {
+			return nil, err
+		}
+	}
+	return c.Call(ctx, "POST", base+"/suites/"+p(id)+"/run?dryRun="+fmt.Sprint(dryRun), body)
+}
+
 // BrowserRun says which plain-English cases a browser runner should follow, and where.
 type BrowserRun struct {
 	BaseURL  string   `json:"baseUrl" jsonschema:"where the app under test runs, such as https://staging.example.com"`

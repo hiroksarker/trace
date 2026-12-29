@@ -46,3 +46,7 @@ test('a changed shared set replaces each use of it, however long the old copy wa
   assert.equal(setProblem('Sign in', [{ action: ' ' }]), 'step 1 has no action');
   assert.equal(setProblem('Sign in', [{ action: 'Go' }]), null);
 });
+
+test('a {{variable}} is not a column, even with the same name', () => {
+  assert.equal(fill('Type "{{email}}" for {email}, {"qty":{qty}}', [['email', 'a@example.com'], ['qty', '2']]), 'Type "{{email}}" for a@example.com, {"qty":2}');
+});

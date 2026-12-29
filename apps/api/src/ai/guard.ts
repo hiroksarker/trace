@@ -16,6 +16,7 @@ const TAGS = [
   'rule_reasons', 'open_bugs', 'failing_tests', 'untested_criteria', 'flaky_tests', 'latest_run', 'triage', 'progress', 'readiness', 'approvers',
   'epics', 'open_items', 'page', 'system', 'instructions', 'project', 'name', 'goal', 'releases', 'stories', 'registers', 'team', 'retrospectives',
   'gaps', 'pages_to_write', 'notes_from_the_person_asking',
+  'app_map', 'already_drafted', 'headings', 'links', 'buttons', 'form',
 ];
 const TAG = new RegExp(`<(?=\\s*/?\\s*(?:${TAGS.join('|')})\\b)`, 'gi');
 

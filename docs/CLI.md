@@ -102,6 +102,7 @@ trace bug WEB-RUN-9 WEB-TC-4 --severity major
 | Group a run's failures by cause | `trace triage WEB-RUN-7` |
 | Find what has no tests | `trace gaps WEB` |
 | Ask if a release may go | `trace readiness <release id>`, or `trace brief <release id> --markdown` |
+| Run a test suite, and stop the pipeline if it fails | `trace suite-run WEB Smoke --wait` |
 | Run plain-English tests in a browser | `trace browser-run WEB --url https://staging.example.com --tag smoke` |
 
 ## In CI
