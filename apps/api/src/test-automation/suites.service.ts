@@ -117,23 +117,25 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
   async suites(ctx: RequestContext, key: string) {
     const project = await projectByKey(this.db, ctx.workspaceId, key);
     const { rows } = await this.db.query(
-      `SELECT s.id, s.name, s.description, s.tag, s.heal, s.environment_id AS "environmentId", e.name AS environment,
+      `SELECT s.id, s.name, s.description, s.tag, s.heal, s.environment_id AS "environmentId", e.name AS environment, f.number AS first,
          (SELECT count(*)::int FROM (${CASES} WHERE s.id = o.id) x) AS cases,
          (SELECT count(*)::int FROM suite_schedules h WHERE h.suite_id = s.id AND h.enabled) AS schedules,
          coalesce((SELECT json_agg(x) FROM (
            SELECT t.number, t.created_at AS "at", ${COUNTS} FROM test_runs t LEFT JOIN test_results r ON r.run_id = t.id
            WHERE t.suite_id = s.id GROUP BY t.id ORDER BY t.created_at DESC LIMIT 12) x), '[]') AS runs
        FROM test_suites s JOIN test_suites o ON o.id = s.id LEFT JOIN test_environments e ON e.id = s.environment_id
+       LEFT JOIN test_cases f ON f.id = s.first_case_id AND f.deleted_at IS NULL
        WHERE s.project_id = $1 ORDER BY lower(s.name)`,
       [project.id],
     );
-    return rows.map((s) => ({ ...s, runs: s.runs.map(({ number, ...r }: { number: number }) => ({ ref: formatRef('run', project.key, number), ...r })) }));
+    return rows.map(({ first, ...s }) => ({ ...s, firstCaseRef: first ? formatRef('case', project.key, first) : null, runs: s.runs.map(({ number, ...r }: { number: number }) => ({ ref: formatRef('run', project.key, number), ...r })) }));
   }
 
   private async suiteOf(db: Queryable, projectId: string, id: string) {
-    const { rows } = await db.query('SELECT * FROM test_suites WHERE id = $1 AND project_id = $2', [id, projectId]);
+    const { rows } = await db.query(
+      'SELECT s.*, c.number AS first_number, c.deleted_at IS NOT NULL AS first_gone FROM test_suites s LEFT JOIN test_cases c ON c.id = s.first_case_id WHERE s.id = $1 AND s.project_id = $2', [id, projectId]);
     if (!rows[0]) throw new NotFoundException('that suite is not in this project');
-    return rows[0] as { id: string; name: string; description: string; tag: string | null; environment_id: string | null; heal: boolean };
+    return rows[0] as { id: string; name: string; description: string; tag: string | null; environment_id: string | null; heal: boolean; first_number: number | null; first_gone: boolean };
   }
 
   private async casesOf(db: Queryable, key: string, id: string) {
@@ -146,6 +148,7 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
     const s = await this.suiteOf(this.db, project.id, id);
     return {
       id: s.id, name: s.name, description: s.description, tag: s.tag, environmentId: s.environment_id, heal: s.heal,
+      firstCaseRef: s.first_number && !s.first_gone ? formatRef('case', project.key, s.first_number) : null,
       cases: await this.casesOf(this.db, project.key, id),
     };
   }
@@ -163,12 +166,20 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
     const saved = await this.db.tx(async (tx) => {
       if (id) await this.suiteOf(tx, project.id, id);
       if (dto.environmentId) await environmentOf(tx, project.id, dto.environmentId);
-      const values = [dto.name.trim(), dto.description?.trim() ?? '', tag, dto.environmentId ?? null, dto.heal ?? true];
+      let first: number | null = null;
+      if (dto.firstCaseRef) {
+        const p = parseRef('case', dto.firstCaseRef);
+        if (p.key !== project.key) throw new BadRequestException(`${dto.firstCaseRef} is not in ${project.key}`);
+        first = p.number;
+      }
+      const { rows: signIn } = await tx.query('SELECT id FROM test_cases WHERE project_id = $1 AND number = $2 AND deleted_at IS NULL', [project.id, first]);
+      if (first && !signIn[0]) throw new NotFoundException(`${dto.firstCaseRef} not found`);
+      const values = [dto.name.trim(), dto.description?.trim() ?? '', tag, dto.environmentId ?? null, dto.heal ?? true, signIn[0]?.id ?? null];
       let suiteId: string;
       try {
         const { rows } = id
-          ? await tx.query('UPDATE test_suites SET name = $2, description = $3, tag = $4, environment_id = $5, heal = $6, updated_at = now() WHERE id = $1 RETURNING id', [id, ...values])
-          : await tx.query('INSERT INTO test_suites (project_id, name, description, tag, environment_id, heal, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id', [project.id, ...values, ctx.actor]);
+          ? await tx.query('UPDATE test_suites SET name = $2, description = $3, tag = $4, environment_id = $5, heal = $6, first_case_id = $7, updated_at = now() WHERE id = $1 RETURNING id', [id, ...values])
+          : await tx.query('INSERT INTO test_suites (project_id, name, description, tag, environment_id, heal, first_case_id, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id', [project.id, ...values, ctx.actor]);
         suiteId = rows[0].id;
       } catch (err) {
         if ((err as { code?: string }).code === '23505') throw new ConflictException(`there is already a suite named "${dto.name.trim()}"`);
@@ -182,7 +193,7 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
       if (rowCount !== numbers.length) throw new NotFoundException('some of those test cases are gone; pick them again');
       await recordHistory(tx, {
         projectId: project.id, entityType: 'test_suite', entityId: suiteId, actor: ctx.actor, action: id ? 'updated' : 'created',
-        changes: { name: dto.name.trim(), tag, cases: numbers.length },
+        changes: { name: dto.name.trim(), tag, cases: numbers.length, ...(dto.firstCaseRef ? { signsInWith: dto.firstCaseRef } : {}) },
       });
       return suiteId;
     });
@@ -213,10 +224,11 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
     if (!environmentId) throw new BadRequestException(`${s.name} has no environment; choose where to run it`);
     const cases = await this.casesOf(this.db, project.key, id);
     if (!cases.length) throw new BadRequestException(`${s.name} has no test cases${s.tag ? ` with the tag "${s.tag}"` : ''}`);
+    if (s.first_gone) throw new BadRequestException(`the test that ${s.name} signs in with is deleted; choose another`);
     const environment = await environmentOf(this.db, project.id, environmentId);
     return this.browser.start(
       ctx, project.key, { name: dto.name ?? `${s.name} on ${environment.name}`, environmentId, heal: s.heal, caseRefs: cases.map((c) => c.ref) }, dryRun, false,
-      { suiteId: s.id, scheduleId },
+      { suiteId: s.id, scheduleId, firstCaseRef: s.first_number ? formatRef('case', project.key, s.first_number) : undefined },
     );
   }
 
@@ -227,9 +239,10 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
     const cases = await this.casesOf(this.db, project.key, id);
     if (!cases.length) throw new BadRequestException(`${s.name} has no test cases`);
     const planned = await this.browser.plans(ctx, project.key, cases.map((c) => c.ref));
+    const signIn = s.first_number && !s.first_gone ? (await this.browser.plans(ctx, project.key, [formatRef('case', project.key, s.first_number)]))[0] : undefined;
     const environment = s.environment_id ? await environmentOf(this.db, project.id, s.environment_id) : null;
-    const variables = [...new Set(planned.flatMap((c) => variablesNeeded(c.plan.steps)))].sort();
-    return { name: s.name, code: toPlaywright(s.name, environment?.base_url ?? null, planned, variables) };
+    const variables = [...new Set([...planned, ...(signIn ? [signIn] : [])].flatMap((c) => variablesNeeded(c.plan.steps)))].sort();
+    return { name: s.name, code: toPlaywright(s.name, environment?.base_url ?? null, planned, variables, signIn) };
   }
 
   // ---- schedules ----

@@ -34,6 +34,21 @@ button.run-mark:hover { opacity: 0.75; }
 .auto-paused { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13.5px; color: #8a5a00; }
 .auto-paused .icon { flex: none; width: 14px; height: 14px; }
 
+
+.auto-banner button { margin-top: 10px; }
+.auto-connect { display: grid; gap: 14px; }
+.auto-places { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.auto-places label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.auto-places label.on { border-color: var(--brand); }
+.auto-places input { margin-top: 3px; flex: none; }
+.auto-places label > span { display: grid; gap: 2px; }
+.auto-connect p { margin: 0; }
+.auto-command { position: relative; }
+.auto-command pre { margin: 0; padding: 14px 110px 14px 14px; border-radius: var(--radius); background: #12161d; color: #e6eaf0; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.auto-command button { position: absolute; top: 10px; right: 10px; }
+.auto-connect-state { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.auto-connect-state.on { color: var(--pass); }
+
 .auto-stats { display: grid; grid-template-columns: repeat(5, 1fr); }
 .auto-stat { display: grid; gap: 2px; padding: 2px 20px; border: 0; border-left: 1px solid var(--line-2); border-radius: 0; background: none; text-align: left; font: inherit; color: var(--ink-3); }
 .auto-stat:first-child { border-left: 0; padding-left: 0; }
@@ -72,6 +87,7 @@ h3 + .auto-next, h3 + .auto-flaky, h3 + .auto-runner, h3 + .explore-problem, h3 
 .auto-tick .icon { width: 12px; height: 12px; }
 
 .auto-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+.auto-fields label > .meta { font-weight: 400; }
 .auto-fields .wide { grid-column: 1 / -1; }
 .auto-fields label, .auto-pick > label, .auto-which { display: grid; gap: 6px; align-content: start; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 .auto-fields input, .auto-fields select, .auto-pick > label input, .auto-var-edit input:not([type=checkbox]), .auto-which select {
@@ -141,7 +157,7 @@ h3 + .auto-next, h3 + .auto-flaky, h3 + .auto-runner, h3 + .explore-problem, h3 
 @media (max-width: 900px) {
   .auto-stats, .auto-start { grid-template-columns: 1fr 1fr; row-gap: 16px; }
   .auto-stat:nth-child(odd) { border-left: 0; padding-left: 0; }
-  .auto-fields { grid-template-columns: 1fr; }
+  .auto-fields, .auto-places { grid-template-columns: 1fr; }
   .auto-head, .heal { flex-wrap: wrap; }
   .auto-last { justify-items: start; text-align: left; }
   .auto-var-edit > div { grid-template-columns: 1fr 1fr; }

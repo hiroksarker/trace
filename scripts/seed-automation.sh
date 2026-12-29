@@ -51,6 +51,12 @@ look Menu /menu
 curl -fsS -o /dev/null -X POST "$SHOP/restyle"
 call POST $P/suites/$S4/run '{}' >/dev/null; runner
 curl -fsS -o /dev/null -X POST "$SHOP/restyle"
+# Work behind a sign-in: the suite signs in once, and its tests upload a file, answer a pop-up and find a row.
+case_ '{"title":"Mark one order ready","feature":"Slice > Kitchen","type":"automated","tags":["slice-kitchen"],"steps":[{"action":"Go to \"/kitchen\"","expected":"See \"All orders today\""},{"action":"Click \"Mark ready\" in the row with \"Noor\"","expected":"See \"Noor'"'"'s order is ready\"; not see \"Pepperoni\""}]}' >/dev/null
+case_ '{"title":"Import a price list","feature":"Slice > Kitchen","type":"automated","tags":["slice-kitchen"],"steps":[{"action":"Go to \"/kitchen\"","expected":""},{"action":"Upload \"prices.csv\" to \"Import prices\"","data":"pizza,price\nMargherita,12.5\nPepperoni,14","expected":"See \"2 prices imported from prices.csv\""}]}' >/dev/null
+case_ '{"title":"Clear the orders on a phone","feature":"Slice > Kitchen","type":"automated","tags":["slice-kitchen"],"steps":[{"action":"Use a phone screen; go to \"/kitchen\"","expected":"See \"Tap an order to open it\""},{"action":"Accept the pop-up; click \"Clear all orders\"","expected":"See \"No orders waiting\""}]}' >/dev/null
+S5=$(suite "{\"name\":\"Kitchen\",\"description\":\"What only signed-in staff can do\",\"tag\":\"slice-kitchen\",\"environmentId\":\"$E1\",\"firstCaseRef\":\"$SIGNIN\"}")
+call POST $P/suites/$S5/run '{}' >/dev/null; runner
 # With a database to hand, the runs came in over the last days, not all in one minute.
 if [ -n "${DATABASE_URL:-}" ]; then
   psql -q "$DATABASE_URL" -v ON_ERROR_STOP=1 -v ws="$WS" -v key="$KEY" <<'SQL'

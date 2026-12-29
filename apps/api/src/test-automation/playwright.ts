@@ -19,17 +19,29 @@ function str(s: string): string {
   return parts.length === 1 ? `String(${parts[0]})` : parts.join(' + ');
 }
 
+const button = (a: { target: string; within?: string }) =>
+  a.within === undefined ? `(await clickable(page, ${str(a.target)}))` : `nearClickable(page, ${str(a.target)}, ${str(a.within)})`;
+const box = (a: { target: string; within?: string }) =>
+  a.within === undefined ? `field(page, ${str(a.target)})` : `nearField(page, ${str(a.target)}, ${str(a.within)})`;
+
 const inPage = (a: BrowserAction): string => {
   switch (a.do) {
     case 'goto': return `await page.goto(${str(a.url)});`;
-    case 'click': return `await (await clickable(page, ${str(a.target)})).click();`;
-    case 'fill': return `await field(page, ${str(a.target)}).fill(${str(a.value)});`;
-    case 'select': return `await field(page, ${str(a.target)}).selectOption(${str(a.value)});`;
-    case 'check': return `await field(page, ${str(a.target)}).check();`;
-    case 'uncheck': return `await field(page, ${str(a.target)}).uncheck();`;
+    case 'click': return `await ${button(a)}.click();`;
+    case 'doubleClick': return `await ${button(a)}.dblclick();`;
+    case 'rightClick': return `await ${button(a)}.click({ button: 'right' });`;
+    case 'hover': return `await ${button(a)}.hover();`;
+    case 'upload': return `await upload(page, ${str(a.target)}, ${str(a.file)});`;
+    case 'scroll': return a.target === undefined ? `await page.keyboard.press('End');` : `await page.getByText(${str(a.target)}).first().scrollIntoViewIfNeeded();`;
+    case 'popup': return `page.once('dialog', (d) => d.${a.accept ? `accept(${a.answer === undefined ? '' : str(a.answer)})` : 'dismiss()'});`;
+    case 'screen': return `await page.setViewportSize({ width: ${a.width}, height: ${a.height} });`;
+    case 'fill': return `await ${box(a)}.fill(${str(a.value)});`;
+    case 'select': return `await ${box(a)}.selectOption(${str(a.value)});`;
+    case 'check': return `await ${box(a)}.check();`;
+    case 'uncheck': return `await ${box(a)}.uncheck();`;
     case 'press': return `await page.keyboard.press(${one(a.key)});`;
     case 'wait': return `await page.waitForTimeout(${a.ms});`;
-    case 'see': return `await expect(page.getByText(${str(a.text)}).filter({ visible: true }).first()).toBeVisible();`;
+    case 'see': return a.within !== undefined ? `await expect(nearClickable(page, ${str(a.text)}, ${str(a.within)})).toBeVisible();` : `await expect(page.getByText(${str(a.text)}).filter({ visible: true }).first()).toBeVisible();`;
     case 'notSee': return `await expect(page.getByText(${str(a.text)}).filter({ visible: true })).toHaveCount(0);`;
     case 'url': return `await expect.poll(() => page.url()).toContain(${str(a.contains)});`;
     case 'title': return `await expect.poll(() => page.title()).toContain(${str(a.contains)});`;
@@ -85,10 +97,38 @@ const text = (x: unknown) => (typeof x === 'string' ? x : JSON.stringify(x));
 const value = (s: string) => (/^(true|false|null|-?\\d+(\\.\\d+)?)$/.test(s) ? JSON.parse(s) : s);
 `;
 
+/** What a test's lines need to have at hand. */
+const declared = (uses: string) => [
+  ...(/\{\{|"do":"save"/.test(uses) ? ['  const v = variables();'] : []),
+  ...(/"do":"(?:request|header)"/.test(uses) ? ['  const headers: Record<string, string> = {};'] : []),
+  ...(/"do":"request"/.test(uses) ? ['  let answer!: Answer;'] : []),
+];
+
+const NEAR_HELPER = `// The part of the page around some words: their row, card or section.
+const near = (page: Page, words: string) => page.locator('tr, li, article, section, fieldset, dialog, form, div').filter({ hasText: words, visible: true });
+const nearClickable = (page: Page, name: string, words: string) => {
+  const inside = page.getByRole('button', { name }).or(page.getByRole('link', { name })).or(page.getByText(name));
+  return near(page, words).filter({ has: inside }).last().locator(inside).first();
+};
+const nearField = (page: Page, name: string, words: string) => {
+  const inside = page.getByLabel(name).or(page.getByPlaceholder(name));
+  return near(page, words).filter({ has: inside }).last().locator(inside).first();
+};`;
+
+const FILE_HELPER = `// Put the files the tests upload in a folder named "files" next to this one.
+async function upload(page: Page, name: string, file: string) {
+  const input = page.getByLabel(name).and(page.locator('input[type=file]')).first();
+  if (await input.count()) return input.setInputFiles(\`files/\${file}\`);
+  const chooser = page.waitForEvent('filechooser');
+  await (await clickable(page, name)).click();
+  await (await chooser).setFiles(\`files/\${file}\`);
+}`;
+
 const comment = (s: string) => s.replace(/\s+/g, ' ').trim();
 
-export function toPlaywright(suite: string, baseUrl: string | null, cases: { ref: string; title: string; plan: Plan; blocked: string | null }[], variables: string[]): string {
-  const ready = cases.filter((c) => !c.blocked);
+export function toPlaywright(suite: string, baseUrl: string | null, cases: { ref: string; title: string; plan: Plan; blocked: string | null }[], variables: string[], signIn?: { ref: string; plan: Plan; blocked: string | null }): string {
+  const first = signIn && !signIn.blocked ? signIn : undefined;
+  const ready = [...cases.filter((c) => !c.blocked), ...(first ? [first] : [])];
   const api = ready.some((c) => c.plan.steps.some((s) => s.actions.some((a) => a.do === 'request')));
   const env = (n: string) => `TEST_${n.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}`;
   const lines: string[] = [
@@ -107,6 +147,17 @@ export function toPlaywright(suite: string, baseUrl: string | null, cases: { ref
     ...(api ? [API_HELPERS.trimEnd()] : []), '',
     `const variables = (): Record<string, string> => ({ random: Math.random().toString(16).slice(2, 10)${variables.map((n) => `, ${one(n)}: process.env.${env(n)} ?? ''`).join('')} });`,
   ];
+  const alike = ready.some((c) => c.plan.steps.some((s) => s.actions.some((a) => 'within' in a)));
+  const uploads = ready.some((c) => c.plan.steps.some((s) => s.actions.some((a) => a.do === 'upload')));
+  if (alike) lines.push(...NEAR_HELPER.split('\n'));
+  if (uploads) lines.push(...FILE_HELPER.split('\n'));
+  if (first) {
+    const uses = JSON.stringify(first.plan.steps.map((s) => s.actions));
+    lines.push('', `// ${comment(first.ref)} signs in before each other test. In Trace this happens once for the whole suite.`, 'async function signIn(page: Page) {');
+    lines.push(...declared(uses));
+    for (const s of first.plan.steps) lines.push(`  // ${s.index}. ${comment(s.action || s.expected)}`, ...s.actions.map((a) => `  ${inPage(a)}`));
+    lines.push('}');
+  }
   for (const c of cases) {
     lines.push('');
     if (c.blocked) {
@@ -115,9 +166,8 @@ export function toPlaywright(suite: string, baseUrl: string | null, cases: { ref
     }
     const uses = JSON.stringify(c.plan.steps.map((s) => s.actions));
     lines.push(`test(${one(`${c.ref} ${c.title}`)}, async ({ page }) => {`);
-    if (/\{\{|"do":"save"/.test(uses)) lines.push('  const v = variables();');
-    if (/"do":"(?:request|header)"/.test(uses)) lines.push('  const headers: Record<string, string> = {};');
-    if (/"do":"request"/.test(uses)) lines.push('  let answer!: Answer;');
+    lines.push(...declared(uses));
+    if (first && first.ref !== c.ref) lines.push('  await signIn(page);');
     const write = (steps: Plan['steps'], pad: string) => {
       for (const s of steps) {
         lines.push(`${pad}// ${s.index}. ${comment(s.action || s.expected)}`);

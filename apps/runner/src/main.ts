@@ -10,10 +10,11 @@
  */
 import { existsSync, statSync } from 'node:fs';
 import { hostname } from 'node:os';
-import { chromium, type Browser } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions } from 'playwright-core';
 import { runCase, type Pictures, type PlannedStep } from './execute.js';
 import { Sender } from './moves.js';
 import { Recording } from './video.js';
+import { SignedIn, type First } from './sign-in.js';
 import { explore } from './explore.js';
 
 const api = (process.env.TRACE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -43,8 +44,8 @@ function browserPath(): string | undefined {
   return CANDIDATES.find((p) => existsSync(p) && statSync(p).isFile());
 }
 
-/** What this runner can do; Trace gives it only cases it can follow. 2: API steps, variables and healing. 3: comparing pictures. */
-const VERSION = '3';
+/** What this runner can do; Trace gives it only cases it can follow. 2: API steps, variables and healing. 3: comparing pictures. 4: files, pop-ups, screen sizes, rows, and signing in once. */
+const VERSION = '4';
 
 async function call<T>(method: string, path: string, body?: unknown, type = 'application/json', wait?: number): Promise<T> {
   const res = await fetch(`${api}/v1${path}`, {
@@ -86,6 +87,8 @@ interface Job {
   variables?: Record<string, string>;
   secrets?: string[];
   heal?: boolean;
+  /** Followed once in each run, such as signing in; this test starts from there. */
+  first?: First;
 }
 
 /** An app to walk through, so Trace can draft tests from what is there. */
@@ -107,8 +110,21 @@ const API_STEPS = new Set(['request', 'header', 'status', 'json', 'body', 'notBo
 /** The pages this runner has sent a picture of, for the run it works on. One picture of each is enough. */
 let pictured = { run: '', pages: new Set<string>() };
 
+const signedIn = new SignedIn();
+
 async function work(browser: Browser, job: Job) {
-  const context = await browser.newContext({ viewport: SIZE });
+  let storageState: BrowserContextOptions['storageState'];
+  if (job.first) {
+    try {
+      storageState = await signedIn.state(browser, job.runRef, job.baseUrl, job.first, { variables: job.variables, secrets: job.secrets, heal: job.heal }, SIZE);
+    } catch (e) {
+      const message = (e as Error).message.split('\n')[0];
+      await call('POST', `/runner/jobs/${job.id}/result`, { status: 'blocked', message, steps: [], runner: name });
+      console.error(`${job.runRef} ${job.caseRef} blocked: ${message}`);
+      return;
+    }
+  }
+  const context = await browser.newContext({ viewport: SIZE, storageState });
   const page = await context.newPage();
   // A test counts without its video, so nothing about one ever fails it.
   const without = (e: Error) => (console.error(`${job.caseRef}: no video: ${e.message.split('\n')[0]}`), null);

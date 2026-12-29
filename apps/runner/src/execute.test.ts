@@ -9,6 +9,8 @@ import { putJson } from './api.js';
 import { areasOf } from './visual.js';
 import { pageName, Sender, type Move } from './moves.js';
 import { Recording } from './video.js';
+import { sampleFile } from './files.js';
+import { SignedIn } from './sign-in.js';
 
 const PAGE = `<!doctype html><title>Shop - Sign in</title>
 <form onsubmit="event.preventDefault(); location.href='/menu?u=' + encodeURIComponent(document.querySelector('#email').value)">
@@ -29,6 +31,24 @@ const BROKEN = `<!doctype html><title>Broken</title><body style="margin:0;backgr
 let color = 'green';
 const CART = () => `<!doctype html><title>Cart</title><h1>Cart</h1><p>Now: ${Math.random()}</p><button style="background:${color}">Pay</button>`;
 
+const CARDS = `<!doctype html><title>Menu</title><style>.menu{display:none}.account:hover .menu{display:block}</style>
+<div class="account"><button>Account</button><div class="menu"><a href="#">My orders</a></div></div>
+<h1>Latte of the week</h1>
+<table><tr><td class="c">Latte</td><td class="c"><button onclick="did('latte row')">Delete</button></td></tr><tr><td class="c">Mocha</td><td class="c"><button onclick="did('mocha row')">Delete</button></td></tr><tr><td class="c">Tea</td><td class="c">Sold out</td></tr></table>
+<div><div class="card"><b>Pizza</b></div><div class="card"><b>Pasta</b> <label>Quantity <input aria-label="Quantity" oninput="did('pasta ' + this.value)"></label><button onclick="did('pasta card')">Add</button></div></div>
+<div class="list"><div class="cell">Only one</div><div class="cell"><button onclick="did('single')">Open</button></div></div>
+<p ondblclick="did('twice')" oncontextmenu="did('right'); return false">Note</p>
+<label for="photo">Photo</label><input id="photo" type="file" hidden onchange="read(this)">
+<input id="menu" type="file" hidden onchange="read(this)"><button onclick="document.querySelector('#menu').click()">Import</button>
+<button onclick="did(confirm('Sure?') ? 'yes' : 'no')">Ask</button><button onclick="did('hi ' + prompt('Name?'))">Name</button>
+<p id="did"></p><p id="wide"></p><div style="height:3000px"></div><p>The end</p>
+<script>const did = (t) => (document.querySelector('#did').textContent = 'did: ' + t);
+const read = async (f) => did(f.files[0].name + ' ' + f.files[0].type + ' ' + f.files[0].size + ' ' + (/text/.test(f.files[0].type) ? await f.files[0].text() : ''));
+const wide = () => (document.querySelector('#wide').textContent = innerWidth < 600 ? 'small screen' : 'large screen'); wide(); addEventListener('resize', wide)</script>`;
+
+let logins = 0;
+const HOME = (cookie = '') => `<!doctype html><title>Home</title><h1>${/who=ann/.test(cookie) ? 'Hello Ann' : 'Please sign in'}</h1><p id="s"></p><script>s.textContent = 'kept ' + localStorage.getItem('k')</script>`;
+
 let browser: Browser;
 let base = '';
 const visited: string[] = [];
@@ -36,6 +56,13 @@ const server = createServer((req, res) => {
   res.setHeader('content-type', 'text/html');
   if (req.url === '/') return res.end(PAGE);
   if (req.url?.startsWith('/menu')) return res.end(MENU);
+  if (req.url === '/cards') return res.end(CARDS);
+  if (req.url === '/home') return res.end(HOME(req.headers.cookie));
+  if (req.url === '/enter') {
+    logins++;
+    res.setHeader('set-cookie', 'who=ann; HttpOnly');
+    return res.end('<!doctype html><script>localStorage.setItem("k", "token")</script>Signed in');
+  }
   if (req.url === '/cart') return res.end(CART());
   if (req.url === '/broken') return res.end(BROKEN);
   if (req.url === '/shop') return res.end(SHOP);
@@ -335,4 +362,61 @@ test('pages are named without ids and queries', () => {
   assert.equal(pageName('http://a.test/orders/12/?token=x', 'http://a.test/'), '/orders/:id');
   assert.equal(pageName('https://pay.test/card/0123456789abcdef0123', 'http://a.test'), 'pay.test/card/:id');
   assert.equal(pageName('about:blank', 'http://a.test'), null);
+});
+
+/** Follows actions on the page of cards; the message of a failure, or null. */
+const onCards = async (...actions: PlannedStep['actions']) => {
+  const page = await browser.newPage();
+  const out = await runCase(page, base, [step(1, [{ do: 'goto', url: '/cards' }, ...actions])], async () => {});
+  await page.close();
+  return out.status === 'passed' ? null : out.message!;
+};
+const did = (text: string): PlannedStep['actions'][number] => ({ do: 'see', text: `did: ${text}` });
+
+test('takes the button in the row that is named, and never the one beside it', async () => {
+  assert.equal(await onCards({ do: 'click', target: 'Delete', within: 'Mocha' }, did('mocha row'), { do: 'click', target: 'Delete', within: 'Latte' }, did('latte row')), null);
+  assert.equal(await onCards({ do: 'click', target: 'Add', within: 'Pasta' }, did('pasta card'), { do: 'fill', target: 'Quantity', value: '2', within: 'Pasta' }, did('pasta 2')), null);
+  assert.equal(await onCards({ do: 'click', target: 'Open', within: 'Only one' }, did('single'), { do: 'see', text: 'Sold out', within: 'Tea' }), null);
+  assert.match((await onCards({ do: 'click', target: 'Delete', within: 'Tea' }))!, /no "Delete" next to "Tea"/);
+  assert.match((await onCards({ do: 'click', target: 'Add', within: 'Pizza' }))!, /no "Add" next to "Pizza"/);
+  assert.match((await onCards({ do: 'click', target: 'Delete', within: 'Cocoa' }))!, /no "Cocoa" on the page/);
+});
+
+test('hovers, double-clicks, right-clicks, scrolls and changes the screen', async () => {
+  assert.equal(await onCards({ do: 'notSee', text: 'My orders' }, { do: 'hover', target: 'Account' }, { do: 'see', text: 'My orders' }), null);
+  assert.equal(await onCards({ do: 'doubleClick', target: 'Note' }, did('twice'), { do: 'rightClick', target: 'Note' }, did('right')), null);
+  assert.equal(await onCards({ do: 'scroll' }, { do: 'scroll', target: 'Account' }, { do: 'see', text: 'large screen' }, { do: 'screen', width: 390, height: 844 }, { do: 'see', text: 'small screen' }), null);
+});
+
+test("answers the browser's pop-ups as the test says, and dismisses the others", async () => {
+  assert.equal(await onCards({ do: 'click', target: 'Ask' }, did('no'), { do: 'popup', accept: true }, { do: 'click', target: 'Ask' }, did('yes')), null);
+  assert.equal(await onCards({ do: 'popup', accept: true, answer: 'Ann' }, { do: 'click', target: 'Name' }, did('hi Ann')), null);
+});
+
+test('uploads a file made for the test, to a hidden field or through a button', async () => {
+  assert.equal(await onCards({ do: 'upload', target: 'Photo', file: 'me.png' }, did('me.png image/png')), null);
+  assert.equal(await onCards({ do: 'upload', target: 'Import', file: 'menu.csv', content: 'name,price' }, did('menu.csv text/csv 10 name,price')), null);
+  assert.match((await onCards({ do: 'upload', target: 'Import', file: 'menu.xlsx' }))!, /can't make "menu.xlsx"/);
+  assert.match((await onCards({ do: 'upload', target: 'Ask', file: 'a.txt' }))!, /"Ask" didn't ask for a file/);
+  const pdf = sampleFile('C:\\files\\a.PDF')!;
+  assert.equal(pdf.name, 'a.PDF');
+  const text = pdf.buffer.toString();
+  assert.ok(text.slice(Number(/startxref\n(\d+)/.exec(text)![1])).startsWith('xref'), 'the table is where the file says');
+});
+
+test('signs in once for a run, and starts each test from there', async () => {
+  const signedIn = new SignedIn();
+  const first = { caseRef: 'WEB-TC-1', steps: [step(1, [{ do: 'goto', url: '/enter' }, { do: 'see', text: 'Signed in' }])] };
+  const size = { width: 1280, height: 800 };
+  logins = 0;
+  for (const run of ['RUN-1', 'RUN-1', 'RUN-2']) {
+    const context = await browser.newContext({ storageState: await signedIn.state(browser, run, base, first, {}, size) });
+    const out = await runCase(await context.newPage(), base, [step(1, [{ do: 'goto', url: '/home' }, { do: 'see', text: 'Hello Ann' }, { do: 'see', text: 'kept token' }])], async () => {});
+    assert.equal(out.status, 'passed', out.message);
+    await context.close();
+  }
+  assert.equal(logins, 2, 'once for each run');
+  const wrong = { caseRef: 'WEB-TC-1', steps: [step(1, [{ do: 'goto', url: '/enter' }, { do: 'see', text: 'Welcome' }])] };
+  for (let i = 0; i < 2; i++) await assert.rejects(signedIn.state(browser, 'RUN-3', base, wrong, {}, size), /Signing in with WEB-TC-1 didn't work/);
+  assert.equal(logins, 3, 'a sign-in that fails is not tried again');
 });

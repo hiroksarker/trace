@@ -74,6 +74,7 @@ export function Suites({ api, projectKey, canManage, onOpenRun, onView }: {
                 {s.description && <p className="auto-about">{s.description}</p>}
                 <span className="meta">
                   {s.cases} test{s.cases === 1 ? '' : 's'}{s.tag && <> · every test tagged <span className="chip">{s.tag}</span></>} · {s.environment ?? 'no environment'}
+                  {s.firstCaseRef && <> · signs in once with <span className="mono">{s.firstCaseRef}</span></>}
                 </span>
               </div>
               <div className="auto-last">
@@ -132,7 +133,7 @@ function Form({ api, projectKey, old, environments, onSaved, onCancel, onEnviron
   api: Api; projectKey: string; old?: TestSuiteDetail; environments: TestEnvironment[]; onSaved: () => void; onCancel: () => void; onEnvironments: () => void;
 }) {
   const [f, setF] = useState<SuiteBody>(() => ({
-    name: old?.name ?? '', description: old?.description ?? '', tag: old?.tag ?? '', environmentId: old ? old.environmentId : environments[0]?.id ?? null, heal: old?.heal ?? true,
+    name: old?.name ?? '', description: old?.description ?? '', tag: old?.tag ?? '', environmentId: old ? old.environmentId : environments[0]?.id ?? null, heal: old?.heal ?? true, firstCaseRef: old?.firstCaseRef ?? '',
     caseRefs: old?.cases.filter((c) => c.picked).map((c) => c.ref) ?? [],
   }));
   const [cases, setCases] = useState<CaseRow[]>([]);
@@ -154,7 +155,7 @@ function Form({ api, projectKey, old, environments, onSaved, onCancel, onEnviron
         setBusy(true);
         setError('');
         try {
-          await api.saveSuite(projectKey, { ...f, name: f.name.trim(), description: f.description.trim(), tag: f.tag?.trim() || null }, old?.id);
+          await api.saveSuite(projectKey, { ...f, name: f.name.trim(), description: f.description.trim(), tag: f.tag?.trim() || null, firstCaseRef: f.firstCaseRef?.trim().toUpperCase() || null }, old?.id);
           onSaved();
         } catch (err) {
           setError(errorOf(err));
@@ -195,6 +196,14 @@ function Form({ api, projectKey, old, environments, onSaved, onCancel, onEnviron
         </div>
         {f.caseRefs.length > 0 && <p className="meta">{f.caseRefs.length} picked</p>}
       </fieldset>
+      <div className="auto-fields">
+        <label className="wide">
+          Sign in once with this test (optional)
+          <input value={f.firstCaseRef ?? ''} list="suite-first" maxLength={30} placeholder={tr(`A test that signs in, such as ${projectKey}-TC-1`)} onChange={(e) => set({ firstCaseRef: e.target.value })} />
+          <datalist id="suite-first">{cases.map((c) => <option key={c.ref} value={c.ref}>{c.title}</option>)}</datalist>
+          <span className="meta">A runner follows it first, and every other test starts signed in. Leave out the sign-in steps from those.</span>
+        </label>
+      </div>
       <label className="auto-switch">
         <input type="checkbox" className="switch-input" checked={f.heal} onChange={(e) => set({ heal: e.target.checked })} />
         <span><b>Heal steps</b><span className="meta">When a button or field was renamed, find it again and carry on. You decide under Healed steps whether the test should say the new name. What a test expects to see is never healed.</span></span>

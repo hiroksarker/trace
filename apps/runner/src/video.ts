@@ -123,7 +123,12 @@ const ENCODE = async (frames: { at: number; jpeg: string; key: boolean }[]) => {
       const image = await w.createImageBitmap(await (await fetch(`data:image/jpeg;base64,${f.jpeg}`)).blob());
       pen.fillStyle = '#fff';
       pen.fillRect(0, 0, w.canvas.width, w.canvas.height);
-      pen.drawImage(image, 0, 0);
+      // A phone or tablet is narrower than the video.
+      if (image.width < w.canvas.width - 2) {
+        pen.fillStyle = '#d5dae1';
+        pen.fillRect(0, 0, w.canvas.width, w.canvas.height);
+      }
+      pen.drawImage(image, Math.round((w.canvas.width - image.width) / 2), 0);
       image.close();
     }
     const frame = new w.VideoFrame(w.canvas, { timestamp: f.at * 1000 });

@@ -44,6 +44,8 @@ function said(m: RunMapMove): string {
     case 'select': return tr(`Picks from “${what}”`);
     case 'check': return tr(`Ticks “${what}”`);
     case 'press': return tr(`Presses ${what}`);
+    case 'hover': return tr(`Points at “${what}”`);
+    case 'upload': return tr(`Uploads to “${what}”`);
     case 'see': return tr(`Sees “${what}”`);
     case 'stop': return what;
   }

@@ -1,7 +1,8 @@
 // A small made-up pizza shop for browser runs to test against (smoke.sh and the demo).
 // Sign in as ann@example.com / pizza123, add a pizza, pay. The coupon box always says
 // "Coupon not found", so a case that expects SAVE10 to work fails the way a real bug would. The menu links to
-// an offers page that isn't there, for an explorer to find. Its API takes orders with the key "slice-key".
+// an offers page that isn't there, for an explorer to find. /kitchen is only for who is signed in: orders in
+// rows, a price list to import and a pop-up that asks. /logins says how often someone signed in. Its API takes orders with the key "slice-key".
 import { createServer } from 'node:http';
 
 const port = Number(process.env.PORT ?? 4050);
@@ -42,6 +43,23 @@ const CART = page('Cart', `<h1>Your cart</h1><p id="total"></p>
   document.getElementById('total').textContent = 'Total: $' + (Number(localStorage.getItem('cart') || 0) * 12.5).toFixed(2);
   document.getElementById('apply').onclick = () => { const m = document.getElementById('msg'); m.className = 'err'; m.textContent = 'Coupon not found'; };
 </script>`);
+
+const KITCHEN = page('Kitchen', `<style>table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 10px 6px; border-bottom: 1px solid #f5f5f4; } td button { margin: 0; }
+  .wide { display: block; } .small { display: none; } @media (max-width: 600px) { .wide { display: none; } .small { display: block; } header .sp { display: none; } main { margin: 12px; padding: 18px; } }</style>
+<h1>Kitchen</h1><p class="wide">All orders today</p><p class="small">Tap an order to open it</p>
+<table><tr><th>For</th><th>Order</th><th></th></tr>
+${[['Mia', 'Margherita'], ['Noor', 'Pepperoni'], ['Theo', 'Margherita']].map(([who, what]) => `<tr><td>${who}</td><td>${what}</td><td><button data-ready="${who}">Mark ready</button></td></tr>`).join('')}</table>
+<p id="said" class="ok"></p>
+<h2>Price list</h2><input id="prices" type="file" accept=".csv" hidden><button id="import" type="button">Import prices</button> <button id="clear" type="button">Clear all orders</button>
+<script>
+  const say = (t) => { document.getElementById('said').textContent = t; };
+  for (const b of document.querySelectorAll('[data-ready]')) b.onclick = () => { b.closest('tr').remove(); say(b.dataset.ready + "'s order is ready"); };
+  const file = document.getElementById('prices');
+  document.getElementById('import').onclick = () => file.click();
+  file.onchange = async () => say((await file.files[0].text()).trim().split('\\n').length - 1 + ' prices imported from ' + file.files[0].name);
+  document.getElementById('clear').onclick = () => { if (confirm('Clear all orders?')) { document.querySelectorAll('[data-ready]').forEach((b) => b.closest('tr').remove()); say('No orders waiting'); } };
+</script>`);
+let logins = 0;
 
 const DONE = page('Order placed', `<p class="ok">Order placed</p><p>Your pizza is on its way.</p><script>localStorage.removeItem('cart')</script>`);
 
@@ -99,7 +117,8 @@ createServer((req, res) => {
     req.on('end', () => {
       const f = new URLSearchParams(body);
       if (f.get('email') === 'ann@example.com' && f.get('password') === 'pizza123') {
-        res.writeHead(303, { location: '/menu?who=Ann' });
+        logins++;
+        res.writeHead(303, { location: '/menu?who=Ann', 'set-cookie': 'slice=ann; HttpOnly; Path=/' });
         return res.end();
       }
       html(401, LOGIN.replace('<form', '<p class="err">Wrong email or password</p><form'));
@@ -109,6 +128,12 @@ createServer((req, res) => {
   if (req.method === 'POST' && url.pathname === '/order') return broken ? html(500, SORRY) : html(200, DONE);
   if (req.method === 'POST' && url.pathname === '/break') return (broken = !broken), html(200, page('Changed', ''));
   if (url.pathname === '/' || url.pathname === '/login') return html(200, LOGIN);
+  if (url.pathname === '/kitchen') {
+    if (/slice=ann/.test(req.headers.cookie ?? '')) return html(200, KITCHEN);
+    res.writeHead(303, { location: '/login' });
+    return res.end();
+  }
+  if (url.pathname === '/logins') return html(200, String(logins));
   if (url.pathname === '/menu') return html(200, MENU(url.searchParams.get('who')));
   if (url.pathname === '/cart') return html(200, cart());
   if (req.method === 'POST' && url.pathname === '/restyle') return (restyled = !restyled), html(200, page('Restyled', ''));

@@ -1,6 +1,6 @@
 /** Turns what each test did, step by step, into a map of the app's pages. */
 
-export const MOVE_KINDS = ['open', 'click', 'fill', 'select', 'check', 'press', 'see', 'arrive', 'stop'] as const;
+export const MOVE_KINDS = ['open', 'click', 'fill', 'select', 'check', 'press', 'hover', 'upload', 'see', 'arrive', 'stop'] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 
 export interface Move {
@@ -33,7 +33,7 @@ export interface Mark {
   tests: string[];
 }
 
-const TOUCH = new Set<MoveKind>(['click', 'fill', 'select', 'check', 'press']);
+const TOUCH = new Set<MoveKind>(['click', 'fill', 'select', 'check', 'press', 'hover', 'upload']);
 
 const add = (list: string[], ref: string) => void (list.includes(ref) || list.push(ref));
 

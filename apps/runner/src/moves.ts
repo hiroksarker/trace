@@ -8,7 +8,7 @@ export interface Move {
   /** Counts up within one test. */
   seq: number;
   step: number;
-  kind: 'open' | 'click' | 'fill' | 'select' | 'check' | 'press' | 'see' | 'arrive' | 'stop';
+  kind: 'open' | 'click' | 'fill' | 'select' | 'check' | 'press' | 'hover' | 'upload' | 'see' | 'arrive' | 'stop';
   /** The page, such as /orders/:id. */
   page: string;
   /** What was touched or looked for, or why the test stopped. */

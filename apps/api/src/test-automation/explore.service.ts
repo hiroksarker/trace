@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AiService } from '../ai/ai.service.js';
 import { environmentOf, openVariables, type Variable } from '../browser/environments.js';
+import { firstSteps } from '../browser/first-steps.js';
 import { type CaseStep, planCase, resolveUrl, VARIABLE, variablesNeeded, nameThem } from '../browser/steps.js';
 import type { RequestContext } from '../common/context.js';
 import { recordHistory } from '../common/history.js';
@@ -68,19 +69,7 @@ export class ExploreService {
     } catch {
       throw new BadRequestException('the address must start with http:// or https://');
     }
-    let first: { id: string; steps: CaseStep[] } | null = null;
-    if (dto.firstCaseRef) {
-      const { key: k, number } = parseRef('case', dto.firstCaseRef);
-      const { rows } = await this.db.query('SELECT id, steps, data_table FROM test_cases WHERE project_id = $1 AND number = $2 AND deleted_at IS NULL', [project.id, number]);
-      if (k !== project.key || !rows[0]) throw new NotFoundException(`${dto.firstCaseRef} not found`);
-      first = { id: rows[0].id, steps: stepsForEveryRow(rows[0].steps, rows[0].data_table && { ...rows[0].data_table, rows: rows[0].data_table.rows.slice(0, 1) }) };
-      const plan = planCase(first.steps);
-      if (!first.steps.length || plan.problems.length) {
-        throw new BadRequestException(`a runner can't follow ${dto.firstCaseRef}: ${plan.problems[0] ? `step ${plan.problems[0].index}: ${plan.problems[0].reason}` : 'it has no steps'}`);
-      }
-      const missing = variablesNeeded(plan.steps).filter((v) => !environment?.variables.some((x) => x.name === v));
-      if (missing.length) throw new BadRequestException(`${dto.firstCaseRef} uses ${nameThem(missing)}, which the environment doesn't have`);
-    }
+    const first = dto.firstCaseRef ? await firstSteps(this.db, project, dto.firstCaseRef, environment) : null;
     const id = await this.db.tx(async (tx) => {
       const { rows } = await tx.query(
         `INSERT INTO app_explorations (project_id, environment_id, base_url, start_path, max_pages, goal, first_case_id, first_steps, created_by)

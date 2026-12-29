@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Locator, Page } from 'playwright-core';
 import { asText, at, put, putJson, send, type Answer } from './api.js';
+import { sampleFile } from './files.js';
 import { Trail, type Watcher } from './moves.js';
 import { sameThing } from './names.js';
 import { listen, type Problem } from './problems.js';
@@ -9,14 +10,21 @@ import { compare, steadyPicture, type Area } from './visual.js';
 /** The actions Trace sends; the same shapes as apps/api/src/browser/steps.ts. */
 export type BrowserAction =
   | { do: 'goto'; url: string }
-  | { do: 'click'; target: string }
-  | { do: 'fill'; target: string; value: string }
-  | { do: 'select'; target: string; value: string }
-  | { do: 'check'; target: string }
-  | { do: 'uncheck'; target: string }
+  | { do: 'click'; target: string; within?: string }
+  | { do: 'doubleClick'; target: string; within?: string }
+  | { do: 'rightClick'; target: string; within?: string }
+  | { do: 'hover'; target: string; within?: string }
+  | { do: 'fill'; target: string; value: string; within?: string }
+  | { do: 'select'; target: string; value: string; within?: string }
+  | { do: 'check'; target: string; within?: string }
+  | { do: 'uncheck'; target: string; within?: string }
+  | { do: 'upload'; target: string; file: string; content?: string }
+  | { do: 'scroll'; target?: string }
+  | { do: 'popup'; accept: boolean; answer?: string }
+  | { do: 'screen'; width: number; height: number }
   | { do: 'press'; key: string }
   | { do: 'wait'; ms: number }
-  | { do: 'see'; text: string }
+  | { do: 'see'; text: string; within?: string }
   | { do: 'notSee'; text: string }
   | { do: 'url'; contains: string }
   | { do: 'title'; contains: string }
@@ -91,6 +99,8 @@ export class Session {
   /** Fields that hold a secret, covered in pictures. */
   readonly covered: Locator[] = [];
   readonly trail: Trail;
+  /** What to say to the browser's own pop-ups, in the order they come. One nobody planned for is dismissed. */
+  readonly popups: { accept: boolean; answer?: string }[] = [];
   private readonly hidden: string[];
   private readonly secretNames: string[];
 
@@ -99,6 +109,10 @@ export class Session {
     this.secretNames = options.secrets ?? [];
     this.hidden = this.secretNames.map((n) => this.vars[n]).filter((v) => v?.length >= 3).sort((a, b) => b.length - a.length);
     this.trail = new Trail(page, baseUrl, (m) => this.safe(m), this.covered, options.watcher);
+    page.on('dialog', (d) => {
+      const reply = this.popups.shift();
+      void (reply?.accept ? d.accept(reply.answer) : d.dismiss()).catch(() => {});
+    });
   }
 
   private missing = (name: string): never => {
@@ -153,7 +167,7 @@ const MAX_PICTURE = 5 * 1024 * 1024;
 class StepFailure extends Error {}
 
 /** The first visible match, trying how people name things on a page, most specific first. */
-async function find(s: Session, raw: string, kinds: ('clickable' | 'field' | 'text')[]): Promise<Locator> {
+async function find(s: Session, raw: string, kinds: ('clickable' | 'field' | 'text')[], within?: string): Promise<Locator> {
   const page = s.page;
   const name = s.text(raw);
   const exact = { name, exact: true };
@@ -172,6 +186,7 @@ async function find(s: Session, raw: string, kinds: ('clickable' | 'field' | 'te
     if (kind === 'text') tries.push(page.getByText(name, { exact: true }), page.getByText(name));
   }
   const deadline = Date.now() + STEP_TIMEOUT;
+  if (within !== undefined) return findWithin(s, name, tries, s.text(within), deadline);
   for (;;) {
     for (const l of tries) {
       const n = await l.count();
@@ -188,6 +203,62 @@ async function find(s: Session, raw: string, kinds: ('clickable' | 'field' | 'te
   const what = kinds.includes('field') ? 'field' : kinds.includes('clickable') ? 'button, link or text' : 'text';
   throw new StepFailure(`no ${what} called "${name}" on the page`);
 }
+
+const visibleOf = async (l: Locator): Promise<Locator[]> => {
+  const out: Locator[] = [];
+  for (const x of await l.all()) if (await x.isVisible().catch(() => false)) out.push(x);
+  return out;
+};
+
+/** The one of several alike that shares a row, a card or a section with some text. */
+async function findWithin(s: Session, name: string, tries: Locator[], near: string, deadline: number): Promise<Locator> {
+  let there = false;
+  for (;;) {
+    const exact = await visibleOf(s.page.getByText(near, { exact: true }));
+    const places = exact.length ? exact : await visibleOf(s.page.getByText(near));
+    there ||= places.length > 0;
+    for (const l of places.length ? tries : []) {
+      const found = await visibleOf(l);
+      const handles = await Promise.all(found.map((x) => x.elementHandle({ timeout: 500 }).catch(() => null)));
+      for (const place of handles.some(Boolean) ? places : []) {
+        const i = await place.evaluate(sharesPlace, handles, { timeout: 500 }).catch(() => -1);
+        if (i >= 0) return found[i];
+      }
+    }
+    if (Date.now() > deadline) break;
+    await s.page.waitForTimeout(150);
+  }
+  throw new StepFailure(there ? `no "${name}" next to "${near}"` : `no "${near}" on the page to look for "${name}" in`);
+}
+
+/**
+ * Which of the elements is in the same row, card or section as the text, or -1. Goes outwards from the text and
+ * stops at the end of its row, or where it would reach the item beside it: that one's button is never taken.
+ */
+const sharesPlace = (text: any, targets: any[]): number => {
+  const same = (x: any, y: any) => x !== y && x.tagName === y.tagName && x.className && x.className === y.className;
+  const repeated = (e: any) => [...(e.parentElement?.children ?? [])].some((x: any) => same(x, e));
+  /** Whether a box says more than what its buttons and fields are called, as an item of its own does. */
+  const says = (box: any, target: any) => {
+    const copy = box.cloneNode(true);
+    copy.querySelectorAll('button, [role=button], label, select, textarea, script, style').forEach((x: any) => x.remove());
+    return copy.textContent.replace(/\s+/g, '') !== '' && copy.textContent.trim() !== target.textContent.trim();
+  };
+  for (let a = text, from: any = null; a && a !== a.ownerDocument.body; from = a, a = a.parentElement) {
+    const inside = targets.flatMap((t, i) => (t && a.contains(t) ? [i] : []));
+    const whole = a.matches('tr, li, article, dialog, fieldset, [role=row], [role=listitem], [role=article], [role=dialog]');
+    if (!inside.length) {
+      if (whole) return -1;
+      continue;
+    }
+    if (whole || repeated(a) || a.matches('section, form, [role=region]')) return inside[0];
+    if (inside.length > 1) return -1;
+    const target = targets[inside[0]];
+    const beside = from && [...a.children].find((x: any) => x.contains(target));
+    return beside && same(beside, from) && says(beside, target) ? -1 : inside[0];
+  }
+  return -1;
+};
 
 const CLICKABLE = 'button, a[href], [role=button], [role=link], [role=tab], [role=menuitem], [role=option], input[type=submit], input[type=button]';
 const FIELD = 'input:not([type=hidden], [type=submit], [type=button]), select, textarea, [role=textbox], [contenteditable=true]';
@@ -215,10 +286,34 @@ async function findRenamed(page: Page, name: string, kinds: string[]): Promise<{
 const visibleText = (page: Page, text: string) =>
   page.getByText(text).filter({ visible: true }).first();
 
+/** Gives a file to a field, or to the window that a button opens to choose one. */
+async function upload(s: Session, target: string, path: string, content?: string): Promise<void> {
+  const file = sampleFile(path, content);
+  if (!file) throw new StepFailure(`can't make "${path}" to upload; use a picture (png, jpg), a pdf or a text file such as csv, json or txt`);
+  const name = s.text(target);
+  // The field itself is often hidden behind a nicer button.
+  const input = s.page.getByLabel(name).and(s.page.locator('input[type=file]')).first();
+  if (!(await input.count())) {
+    const l = await find(s, target, ['clickable', 'field', 'text']);
+    if (!(await input.count())) {
+      await s.trail.note(s.step, 'upload', name, l);
+      const [chooser] = await Promise.all([
+        s.page.waitForEvent('filechooser', { timeout: STEP_TIMEOUT }).catch(() => {
+          throw new StepFailure(`"${name}" didn't ask for a file`);
+        }),
+        l.click({ timeout: STEP_TIMEOUT }),
+      ]);
+      return chooser.setFiles(file);
+    }
+  }
+  await s.trail.note(s.step, 'upload', name, input);
+  return input.setInputFiles(file, { timeout: STEP_TIMEOUT });
+}
+
 export async function act(s: Session, a: BrowserAction): Promise<void> {
   const page = s.page;
   const note: (kind: Parameters<Trail['note']>[1], target?: string, at?: Locator) => Promise<void> = (kind, target, at) => s.trail.note(s.step, kind, target, at);
-  const touch = async (kind: 'click' | 'check', target: string, l: Locator, then: (l: Locator) => Promise<void>) => {
+  const touch = async (kind: 'click' | 'check' | 'hover', target: string, l: Locator, then: (l: Locator) => Promise<void>) => {
     await note(kind, s.text(target), l);
     return then(l);
   };
@@ -231,9 +326,40 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       return;
     }
     case 'click':
-      return touch('click', a.target, await find(s, a.target, ['clickable', 'text']), (l) => l.click({ timeout: STEP_TIMEOUT }));
+      return touch('click', a.target, await find(s, a.target, ['clickable', 'text'], a.within), (l) => l.click({ timeout: STEP_TIMEOUT }));
+    case 'doubleClick':
+      return touch('click', a.target, await find(s, a.target, ['clickable', 'text'], a.within), (l) => l.dblclick({ timeout: STEP_TIMEOUT }));
+    case 'rightClick':
+      return touch('click', a.target, await find(s, a.target, ['clickable', 'text'], a.within), (l) => l.click({ button: 'right', timeout: STEP_TIMEOUT }));
+    case 'hover':
+      return touch('hover', a.target, await find(s, a.target, ['clickable', 'text'], a.within), (l) => l.hover({ timeout: STEP_TIMEOUT }));
+    case 'upload':
+      return upload(s, a.target, s.text(a.file), a.content === undefined ? undefined : s.text(a.content));
+    case 'scroll': {
+      if (a.target !== undefined) {
+        const l = await find(s, a.target, ['text', 'clickable', 'field']);
+        return l.scrollIntoViewIfNeeded({ timeout: STEP_TIMEOUT });
+      }
+      // A page that loads more on the way gets a few turns.
+      for (let i = 0, last = -1; i < 10; i++) {
+        const height = await page.evaluate(() => {
+          const d = (globalThis as any).document.scrollingElement;
+          d.scrollTo(0, d.scrollHeight);
+          return d.scrollHeight as number;
+        });
+        if (height === last) return;
+        last = height;
+        await page.waitForTimeout(400);
+      }
+      return;
+    }
+    case 'popup':
+      s.popups.push({ accept: a.accept, ...(a.answer === undefined ? {} : { answer: s.text(a.answer) }) });
+      return;
+    case 'screen':
+      return page.setViewportSize({ width: a.width, height: a.height });
     case 'fill': {
-      const field = await find(s, a.target, ['field']);
+      const field = await find(s, a.target, ['field'], a.within);
       if (s.usesSecret(a.value)) {
         s.covered.push(field);
         // Dots instead of letters, before it is typed: a video can't be covered afterwards.
@@ -243,7 +369,7 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       return field.fill(s.text(a.value), { timeout: STEP_TIMEOUT });
     }
     case 'select': {
-      const field = await find(s, a.target, ['field']);
+      const field = await find(s, a.target, ['field'], a.within);
       const value = s.text(a.value);
       await note('select', s.text(a.target), field);
       try {
@@ -256,9 +382,9 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       return;
     }
     case 'check':
-      return touch('check', a.target, await find(s, a.target, ['field', 'text']), (l) => l.check({ timeout: STEP_TIMEOUT }));
+      return touch('check', a.target, await find(s, a.target, ['field', 'text'], a.within), (l) => l.check({ timeout: STEP_TIMEOUT }));
     case 'uncheck':
-      return touch('check', a.target, await find(s, a.target, ['field', 'text']), (l) => l.uncheck({ timeout: STEP_TIMEOUT }));
+      return touch('check', a.target, await find(s, a.target, ['field', 'text'], a.within), (l) => l.uncheck({ timeout: STEP_TIMEOUT }));
     case 'press':
       await note('press', a.key);
       return page.keyboard.press(a.key);
@@ -266,6 +392,7 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       return page.waitForTimeout(Math.min(a.ms, 30_000));
     case 'see': {
       const text = s.text(a.text);
+      if (a.within !== undefined) return note('see', text, await find(s, a.text, ['text'], a.within));
       try {
         await visibleText(page, text).waitFor({ state: 'visible', timeout: STEP_TIMEOUT });
       } catch {

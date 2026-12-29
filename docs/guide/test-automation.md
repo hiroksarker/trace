@@ -54,6 +54,18 @@ A suite can take every test with a tag, tests you pick, or both. Browser and API
 - **Check steps** shows whether a runner can follow each test, and starts nothing.
 - **Download as Playwright** gives you the suite as a code file you own. Values come from the environment, as `TEST_USER`.
 
+### Sign in once
+
+![A suite that signs in once with a test](../images/guide/suite-sign-in.webp)
+
+Name a test that signs in under **Sign in once with this test**. The runner follows it first in every run, and all the other
+tests start signed in. They need no sign-in steps, run faster, and your app sees one sign-in instead of twenty.
+
+- If signing in fails, the other tests are marked blocked and say why. It isn't tried again, so the account isn't locked.
+- The sign-in stays in the runner's memory until its next run. It is never sent to Trace.
+- Keep a test that signs out in another suite: it can end the sign-in for the rest.
+- An app that keeps its sign-in only for one tab (in session storage) has to sign in in each test.
+
 ## Schedules
 
 ![Three schedules, one of them paused](../images/guide/test-schedules.webp)
@@ -133,6 +145,6 @@ It prints the failures and exits with 1 unless every test passed.
 | Code | `apps/api/src/test-automation`, `apps/api/src/browser`, `apps/web/src/autotests`, `apps/runner` |
 | Tables | `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `step_heals`, `test_pictures`, `browser_runners` |
 | CLI | `trace suites WEB`, `trace suite-run WEB Smoke --wait` |
-| Runner | Update it with Trace: an older one isn't given API steps, values, explorations or pictures to compare |
+| Runner | Update it with Trace: an older one isn't given API steps, values, explorations, pictures to compare, or tests that start signed in |
 | Comparing | [pixelmatch](https://github.com/mapbox/pixelmatch), open source, inside the runner. Pictures stay in your database |
 | Settings | Secrets need [`TRACE_SECRET_KEY`](../CONFIGURATION.md). Admins can turn the pages off in Settings |

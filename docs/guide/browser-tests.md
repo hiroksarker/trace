@@ -20,11 +20,22 @@ Write steps the way you would tell a tester, and Trace follows them in a real br
 | `Click "Sign in"` | Clicks the button, link or tab with that text |
 | `Select "Visa" from "Card type"` | Picks from a list |
 | `Check "Remember me"`, `Uncheck "Remember me"` | Ticks or clears a box |
+| `Click "Delete" in the row with "Latte"` | Clicks the one that shares a row, card or section with that text. Works for typing, ticking, pointing and seeing too |
+| `Double-click "Latte"`, `Right-click "Latte"`, `Hover over "Account"` | What a mouse does besides clicking |
+| `Upload "prices.csv" to "Import"` | Gives a file to a field or button. Trace makes the file: a small picture (png, jpg), a pdf, or a text file with what you put in the step's test data |
+| `Accept the pop-up`, `Dismiss the pop-up`, `Answer the pop-up with "Ann"` | Says what to do with the browser's own pop-up. Write it before the step that opens one |
+| `Use a phone screen`, `Use a tablet screen`, `Use a screen of 1440 x 900` | Changes the size of the page. It stays that way for the rest of the test |
+| `Scroll to "Reviews"`, `Scroll to the bottom` | Loads what a page shows only when you get there |
 | `Press Enter` | Presses a key |
 | `Wait for "Order placed"`, `Wait 2 seconds` | Waits, up to 30 seconds |
 | `See "Welcome back"`, `Should not see "Error"` | Checks the text on the page |
 | `Page looks like "Checkout"` | Compares the page with the [picture you approved](test-automation.md#visual-changes) |
 | `URL contains /orders`, `Title is "Orders"` | Checks the address or title |
+
+![The video of a test that used a phone screen and accepted a pop-up](../images/guide/kitchen-run.webp)
+
+A phone screen changes the size of the page, not the browser: it doesn't act as a touch screen. A test follows one browser
+tab.
 
 Join steps with "then", a semicolon or a new line. Quotes name what is on the page, as a person sees it.
 
@@ -39,13 +50,16 @@ as**. A step nobody can read blocks the case. Trace never guesses.
 
 ## Start a runner
 
-The runner is a separate program, so it can sit wherever it can reach both Trace and your app:
+The runner is a separate program that opens the browser. The [Mac app](../MAC-APP.md) has one built in and needs none of this.
 
-```sh
-docker compose --profile runner up -d       # set RUNNER_TOKEN and RUNNER_WORKSPACE in .env first
-```
+![Connect a runner: where it runs, the command to paste, and Trace waiting for it](../images/guide/connect-runner.webp)
 
-The [Mac app](../MAC-APP.md) has one built in and needs none of this.
+1. In **Automated tests**, choose **Connect a runner**.
+2. Choose where it runs. **On this computer** uses your Chrome and reaches an app at `localhost`. **In Docker** keeps running in the
+   background; there, an app on the same computer is at `host.docker.internal`.
+3. **Make the command**, and paste it in a terminal in the folder where Trace is installed. The page says when the runner is there.
+
+The command holds a token that runs tests as you. Trace shows it once.
 
 The token's owner needs **Execute tests** in a project to run its cases.
 
