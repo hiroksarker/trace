@@ -37,7 +37,7 @@ export class CodeTestsService {
   async projects(ctx: RequestContext, key: string) {
     const project = await projectByKey(this.db, ctx.workspaceId, key);
     const { rows: chosen } = await this.db.query(
-      `SELECT c.id, c.runner, c.path, c.name, c.branch, c.tools, c.status, c.problems, c.read_at AS "readAt", c.user_id = $2 AS mine, u.name AS owner,
+      `SELECT c.id, c.runner, c.path, c.name, c.branch, c.tools, c.site, c.status, c.problems, c.read_at AS "readAt", c.user_id = $2 AS mine, u.name AS owner,
               coalesce(f.seen_at > now() - ${HERE}, false) AS awake, (SELECT count(*)::int FROM code_tests t WHERE t.code_project_id = c.id) AS tests
        FROM code_projects c JOIN users u ON u.id = c.user_id
        LEFT JOIN runner_folders f ON f.workspace_id = $3 AND f.user_id = c.user_id AND f.runner = c.runner
@@ -227,8 +227,8 @@ export class CodeTestsService {
            titles = excluded.titles, variant = excluded.variant, position = excluded.position`, [id, JSON.stringify(tests)]);
       await tx.query('DELETE FROM code_tests WHERE code_project_id = $1 AND NOT (key = ANY($2))', [id, tests.map((t) => t.key)]);
       await tx.query(
-        `UPDATE code_projects SET status = 'ready', problems = $2, branch = coalesce($3, branch), commit_sha = coalesce($4, commit_sha), tools = coalesce($5, tools), read_at = now() WHERE id = $1`,
-        [id, JSON.stringify(dto.problems), dto.branch ?? null, dto.commit ?? null, dto.tools ? JSON.stringify(dto.tools) : null]);
+        `UPDATE code_projects SET status = 'ready', problems = $2, branch = coalesce($3, branch), commit_sha = coalesce($4, commit_sha), tools = coalesce($5, tools), site = $6, read_at = now() WHERE id = $1`,
+        [id, JSON.stringify(dto.problems), dto.branch ?? null, dto.commit ?? null, dto.tools ? JSON.stringify(dto.tools) : null, dto.site ?? null]);
       return { kept: tests.length };
     });
   }

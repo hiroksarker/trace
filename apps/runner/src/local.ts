@@ -46,7 +46,7 @@ export class LocalProjects {
   async tell(): Promise<number> {
     const projects = await Promise.all(gitFolders(this.folders).map(describe));
     this.found = new Map(projects.map((p) => [p.path, p]));
-    await this.call('POST', '/runner/code/projects', { ...this.me, first: !this.looked, projects: projects.map(({ commit: _, ...p }) => p) });
+    await this.call('POST', '/runner/code/projects', { ...this.me, first: !this.looked, projects: projects.map(({ commit: _, site: __, ...p }) => p) });
     this.looked = Date.now();
     return projects.length;
   }
@@ -66,7 +66,7 @@ export class LocalProjects {
       if (!this.found.has(path)) throw new Error('This folder is not among the projects this runner was given');
       const p = await describe(path);
       const listing: Listing = p.tools.length ? await listTests(path, p.name, p.tools) : { tests: [], problems: [] };
-      await this.call('POST', `/runner/code/${id}/tests`, { ...listing, tests: listing.tests.map(({ id: _, ...t }) => t), branch: p.branch, commit: p.commit, tools: p.tools });
+      await this.call('POST', `/runner/code/${id}/tests`, { ...listing, tests: listing.tests.map(({ id: _, ...t }) => t), branch: p.branch, commit: p.commit, tools: p.tools, site: p.site });
       console.log(`${p.name}: ${listing.tests.length} tests`);
       return listing;
     } catch (e) {

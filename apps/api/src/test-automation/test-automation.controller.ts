@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { Perm } from '../access/permissions.js';
 import { Ctx, type RequestContext } from '../common/context.js';
-import { ClaimExplorationDto, DecideDraftsDto, ExplorationResultDto, ExploreDto, RunSuiteDto, ScheduleDto, SuiteDto } from './dto.js';
+import { AnswerDraftDto, ClaimExplorationDto, DecideDraftsDto, ExplorationResultDto, ExploreDto, RunSuiteDto, ScheduleDto, SeenPageDto, SuiteDto } from './dto.js';
 import { ExploreService } from './explore.service.js';
 import { SuitesService } from './suites.service.js';
 
@@ -119,6 +119,13 @@ export class TestAutomationController {
     return this.explorer.aiDrafts(ctx, key, id);
   }
 
+  /** Says what the page should show at the end of a drafted test, so a runner can check it. */
+  @Perm('manage_tests')
+  @Put('projects/:key/explorations/:id/drafts/:draftId')
+  answer(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string, @Param('draftId', ParseUUIDPipe) draftId: string, @Body() dto: AnswerDraftDto) {
+    return this.explorer.answer(ctx, key, id, draftId, dto.sees);
+  }
+
   /** Makes test cases of the drafts, and puts them in a suite when one is named. */
   @Perm('manage_tests')
   @Post('projects/:key/explorations/:id/accept')
@@ -154,6 +161,26 @@ export class TestAutomationController {
   @Post('runner/explorations/claim')
   claim(@Ctx() ctx: RequestContext, @Body() dto: ClaimExplorationDto) {
     return this.explorer.claim(ctx, dto.runner ?? 'runner');
+  }
+
+  /** The whole of a page a runner saw, as a JPEG. */
+  @Get('exploration-pictures/:id')
+  async picture(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Res({ passthrough: true }) res: { set(h: Record<string, string>): void }) {
+    const jpeg = await this.explorer.picture(ctx, id);
+    res.set({ 'cache-control': 'private, max-age=86400' });
+    return new StreamableFile(jpeg, { type: 'image/jpeg' });
+  }
+
+  /** One page the runner just saw, shown while it walks on. */
+  @Post('runner/explorations/:id/pages')
+  addPage(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: SeenPageDto) {
+    return this.explorer.addPage(ctx, id, dto.page);
+  }
+
+  /** The picture of a page the runner just saw. */
+  @Post('runner/explorations/:id/pictures')
+  addPicture(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Query('path') path: string | undefined, @Headers('content-type') type: string | undefined, @Req() req: { body: Buffer }) {
+    return this.explorer.addPicture(ctx, id, path, type, req.body);
   }
 
   @Post('runner/explorations/:id/result')

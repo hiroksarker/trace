@@ -268,7 +268,13 @@ export const namesOf = (elements: any[]): string[] =>
   elements.map((e) => {
     const box = e.getBoundingClientRect();
     if (!box.width || !box.height || e.disabled) return '';
-    const label = [...(e.labels ?? [])].map((l: any) => l.innerText).join(' ');
+    const label = [...(e.labels ?? [])].map((l: any) => {
+      if (e.tagName !== 'SELECT' || !l.contains(e)) return l.innerText;
+      // A label around a list has the list's choices in its text.
+      const copy = l.cloneNode(true);
+      for (const s of copy.querySelectorAll('select')) s.remove();
+      return copy.textContent;
+    }).join(' ');
     const field = /^(?:INPUT|SELECT|TEXTAREA)$/.test(e.tagName);
     const own = field ? (/^(?:submit|button)$/.test(e.type) ? e.value : '') : e.innerText;
     const name = e.getAttribute('aria-label') || label || own || e.getAttribute('placeholder') || e.getAttribute('title') || '';

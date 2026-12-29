@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUrl, IsUUID, Length, Matches, Max, Min,
+  ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUrl, IsUUID, Length, Matches, Max, Min,
 } from 'class-validator';
 
 export class SuiteDto {
@@ -53,7 +53,7 @@ export class ExploreDto {
 }
 
 export class DecideDraftsDto {
-  @IsArray() @ArrayMaxSize(100) @IsUUID(undefined, { each: true }) ids!: string[];
+  @IsArray() @ArrayMaxSize(200) @IsUUID(undefined, { each: true }) ids!: string[];
   /** Put the accepted cases in this suite too. */
   @IsOptional() @IsUUID() suiteId?: string;
 }
@@ -66,5 +66,17 @@ export class ClaimExplorationDto {
 export class ExplorationResultDto {
   @IsOptional() @IsArray() @ArrayMaxSize(50) @Type(() => Object) pages?: object[];
   @IsOptional() @IsArray() @ArrayMaxSize(100) @Type(() => Object) problems?: object[];
+  /** Pages with links that were not opened, because enough others were. */
+  @IsOptional() @IsInt() @Min(0) left?: number;
   @IsOptional() @IsString() @Length(1, 2000) error?: string;
+}
+
+/** One page, while the runner still walks. */
+export class SeenPageDto {
+  @IsObject() page!: object;
+}
+
+export class AnswerDraftDto {
+  /** Text the page should show at the end of the test. */
+  @IsString() @Length(1, 200) @Matches(/\S/) sees!: string;
 }

@@ -2022,6 +2022,8 @@ export interface CodeProject extends Omit<FoundProject, 'path'> {
   mine: boolean;
   /** Its runner is connected now. */
   awake: boolean;
+  /** Where its app most likely answers. */
+  site: string | null;
   status: 'waiting' | 'reading' | 'ready' | 'failed';
   problems: string[];
   readAt: string | null;
@@ -2093,6 +2095,9 @@ export interface ExplorationRow {
   problemCount: number;
   /** Drafts nobody has decided on. */
   waiting: number;
+  /** Pages with links that were not opened. */
+  pagesLeft: number;
+  environmentId: string | null;
 }
 export interface ExplorationDraft {
   id: string;
@@ -2103,11 +2108,43 @@ export interface ExplorationDraft {
   status: 'waiting' | 'accepted' | 'rejected';
   decidedBy: string | null;
   caseRef: string | null;
+  /** A test case that already has this title. */
+  had: string | null;
+  /** Null for a flow over several pages. */
+  page: string | null;
+  /** Its place in the page's sections; null for the whole page. */
+  section: number | null;
+  kind: 'works' | 'refused' | 'moves' | 'looks' | 'flow';
+  priority: 1 | 2 | 3;
+  /** False until a person says what the page should show at the end. */
+  ready: boolean;
+  /** The pages it goes over, and what it touches on each. */
+  route: { path: string; marks: PageMark[] }[];
+}
+export interface PageMark { do: 'click' | 'fill' | 'see'; name: string; box: number[] }
+export interface PageSection {
+  kind: 'top' | 'menu' | 'side' | 'footer' | 'form' | 'search' | 'dialog' | 'table' | 'list' | 'content';
+  name: string;
+  /** x, y, width and height in the picture's pixels; empty when a runner didn't say. */
+  box: number[];
+  things: { kind: 'link' | 'button' | 'field'; name: string }[];
+  rows?: number;
+  /** The page that already has the same one, such as a menu on every page. */
+  sameAs: string | null;
+}
+export interface ExploredPage {
+  path: string;
+  name: string;
+  sections: PageSection[];
+  size: number[];
+  from?: string;
+  by?: string;
+  picture: string | null;
 }
 export interface Exploration extends ExplorationRow {
   /** Steps followed before exploring; they come first in every accepted test. */
   stepsBefore: number;
-  pages: { path: string; title: string; headings: string[]; links: unknown[]; buttons: string[]; forms: { fields: { name: string }[]; submit: string | null }[] }[];
+  pages: ExploredPage[];
   problems: { path: string; kind: 'broken' | 'error' | 'request'; message: string; from?: string }[];
   drafts: ExplorationDraft[];
 }
@@ -2776,7 +2813,7 @@ export class Api {
   runs = (key: string) => this.call<RunSummary[]>(`/projects/${key}/runs`);
   /** Plans plain-English cases for a browser runner; dryRun only shows the plan. */
   /** ai: let the team's model rewrite steps the runner can't read. Off unless asked for. */
-  startBrowserRun = (key: string, body: { baseUrl: string; name?: string; tag?: string; caseRefs?: string[] }, dryRun: boolean, ai = false) =>
+  startBrowserRun = (key: string, body: { baseUrl?: string; environmentId?: string; name?: string; tag?: string; caseRefs?: string[] }, dryRun: boolean, ai = false) =>
     this.call<BrowserPlan>(`/projects/${key}/browser-runs?dryRun=${dryRun}&ai=${ai}`, { method: 'POST', body: JSON.stringify(body) });
   browserQueue = (ref: string) => this.call<{ queued: number; running: number; done: number }>(`/runs/${ref}/browser-queue`);
   testAutomation = (key: string) => this.call<AutomationOverview>(`/projects/${key}/test-automation`);
@@ -2817,9 +2854,12 @@ export class Api {
   aiExplorationDrafts = (key: string, id: string) =>
     this.call<{ added: number; dropped: number }>(`/projects/${key}/explorations/${id}/ai-drafts`, { method: 'POST' });
   acceptExplorationDrafts = (key: string, id: string, ids: string[], suiteId?: string) =>
-    this.call<{ accepted: string[]; failed: { title: string; reason: string }[] }>(`/projects/${key}/explorations/${id}/accept`, {
+    this.call<{ accepted: string[]; runnable: string[]; failed: { title: string; reason: string }[] }>(`/projects/${key}/explorations/${id}/accept`, {
       method: 'POST', body: JSON.stringify({ ids, ...(suiteId ? { suiteId } : {}) }),
     });
+  answerExplorationDraft = (key: string, id: string, draftId: string, sees: string) =>
+    this.call(`/projects/${key}/explorations/${id}/drafts/${draftId}`, { method: 'PUT', body: JSON.stringify({ sees }) });
+  explorationPicture = (id: string) => this.fileUrl(`/exploration-pictures/${id}`, (status) => tr(`screenshot ${status}`));
   rejectExplorationDrafts = (key: string, id: string, ids: string[]) =>
     this.call<{ rejected: number }>(`/projects/${key}/explorations/${id}/reject`, { method: 'POST', body: JSON.stringify({ ids }) });
   heals = (key: string) => this.call<StepHeal[]>(`/projects/${key}/heals`);

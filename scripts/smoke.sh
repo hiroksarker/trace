@@ -852,9 +852,20 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   run_queue
   XD=$(call GET $T/explorations/$X)
   expect "exploring finds the broken link and drafts tests" "$(echo "$XD" | jq -r '[.status, (.problems[] | select(.kind == "broken") | .path), .stepsBefore, (.waiting > 0)] | join(" ")')" "done /offers 3 true"
-  XA=$(call POST $T/explorations/$X/accept "{\"ids\":[\"$(echo "$XD" | jq -r '.drafts[0].id')\"],\"suiteId\":\"$TS\"}" | jq -r '.accepted[0]')
+  expect "each page is split into its parts, with the tests that are possible there" "$(echo "$XD" | jq -r '[(.pages[] | select(.path == "/menu") | (.sections | map(.kind) | join(","))), ([.drafts[] | select(.page == "/menu" and .section == 2)][0] | .title, .ready)] | join(" ")')" "top,content,list Add Margherita on Menu false"
+  XP=$(echo "$XD" | jq -r '.pages[0].picture')
+  expect "the picture of a page is for members only" "$(status GET /v1/exploration-pictures/$XP) $(TOKEN='' status GET /v1/exploration-pictures/$XP)" "200 401"
+  XF=$(echo "$XD" | jq -r '[.drafts[] | select(.kind == "flow")][0].id')
+  expect "viewers cannot say what a page should show" "$(TOKEN=$VIEWER_TOKEN status PUT $T/explorations/$X/drafts/$XF '{"sees":"Order placed"}')" 403
+  call PUT $T/explorations/$X/drafts/$XF '{"sees":"Order placed"}' >/dev/null
+  XR=$(call POST $T/explorations/$X/accept "{\"ids\":[\"$XF\"]}" | jq -r '.runnable[0]')
+  XRUN=$(call POST $T/browser-runs "{\"environmentId\":\"$TE\",\"caseRefs\":[\"$XR\"]}" | jq -r .run)
+  run_queue
+  expect "a drafted flow orders a pizza once a person said what to expect" "$(call GET /v1/runs/$XRUN | jq -r '[.results[].status] | join(" ")')" passed
+  expect "the draft names the test it became" "$(call GET $T/explorations/$X | jq -r --arg id "$XF" '.drafts[] | select(.id == $id) | [.status, .caseRef] | join(" ")')" "accepted $XR"
+  XA=$(call POST $T/explorations/$X/accept "{\"ids\":[\"$(echo "$XD" | jq -r '[.drafts[] | select(.ready)][0].id')\"],\"suiteId\":\"$TS\"}" | jq -r '.accepted[0]')
   expect "an accepted draft becomes a test in the suite, after the steps that sign in" "$(call GET $T/suites/$TS | jq -r --arg r "$XA" '[.cases[] | select(.ref == $r) | .picked] | join(" ")') $(call GET /v1/cases/$XA | jq -r '.steps[0].action')" 'true Go to "/login"'
-  expect "a draft is decided once" "$(call POST $T/explorations/$X/accept "{\"ids\":[\"$(echo "$XD" | jq -r '.drafts[0].id')\"]}" | jq -r '.accepted | length')" 0
+  expect "a draft is decided once" "$(call POST $T/explorations/$X/accept "{\"ids\":[\"$(echo "$XD" | jq -r '[.drafts[] | select(.ready)][0].id')\"]}" | jq -r '.accepted | length')" 0
   if [ "$(call GET /v1/ai/settings | jq -r .configured)" = true ]; then
     expect "a journey with a button the app doesn't have is left out" "$(call POST $T/explorations/$X/ai-drafts | jq -r '[.added, .dropped] | join(" ")')" "1 1"
   fi

@@ -69,6 +69,13 @@ const running = (suite, title, look = 'Map') => async (p) => {
   else await p.locator('.wall-tile.running:has(img)', { hasText: title }).waitFor({ timeout: 60_000 });
   await p.waitForTimeout(2500);
 };
+/** Starts a runner (apps/runner, built) that walks through the made-up shop from its front page. */
+const exploring = async () => {
+  const environmentId = (await api('/projects/SHOP/environments')).find((e) => e.name === 'Staging').id;
+  await api('/projects/SHOP/explorations', 'POST', { environmentId, startPath: '/welcome', maxPages: 25 });
+  const runner = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'runner', 'dist', 'main.js');
+  spawn(process.execPath, [runner, '--once'], { stdio: 'ignore', env: { ...process.env, TRACE_URL: URL_, TRACE_TOKEN: owner.token, TRACE_WORKSPACE: owner.workspace, RUNNER_NAME: 'qa-laptop', RUNNER_SLOW: '400' } });
+};
 const see = (t) => async (p) => p.getByText(t).first().waitFor();
 /** Scrolls to a heading or text, near the top of the picture. */
 const to = (t) => async (p) => p.getByText(t).first().evaluate((e) => {
@@ -195,7 +202,9 @@ const SHOTS = {
   'suite-sign-in': { steps: [tests, side('Test suites'), text('signs in once with'), async (p) => p.locator('section.tile', { hasText: 'signs in once with' }).getByRole('button', { name: 'Edit' }).click(), async (p) => p.getByText('Sign in once with this test').scrollIntoViewIfNeeded(), wait(500)], size: { width: 1536, height: 900 } },
   'kitchen-run': { steps: [tests, side('Automated tests'), button(/Kitchen on Staging/), view('List'), async (p) => p.getByText('Clear the orders on a phone').last().click(), button('Watch the video'), wait(2000)], size: { width: 1536, height: 940 } },
   'test-schedules': { steps: [tests, side('Schedules')], size: { width: 1536, height: 760 } },
-  'explore-app': { steps: [tests, side('Explore an app')], size: { width: 1536, height: 1050 } },
+  'explore-app': { steps: [tests, side('Explore an app'), async (p) => p.locator('.map-test', { hasText: '/book' }).click(), async (p) => p.locator('.site-views').evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 80)), async (p) => p.getByRole('button', { name: /with everything filled in$/ }).click(), wait(900)], size: { width: 1536, height: 1050 } },
+  'explore-flows': { steps: [tests, side('Explore an app'), button(/^Test flows/), wait(1200), async (p) => p.locator('.site-views').evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 80)), wait(500)], size: { width: 1536, height: 860 } },
+  'explore-live': { steps: [tests, exploring, side('Explore an app'), async (p) => p.getByText('Walking through your app').waitFor({ timeout: 60_000 }), async (p) => p.locator('.map-page img').nth(1).waitFor({ timeout: 60_000 })], size: { width: 1536, height: 800 } },
   heals: { steps: [tests, side('Healed steps')], size: { width: 1536, height: 620 } },
   'suite-edit': { steps: [tests, side('Test suites'), button('Edit', 2)], size: { width: 1536, height: 1150 } },
   'visual-changes': { steps: [tests, side('Visual changes'), see('Approved'), wait(1200)], size: { width: 1536, height: 1180 } },

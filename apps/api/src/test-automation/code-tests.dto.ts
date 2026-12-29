@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
 
 const TOOLS = ['playwright', 'jest', 'vitest', 'cypress'] as const;
 
@@ -50,6 +50,8 @@ export class CodeListingDto {
   @IsOptional() @IsString() @Length(1, 500) error?: string;
   @IsOptional() @IsString() @Length(0, 300) branch?: string;
   @IsOptional() @IsString() @Length(0, 64) commit?: string;
+  /** Where its app most likely answers while someone works on it. */
+  @IsOptional() @IsString() @Length(1, 200) @Matches(/^https?:\/\//) site?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => ToolDto) tools?: ToolDto[];
 }
 

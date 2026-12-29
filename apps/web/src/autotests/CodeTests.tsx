@@ -10,7 +10,7 @@ const TOOL = { playwright: 'Playwright', jest: 'Jest', vitest: 'Vitest', cypress
 const MOST = 500;
 
 /** Tests that are already in people's code: pick git projects on this computer, see their tests, and run them. */
-export function CodeTests({ api, projectKey, canRun, onOpenRun, onView }: { api: Api; projectKey: string; canRun: boolean; onOpenRun: (ref: string) => void; onView: (view: string) => void }) {
+export function CodeTests({ api, projectKey, canRun, onOpenRun, onView }: { api: Api; projectKey: string; canRun: boolean; onOpenRun: (ref: string) => void; onView: (view: string, params?: Record<string, string>) => void }) {
   const [data, setData] = useState<CodeProjects | null>(null);
   const [tests, setTests] = useState<CodeTest[]>([]);
   const [adding, setAdding] = useState(false);
@@ -102,7 +102,7 @@ export function CodeTests({ api, projectKey, canRun, onOpenRun, onView }: { api:
             setData(await api.removeCodeProject(projectKey, p.id));
             await load();
           })}
-          onExplore={() => onView('explore')}
+          onExplore={() => onView('explore', { site: p.site ?? '' })}
         />
       ))}
     </div>
@@ -208,8 +208,8 @@ function Project({ p, tests, filtered, picked, canRun, busy, onPick, onRead, onR
       {p.status === 'ready' && !p.tests && (
         <div className="code-none">
           <b>No tests in this code yet</b>
-          <p className="meta">Trace can look at the running app instead, note what is on each page, and draft tests for you to accept.</p>
-          <button onClick={onExplore}><Icon name="globe" /> Explore the app</button>
+          <p className="meta">Trace can look at the running app instead: it goes through every page part by part, shows which tests are possible, and drafts flows for you to accept.</p>
+          <button onClick={onExplore}><Icon name="globe" /> Analyse the app</button>
         </div>
       )}
       {files.map((f) => {

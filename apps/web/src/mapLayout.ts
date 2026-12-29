@@ -8,8 +8,9 @@ export interface Placed { path: string; x: number; y: number }
 /**
  * Puts pages in columns by how many pages away from the start they are, beside the page that leads to them.
  * A page keeps its column while a run goes on, unless a shorter way to it is found.
+ * With `rows`, a column that would be longer goes on beside itself.
  */
-export function layout(map: Pick<RunMap, 'pages' | 'lines' | 'starts'>): Map<string, Placed> {
+export function layout(map: Pick<RunMap, 'pages' | 'lines' | 'starts'>, rows = Infinity): Map<string, Placed> {
   const depth = new Map<string, number>();
   const parent = new Map<string, string>();
   let next = map.starts.map((s) => s.path);
@@ -33,16 +34,21 @@ export function layout(map: Pick<RunMap, 'pages' | 'lines' | 'starts'>): Map<str
   const columns: string[][] = [];
   for (const p of map.pages) (columns[depth.get(p.path) ?? 0] ??= []).push(p.path);
   const row = new Map<string, number>();
+  const at = new Map<string, number>();
+  let across = 0;
   for (const column of columns) {
     let free = 0;
     const wanted = (p: string) => row.get(parent.get(p) ?? '') ?? 0;
     for (const p of [...(column ?? [])].sort((a, b) => wanted(a) - wanted(b))) {
       const r = Math.max(free, wanted(p));
       row.set(p, r);
+      at.set(p, across);
       free = r + 1;
     }
+    if (free > rows) [...column].sort((a, b) => row.get(a)! - row.get(b)!).forEach((p, i) => (row.set(p, i % rows), at.set(p, across + Math.floor(i / rows))));
+    across = Math.max(across, ...(column ?? []).map((p) => at.get(p)!)) + 1;
   }
-  return new Map(map.pages.map((p) => [p.path, { path: p.path, x: (depth.get(p.path) ?? 0) * NODE.across, y: row.get(p.path)! * NODE.down }]));
+  return new Map(map.pages.map((p) => [p.path, { path: p.path, x: at.get(p.path)! * NODE.across, y: row.get(p.path)! * NODE.down }]));
 }
 
 /** The line from one page to another: forward from side to side, and back around underneath. */
