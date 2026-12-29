@@ -1,8 +1,9 @@
 import './testmap.css';
-import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Api, RunDetail, RunMap, RunMapMove } from './api';
 import { tr } from './i18n';
 import { Icon } from './icons';
+import { inside, useBoard } from './mapBoard';
 import { curve, layout, NODE } from './mapLayout';
 
 /** The map of a browser run, read every second while it runs. Null for a run that opened no page. */
@@ -74,8 +75,6 @@ const STATE: Record<string, { icon: string; label: string }> = {
 export const stepOf = (t: RunMap['tests'][number]) => (t.tool ? tr(`Step ${t.now?.step}`) : tr(`Step ${t.now?.step} of ${t.steps}`));
 export const stateOf = (status: string) => STATE[status] ?? { icon: 'open', label: status };
 
-interface View { x: number; y: number; k: number }
-const inside = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 /** A mark lies on the picture; what is further down the page shows at its lower edge. */
 const place = ([x, y, w, h]: number[]) => {
   const left = inside(x, 0, 0.99);
@@ -115,86 +114,19 @@ export function Progress({ map }: { map: RunMap }) {
 
 /** Which pages a run's tests go to, the ways between them, and where each test is now. */
 export function TestMap({ api, map, onPick }: { api: Api; map: RunMap; onPick: (caseRef: string) => void }) {
-  const [view, setView] = useState<View>({ x: 40, y: 60, k: 0.7 });
-  const [follow, setFollow] = useState(true);
   const [traced, setTraced] = useState('');
   const [tip, setTip] = useState<{ x: number; y: number; text: string; tests: number } | null>(null);
   const [only, setOnly] = useState('');
   const [large, setLarge] = useState(false);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const board = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; from: View; moved: boolean } | null>(null);
   const placed = useMemo(() => layout(map), [map]);
-
-  useLayoutEffect(() => {
-    const el = board.current!;
-    const seen = new ResizeObserver(() => setSize({ width: el.clientWidth, height: el.clientHeight }));
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, []);
-
   const running = map.tests.filter((t) => t.status === 'running');
-  const now = running.find((t) => t.now)?.now ?? null;
-  const spots = [...placed.values()];
-  const right = Math.max(0, ...spots.map((p) => p.x)) + NODE.width;
-  const bottom = Math.max(0, ...spots.map((p) => p.y)) + NODE.height;
-  const all = useCallback((): View => {
-    const [w, h] = [right + 130, bottom + 110];
-    const k = inside(Math.min(size.width / w, size.height / h), 0.2, 1);
-    return { k, x: (size.width - w * k) / 2 + 90 * k, y: (size.height - h * k) / 2 + 50 * k };
-  }, [right, bottom, size]);
-  const centre = (path: string, k: number): View => {
-    const p = placed.get(path)!;
-    return { k, x: size.width / 2 - (p.x + NODE.width / 2) * k, y: size.height / 2 - (p.y + NODE.height / 2) * k };
-  };
-  const nowAt = now?.path ?? '';
-  useEffect(() => {
-    if (!follow || !size.width) return;
-    const whole = all();
-    // A map too big to read in one piece stays with the test that runs.
-    setView(whole.k < 0.45 && placed.has(nowAt) ? centre(nowAt, 0.7) : whole);
-  }, [follow, all, nowAt]);
-
-  const zoom = (by: number, cx = size.width / 2, cy = size.height / 2) => {
-    setFollow(false);
-    setView((v) => {
-      const k = inside(v.k * by, 0.15, 3);
-      return { k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k };
-    });
-  };
-  // React listens to the wheel passively, which can't keep the page from scrolling.
-  useEffect(() => {
-    const el = board.current!;
-    const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey && !large) return;
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      zoom(Math.exp(-e.deltaY / (e.ctrlKey ? 100 : 400)), e.clientX - r.x, e.clientY - r.y);
-    };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  });
+  const { setView, follow, setFollow, size, board, zoom, centre, dragged, look, layer } = useBoard(placed, running.find((t) => t.now)?.now?.path ?? '', large);
   useEffect(() => {
     if (!large) return;
     const key = (e: KeyboardEvent) => e.key === 'Escape' && setLarge(false);
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, [large]);
-
-  const down = (e: PointerEvent) => {
-    if (e.button === 0) drag.current = { x: e.clientX, y: e.clientY, from: view, moved: false };
-  };
-  const move = (e: PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
-    if (!d.moved) board.current!.setPointerCapture(e.pointerId);
-    d.moved = true;
-    setFollow(false);
-    setTip(null);
-    setView({ ...d.from, x: d.from.x + e.clientX - d.x, y: d.from.y + e.clientY - d.y });
-  };
-  const up = () => void (drag.current = null);
 
   const status = new Map(map.tests.map((t) => [t.caseRef, t.status]));
   const on = (tests: string[]) => !traced || tests.includes(traced);
@@ -206,9 +138,11 @@ export function TestMap({ api, map, onPick }: { api: Api; map: RunMap; onPick: (
     <section className={`test-map ${large ? 'large' : ''}`} aria-label="Test map">
       <Progress map={map} />
       <div className="map-body">
-        <div className={`map-board ${drag.current?.moved ? 'dragging' : ''}`} ref={board} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-          style={{ backgroundSize: `${28 * view.k}px ${28 * view.k}px`, backgroundPosition: `${view.x}px ${view.y}px` }}>
-          <div className={`map-layer ${drag.current ? '' : 'glide'}`} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, ['--back' as string]: 1 / view.k }}>
+        <div {...look} onPointerMove={(e) => {
+          look.onPointerMove(e);
+          if (tip && dragged()) setTip(null);
+        }}>
+          <div {...layer}>
             <svg className="map-lines" width={1} height={1} aria-hidden="true">
               {map.lines.map((l) => (
                 <path key={`${l.from} ${l.to}`} className={`${on(l.tests) ? '' : 'dim'} ${traced && on(l.tests) ? 'traced' : ''} ${failedLine(l.tests) ? 'failed' : ''}`} d={curve(placed.get(l.from)!, placed.get(l.to)!)} strokeWidth={Math.min(5, 1.5 + l.tests.length / 2)} />
@@ -230,7 +164,7 @@ export function TestMap({ api, map, onPick }: { api: Api; map: RunMap; onPick: (
                   <span className="map-path" title={p.path}><bdi>{p.path}</bdi></span>
                   <button className="map-screen" aria-label={tr(`Zoom to ${p.path}`)} onClick={(e) => {
                     // A drag that ends here is not a click. A key press has no detail.
-                    if (e.detail && drag.current?.moved) return;
+                    if (e.detail && dragged()) return;
                     setFollow(false);
                     setView(centre(p.path, Math.min(2.4, (size.width / NODE.width) * 0.8, (size.height / NODE.height) * 0.75)));
                   }}>

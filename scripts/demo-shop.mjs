@@ -2,7 +2,8 @@
 // Sign in as ann@example.com / pizza123, add a pizza, pay. The coupon box always says
 // "Coupon not found", so a case that expects SAVE10 to work fails the way a real bug would. The menu links to
 // an offers page that isn't there, for an explorer to find. /kitchen is only for who is signed in: orders in
-// rows, a price list to import and a pop-up that asks. /logins says how often someone signed in. Its API takes orders with the key "slice-key".
+// rows, a price list to import and a pop-up that asks. /welcome is the front page, with more parts to look at:
+// pizzas, shops, a table to book and a footer. /logins says how often someone signed in. Its API takes orders with the key "slice-key".
 import { createServer } from 'node:http';
 
 const port = Number(process.env.PORT ?? 4050);
@@ -59,6 +60,32 @@ ${[['Mia', 'Margherita'], ['Noor', 'Pepperoni'], ['Theo', 'Margherita']].map(([w
   file.onchange = async () => say((await file.files[0].text()).trim().split('\\n').length - 1 + ' prices imported from ' + file.files[0].name);
   document.getElementById('clear').onclick = () => { if (confirm('Clear all orders?')) { document.querySelectorAll('[data-ready]').forEach((b) => b.closest('tr').remove()); say('No orders waiting'); } };
 </script>`);
+
+/** The front of the shop: pages with several parts each. */
+const front = (title, body) => page(title, `<style>
+  main { max-width: 1040px; padding: 0; overflow: hidden; } main > section, main > footer { padding: 26px 36px; } main h1 { font-size: 34px; margin: 0 0 8px; } h2 { margin: 0 0 14px; }
+  .hero { background: linear-gradient(120deg, #7c2d12, #ea580c); color: #fff; } .hero a { display: inline-block; margin-top: 14px; background: #fff; color: #7c2d12; padding: 10px 18px; border-radius: 8px; font-weight: 600; text-decoration: none; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; } .card { border: 1px solid #e7e5e4; border-radius: 12px; overflow: hidden; color: inherit; text-decoration: none; }
+  .card i { display: block; height: 110px; } .card b, .card small { display: block; padding: 10px 14px 0; } .card small { padding: 2px 14px 14px; color: #57534e; }
+  table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 11px 8px; border-bottom: 1px solid #e7e5e4; } td button { margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; } .two input, .two select { box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid #d6d3d1; border-radius: 8px; background: #fff; }
+  main > footer { background: #292524; color: #e7e5e4; display: flex; gap: 22px; align-items: center; } main > footer a { color: #fff; }
+</style>${body}<footer><b>Slice</b><a href="/shops">Our shops</a><a href="/book">Book a table</a><a href="/login">Staff sign in</a></footer>`);
+const PIZZAS = [['Margherita', '$12.50', '#facc15', 'Tomato, mozzarella, basil'], ['Pepperoni', '$14.00', '#dc2626', 'Pepperoni, mozzarella, oregano'], ['Garden', '$13.00', '#16a34a', 'Peppers, olives, red onion']];
+const FRONT = {
+  '/welcome': front('Welcome', `<section class="hero"><h1>Pizza, the slow way</h1><p>Dough that rests for two days, baked in four minutes.</p><a href="/menu">Order now</a></section>
+<section><h2>Favourites</h2><div class="cards">${PIZZAS.map(([name, price, colour], i) => `<a class="card" href="/pizza/${i + 1}"><i style="background: radial-gradient(circle, ${colour}, #fed7aa)"></i><b>${name}</b><small>${price}</small></a>`).join('')}</div></section>
+<section><h2>Opening hours</h2><p>Every day from 11:00 to 23:00. The kitchen closes at 22:30.</p></section>`),
+  '/shops': front('Our shops', `<section><h1>Our shops</h1><label for="town">Town</label><select id="town"><option>All towns</option><option>Riverside</option><option>Hillview</option></select></section>
+<section><table><thead><tr><th>Shop</th><th>Town</th><th>Seats</th><th></th></tr></thead><tbody>${[['Old Mill', 'Riverside', 40], ['Station', 'Riverside', 24], ['Garden House', 'Hillview', 60]].map(([shop, town, seats]) => `<tr><td>${shop}</td><td>${town}</td><td>${seats}</td><td><button>Directions to ${shop}</button></td></tr>`).join('')}</tbody></table></section>`),
+  '/book': front('Book a table', `<section><h1>Book a table</h1><form method="post" action="/book"><div class="two">
+<p><label for="name">Your name</label><input id="name" required></p><p><label for="mail">Email</label><input id="mail" type="email" required></p>
+<p><label for="day">Day</label><input id="day" type="date" required></p><p><label for="people">People</label><input id="people" type="number" min="1" max="12" value="2"></p>
+<p><label for="where">Shop</label><select id="where"><option>Choose a shop</option><option>Old Mill</option><option>Station</option></select></p></div><button>Book the table</button></form></section>`),
+  ...Object.fromEntries(PIZZAS.map(([name, price, colour, on], i) => [`/pizza/${i + 1}`, front(name, `<section class="hero" style="background: linear-gradient(120deg, #44403c, ${colour})"><h1>${name}</h1><p>${on}. ${price}</p></section>
+<section><h2>Make it yours</h2><label for="size">Size</label><select id="size"><option>Medium</option><option>Large</option></select><br><button data-add>Add to cart</button></section>`)])),
+};
+const BOOKED = front('Booked', '<section><h1>See you soon</h1><p class="ok">Your table is booked</p></section>');
 let logins = 0;
 
 const DONE = page('Order placed', `<p class="ok">Order placed</p><p>Your pizza is on its way.</p><script>localStorage.removeItem('cart')</script>`);
@@ -133,6 +160,8 @@ createServer((req, res) => {
     res.writeHead(303, { location: '/login' });
     return res.end();
   }
+  if (req.method === 'POST' && url.pathname === '/book') return html(200, BOOKED);
+  if (FRONT[url.pathname]) return html(200, FRONT[url.pathname]);
   if (url.pathname === '/logins') return html(200, String(logins));
   if (url.pathname === '/menu') return html(200, MENU(url.searchParams.get('who')));
   if (url.pathname === '/cart') return html(200, cart());

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planCase } from '../browser/steps.js';
-import { draftFromPages, journeysPrompt, keepReal, type SeenPage } from './drafts.js';
+import { journeysPrompt, keepReal, type SeenPage } from './drafts.js';
 
-const page = (p: Partial<SeenPage>): SeenPage => ({ path: '/', title: '', status: 200, headings: [], links: [], buttons: [], forms: [], ...p });
+const page = (p: Partial<SeenPage>): SeenPage => ({ path: '/', title: '', status: 200, headings: [], links: [], buttons: [], forms: [], sections: [], size: [], ...p });
 const PAGES = [
   page({
     path: '/login', title: 'Sign in - Slice', headings: ['Sign in'], links: [{ text: 'Menu', path: '/menu' }], buttons: ['Sign in'],
@@ -12,17 +12,6 @@ const PAGES = [
   page({ path: '/menu', headings: ['Menu'], links: [{ text: 'Cart (0)', path: '/cart' }, { text: 'Menu', path: '/menu' }], buttons: ['Add Margherita'] }),
   page({ path: '/cart', headings: ['Your "big" cart'], forms: [{ submit: 'Send', fields: [{ name: 'Phone', type: 'tel', required: true }] }] }),
 ];
-
-test('drafts from the pages alone, each readable by a runner', () => {
-  const drafts = draftFromPages(PAGES);
-  assert.deepEqual(drafts.map((d) => d.title), [
-    'Sign in with the right password', 'Sign in is refused with a wrong password', 'Send on Your "big" cart needs its required fields',
-    '"Menu" on the Sign in page leads to Menu', '"Cart" on the Menu page leads to Your "big" cart', 'The Sign in page opens',
-  ]);
-  for (const d of drafts) assert.deepEqual(planCase(d.steps).problems, [], d.title);
-  assert.equal(drafts[4].steps[1].action, 'Click "Cart"', 'a count that changes is left out');
-  assert.equal(drafts[4].steps[1].expected, `URL contains "/cart"; see 'Your "big" cart'`);
-});
 
 test("the model's tests are kept only when a runner can follow them on what was seen", () => {
   const c = (title: string, ...steps: [string, string][]) => ({ title, why: 'Because', steps: steps.map(([action, expected]) => ({ action, expected })) });

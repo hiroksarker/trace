@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { chromium, type Browser } from 'playwright-core';
 import { runCase, type PlannedStep } from './execute.js';
@@ -212,7 +213,42 @@ test('exploring follows links, notes forms and problems, and changes nothing', a
     ['request', '/shop', 'GET /api/none answered 404', undefined], ['broken', '/gone', 'answered 404', '/shop'],
   ]);
   assert.deepEqual(visited.filter((v) => /logout|delete|pdf/.test(v)), []);
+  const form = pages[1].sections.find((s) => s.kind === 'form')!;
+  assert.deepEqual(form.things.map((t) => [t.kind, t.name, !!t.submit]), [
+    ['field', 'Email', false], ['field', 'Password', false], ['field', 'Remember me', false], ['field', 'Size', false], ['button', 'Sign in', true],
+  ]);
+  assert.deepEqual([pages[1].from, pages[2].from], ['/shop', '/shop']);
   await page.close();
+});
+
+test('the parts of a page, and a page only the sitemap knows', async () => {
+  const site: Record<string, string> = {
+    '/': `<title>Books</title><header><nav><a href="/">Home</a> <a href="/blog">Blog</a></nav></header>
+      <main><h1>All books</h1><label>Sort by <select><option>Newest</option><option>Title</option></select></label>
+      <table><tr><th>Title</th><th>By</th></tr><tr><td>Tides</td><td><button>Reserve Tides</button></td></tr><tr><td>Maps</td><td><button>Reserve Maps</button></td></tr></table>
+      <h2>Opening hours</h2><p>9 to 5</p></main><footer><a href="/contact">Contact</a></footer>`,
+    '/blog': `<h1>Blog</h1><ul>${[1, 2, 3, 4, 5].map((n) => `<li><a href="/blog/p${n}">Post ${n}</a></li>`).join('')}</ul>`,
+    '/contact': '<h1>Contact</h1>', '/hidden': '<h1>Hidden</h1>',
+    '/sitemap.xml': '<urlset><url><loc>https://live.example.com/hidden</loc></url></urlset>',
+    ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`/blog/p${n}`, `<h1>Post ${n}</h1>`])),
+  };
+  const books = createServer((req, res) => res.writeHead(site[req.url!] ? 200 : 404, { 'content-type': 'text/html' }).end(site[req.url!] ?? '')).listen(0);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    const told: string[] = [];
+    const { pages, left } = await explore(page, `http://localhost:${(books.address() as AddressInfo).port}`, '/', 7, async (p, jpeg) => void (jpeg?.length && told.push(p.path)));
+    assert.deepEqual(pages[0].sections.map((s) => [s.kind, s.name, s.rows, s.columns, s.things.map((t) => t.name)]), [
+      ['top', '', undefined, undefined, ['Home', 'Blog']], ['content', 'All books', undefined, undefined, ['Sort by']],
+      ['table', 'All books', 2, ['Title', 'By'], ['Reserve Tides', 'Reserve Maps']], ['content', 'Opening hours', undefined, undefined, []], ['footer', '', undefined, undefined, ['Contact']],
+    ]);
+    assert.deepEqual([pages[1].sections[0].kind, pages[1].sections[0].rows], ['list', 5]);
+    assert.deepEqual(pages.map((p) => p.path), ['/', '/blog', '/contact', '/blog/p1', '/blog/p2', '/blog/p3', '/hidden'], 'after a few posts the rest of the site comes first');
+    assert.equal(left, 2);
+    assert.deepEqual(told, pages.map((p) => p.path));
+  } finally {
+    await page.close();
+    books.close();
+  }
 });
 
 test('which links are followed', () => {

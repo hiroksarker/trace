@@ -35,7 +35,7 @@ H3=$(when "{\"suiteId\":\"$S2\",\"every\":\"day\",\"step\":1,\"atTime\":\"06:30\
 call POST $P/suite-schedules/$H3/pause >/dev/null
 
 for s in $S1 $S2 $S3 $S1 $S2 $S1 $S3 $S2 $S1; do call POST $P/suites/$s/run '{}' >/dev/null; done
-X=$(call POST $P/explorations "{\"environmentId\":\"$E1\",\"startPath\":\"/login\",\"goal\":\"Ordering a pizza\",\"maxPages\":10}" | jq -r .id)
+X=$(call POST $P/explorations "{\"environmentId\":\"$E1\",\"startPath\":\"/welcome\",\"goal\":\"Ordering a pizza\",\"maxPages\":25}" | jq -r .id)
 runner
 # Placing an order breaks once, so there is a new failure to look into.
 curl -fsS -o /dev/null -X POST "$SHOP/break"

@@ -189,7 +189,15 @@ async function walk(browser: Browser, x: Exploration) {
       const first = await runCase(page, x.baseUrl, x.steps, async () => {}, { variables: x.variables, secrets: x.secrets });
       if (first.status !== 'passed') throw new Error(`The steps before exploring didn't work. ${first.message}`);
     }
-    result = await explore(page, x.baseUrl, x.startPath, x.maxPages);
+    // Each page shows in Trace as soon as it is seen. Everything is sent again at the end, so one that is lost does no harm.
+    result = await explore(page, x.baseUrl, x.startPath, x.maxPages, async (seen, jpeg) => {
+      try {
+        await call('POST', `/runner/explorations/${x.id}/pages`, { page: seen }, undefined, 10_000);
+        if (jpeg) await call('POST', `/runner/explorations/${x.id}/pictures?path=${encodeURIComponent(seen.path)}`, jpeg, 'image/jpeg', 10_000);
+      } catch (e) {
+        console.error(`${seen.path}: ${(e as Error).message.split('\n')[0]}`);
+      }
+    });
   } catch (e) {
     result = { error: (e as Error).message.split('\n')[0] };
   } finally {

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { type CodeTest, inWords, listTests, runTests, within } from './code.js';
 import { reasonOf, sizeOf } from './local.js';
 import type { Move } from './moves.js';
-import { describe, gitFolders, givenFolders } from './projects.js';
+import { describe, gitFolders, givenFolders, siteOf } from './projects.js';
 import { Follower, nameOf } from './trace.js';
 
 const PAGE = (title: string, body: string) => `<!doctype html><title>${title}</title><h1>${title}</h1>${body}`;
@@ -65,6 +65,13 @@ test('git projects are found in the given folders, with what tests them', async 
     ['shop-web', 'main', [{ tool: 'playwright', dir: '' }]],
     ['kitchen', 'main', [{ tool: 'vitest', dir: '' }]],
   ]);
+});
+
+test('where the app of a project answers is read from how it is started', () => {
+  put('sites/told/package.json', '{"scripts":{"dev":"vite --port 4100"},"devDependencies":{"vite":"*"}}');
+  put('sites/usual/apps/web/package.json', '{"scripts":{"dev":"next dev"},"dependencies":{"next":"*"}}');
+  put('sites/none/package.json', '{"dependencies":{"vite":"*"}}');
+  assert.deepEqual(['told', 'usual', 'none'].map((n) => siteOf(join(home, 'sites', n))), ['http://localhost:4100', 'http://localhost:3000', undefined]);
 });
 
 test('a project gives only its own files', () => {

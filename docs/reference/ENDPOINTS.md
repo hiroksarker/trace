@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 446 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 450 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -610,7 +610,7 @@ them, with examples.
 | POST | `/v1/runner/code/projects` | member | The git projects a runner has on its computer. | Body: `runner`, `session`, `first?`, `projects` |
 | POST | `/v1/runner/code/claim` | member | Claim: claim | Body: `runner`, `session` |
 | POST | `/v1/runner/code/alive` | member | Alive: alive | Body: `runner`, `session` |
-| POST | `/v1/runner/code/:id/tests` | member | Listing: tests | Body: `tests`, `problems`, `error?`, `branch?`, `commit?`, `tools?` |
+| POST | `/v1/runner/code/:id/tests` | member | Listing: tests | Body: `tests`, `problems`, `error?`, `branch?`, `commit?`, `site?`, `tools?` |
 | POST | `/v1/runner/jobs/:id/start` | member | A test in the code begins, or begins again after it failed. |  |
 | POST | `/v1/runner/jobs/:id/steps` | member | Steps: steps | Body: `steps` |
 
@@ -638,13 +638,17 @@ them, with examples.
 | GET | `/v1/projects/:key/explorations/:id` | `browse` | The pages a runner saw, what was wrong on them, and the tests drafted from them. |  |
 | POST | `/v1/projects/:key/explorations` | `manage_runs` | Queues a walk through an app for a runner. It opens pages only: no button is pressed and no form is sent. | Body: `baseUrl?`, `environmentId?`, `startPath?`, `maxPages?`, `goal?`, `firstCaseRef?` |
 | POST | `/v1/projects/:key/explorations/:id/ai-drafts` | `manage_tests` | Asks the team's model for tests of whole journeys. Those that name something the runner didn't see are left out. |  |
+| PUT | `/v1/projects/:key/explorations/:id/drafts/:draftId` | `manage_tests` | Says what the page should show at the end of a drafted test, so a runner can check it. | Body: `sees` |
 | POST | `/v1/projects/:key/explorations/:id/accept` | `manage_tests` | Makes test cases of the drafts, and puts them in a suite when one is named. | Body: `ids`, `suiteId?` |
 | POST | `/v1/projects/:key/explorations/:id/reject` | `manage_tests` | Reject: reject | Body: `ids`, `suiteId?` |
 | GET | `/v1/projects/:key/heals` | `browse` | Buttons and fields runners found under a new name. |  |
 | POST | `/v1/projects/:key/heals/:id/accept` | `manage_tests` | Writes the new name into the test case, and into its shared steps when it comes from there. |  |
 | POST | `/v1/projects/:key/heals/:id/dismiss` | `manage_tests` | Dismiss heal |  |
 | POST | `/v1/runner/explorations/claim` | member | Claim: claim | Body: `runner?` |
-| POST | `/v1/runner/explorations/:id/result` | member | Report: result | Body: `pages?`, `problems?`, `error?` |
+| GET | `/v1/exploration-pictures/:id` | viewer | The whole of a page a runner saw, as a JPEG. |  |
+| POST | `/v1/runner/explorations/:id/pages` | member | One page the runner just saw, shown while it walks on. | Body: `page` |
+| POST | `/v1/runner/explorations/:id/pictures` | member | The picture of a page the runner just saw. | Query: `path?` |
+| POST | `/v1/runner/explorations/:id/result` | member | Report: result | Body: `pages?`, `problems?`, `left?`, `error?` |
 
 ## testing/testing
 

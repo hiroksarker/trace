@@ -36,7 +36,7 @@ export default definePages(
   }),
   page({
     id: 'explore', title: tr('Explore an app'), command: tr('Explore an app and draft tests'), icon: 'globe', order: 386,
-    render: (c) => <Explore api={c.api} projectKey={c.projectKey} canRun={can(c.project, 'manage_runs')} canWrite={can(c.project, 'manage_tests')} onView={c.go} />,
+    render: (c) => <Explore api={c.api} projectKey={c.projectKey} canRun={can(c.project, 'manage_runs')} canWrite={can(c.project, 'manage_tests')} site={c.params.site} onOpenRun={c.openRun} onView={c.go} />,
   }),
   page({
     id: 'heals', title: tr('Healed steps'), icon: 'refresh', order: 388,

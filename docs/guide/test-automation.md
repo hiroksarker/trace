@@ -32,15 +32,35 @@ Anyone who can run tests can use it in a test, as with secrets in a CI tool, so 
 
 ## Explore an app
 
-![Drafted tests, a broken link and the pages a runner saw](../images/guide/explore-app.webp)
+No tests yet? Give a runner the address. It opens every page it can reach, up to 50, and Trace shows which tests each
+part of each page can have. It opens pages only: it presses no buttons and sends no forms.
 
-A runner opens your app, follows its links up to 50 pages, and notes what is on each. It presses no buttons and sends no
-forms. You get:
+![A page with its parts numbered, and the tests that are possible in each](../images/guide/explore-app.webp)
 
-- **Drafted tests**: pages that open, links that lead where they say, sign-in, and required fields.
-- **Problems**: broken links, script errors and failed requests.
+1. Open **Explore an app**, choose where the app runs and the page to start at, and choose **Explore**. To see pages behind
+   a sign-in, name a test that signs in under **Follow this test first**.
+2. Watch the map grow, page by page. The runner follows links, and then the pages in the app's `sitemap.xml` that no link
+   leads to.
 
-To see pages behind a sign-in, name a test that signs in under **Follow this test first**.
+   ![The map of an app while a runner walks through it](../images/guide/explore-live.webp)
+
+3. Choose a page on the map. Its picture has a number on each part: a menu, a form, a table, a list. Beside it are the tests
+   for that part. Point at one to see what it touches.
+4. Some tests end with a button the runner never pressed, so they say **Needs an answer**. Write the text the page should show
+   then, such as `Order placed`.
+5. Tick the tests you want, choose **Add**, and then **Run**. Until you add one, it is only a draft.
+
+| Mark | Means |
+|---|---|
+| **Must**, **Should**, **Could** | How much the test matters: sending a form comes before how a page looks |
+| **The same as on …** | A menu or footer that is on every page is tested once |
+| A green outline or tick | A test case has this already, also after you explore again |
+
+**Test flows** go over several pages, the way a visitor does. Each is drawn on the pages it goes over before it ever ran.
+
+![A flow from the front page to a placed order, drawn on the pages it goes over](../images/guide/explore-flows.webp)
+
+**Problems** lists broken links, script errors and failed requests.
 
 With an [AI key](ai.md), **Draft journeys with AI** writes longer tests from what the runner saw. Trace leaves out any that
 name a button or page that isn't there. A draft becomes a test case only when you add it.
@@ -77,7 +97,8 @@ Good to know:
   under the same name keeps its test case.
 - Each run reads the code again first, so it takes what is in the folder now, saved or committed.
 - Tests wait when your computer is off, and start when the runner is back.
-- No tests in the code yet? [Explore the app](#explore-an-app) and let Trace draft the first ones.
+- No tests in the code yet? Start the app and choose **Analyse the app** beside the project. Trace fills in the address it
+  most likely answers at, and [drafts the first tests](#explore-an-app).
 
 ## Test suites
 
@@ -178,7 +199,7 @@ It prints the failures and exits with 1 unless every test passed.
 | Permissions | Manage test runs for suites, schedules, environments and exploring. Manage test cases to accept drafts, healed names and pictures. Execute tests for the runner's token |
 | Code | `apps/api/src/test-automation`, `apps/api/src/browser`, `apps/web/src/autotests`, `apps/runner` |
 | Code on your computer | The runner starts only the project's own `playwright test`, `vitest run` and `jest`, in the folders given with `--projects`, without the Trace token. Playwright's trace, kept in a folder of the runner's own, gives the screens, the map and the video. The newest runner with a name takes the work |
-| Tables | `runner_folders`, `code_projects`, `code_tests`, `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `step_heals`, `test_pictures`, `browser_runners` |
+| Tables | `runner_folders`, `code_projects`, `code_tests`, `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `exploration_pictures`, `step_heals`, `test_pictures`, `browser_runners` |
 | CLI | `trace suites WEB`, `trace suite-run WEB Smoke --wait` |
 | Runner | Update it with Trace: an older one isn't given API steps, values, explorations, pictures to compare, or tests that start signed in |
 | Comparing | [pixelmatch](https://github.com/mapbox/pixelmatch), open source, inside the runner. Pictures stay in your database |

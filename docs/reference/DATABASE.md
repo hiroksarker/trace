@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 127 of them, made by the 76 files in [`db/migrations`](../../db/migrations), up to
-`20261229211047_tests_in_your_code.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 128 of them, made by the 77 files in [`db/migrations`](../../db/migrations), up to
+`20261229213634_site_sections_and_their_tests.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -480,7 +480,7 @@ The git projects each runner has on its computer. Only its owner may choose from
 
 Git projects whose own tests a project runs, on the computer of the person who chose them.
 
-**id** `uuid` · project_id `uuid` → [projects](#projects) · user_id `uuid` → [users](#users) · runner `text` · path `text` · name `text` · branch `text` · commit_sha `text` · tools `jsonb` · status `text` · problems `jsonb` · *read_at* `timestamptz` · created_by `text` · created_at `timestamptz`
+**id** `uuid` · project_id `uuid` → [projects](#projects) · user_id `uuid` → [users](#users) · runner `text` · path `text` · name `text` · branch `text` · commit_sha `text` · tools `jsonb` · status `text` · problems `jsonb` · *read_at* `timestamptz` · created_by `text` · created_at `timestamptz` · *site* `text`
 
 ### code_tests
 
@@ -534,13 +534,19 @@ When a suite runs by itself.
 
 What a runner saw walking through an app.
 
-**id** `uuid` · project_id `uuid` → [projects](#projects) · *environment_id* `uuid` → [test_environments](#test_environments) · base_url `text` · start_path `text` · max_pages `integer` · goal `text` · *first_case_id* `uuid` → [test_cases](#test_cases) · first_steps `jsonb` · status `text` · pages `jsonb` · problems `jsonb` · *error* `text` · *claimed_by* `text` · *claimed_at* `timestamptz` · *finished_at* `timestamptz` · created_by `text` · created_at `timestamptz`
+**id** `uuid` · project_id `uuid` → [projects](#projects) · *environment_id* `uuid` → [test_environments](#test_environments) · base_url `text` · start_path `text` · max_pages `integer` · goal `text` · *first_case_id* `uuid` → [test_cases](#test_cases) · first_steps `jsonb` · status `text` · pages `jsonb` · problems `jsonb` · *error* `text` · *claimed_by* `text` · *claimed_at* `timestamptz` · *finished_at* `timestamptz` · created_by `text` · created_at `timestamptz` · pages_left `integer`
 
 ### exploration_drafts
 
 Tests drafted from an exploration, waiting for a person.
 
-**id** `uuid` · exploration_id `uuid` → [app_explorations](#app_explorations) · position `integer` · title `text` · why `text` · steps `jsonb` · written_by `text` · status `text` · *test_case_id* `uuid` → [test_cases](#test_cases) · *decided_by* `text` · *decided_at* `timestamptz` · created_at `timestamptz`
+**id** `uuid` · exploration_id `uuid` → [app_explorations](#app_explorations) · position `integer` · title `text` · why `text` · steps `jsonb` · written_by `text` · status `text` · *test_case_id* `uuid` → [test_cases](#test_cases) · *decided_by* `text` · *decided_at* `timestamptz` · created_at `timestamptz` · *page* `text` · *section* `integer` · kind `text` · priority `smallint` · ready `boolean`
+
+### exploration_pictures
+
+A picture of each page a runner saw while exploring.
+
+**id** `uuid` · exploration_id `uuid` → [app_explorations](#app_explorations) · path `text` · data `bytea` · created_at `timestamptz`
 
 ### test_pictures
 

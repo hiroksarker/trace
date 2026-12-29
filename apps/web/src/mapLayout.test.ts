@@ -19,3 +19,10 @@ test('a start that another start leads to stands after it, and a circle of start
   const both = layout({ starts: [{ path: '/a', tests: [] }, { path: '/b', tests: [] }], pages: [page('/a'), page('/b')], lines: [line('/a', '/b'), line('/b', '/a')] });
   expect(at(both)).toEqual({ '/a': '0,0', '/b': '1,0' });
 });
+
+test('a long column goes on beside itself, and what comes after stands past it', () => {
+  const l = layout({
+    starts: [{ path: '/', tests: [] }], pages: ['/', '/a', '/b', '/c', '/d', '/a/1'].map(page), lines: [...['/a', '/b', '/c', '/d'].map((to) => line('/', to)), line('/a', '/a/1')],
+  }, 3);
+  expect(at(l)).toEqual({ '/': '0,0', '/a': '1,0', '/b': '1,1', '/c': '1,2', '/d': '2,0', '/a/1': '3,0' });
+});

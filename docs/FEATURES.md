@@ -362,9 +362,12 @@ pictures, see the [guide](guide/README.md).
 - **Why it failed:** the likely cause of each failure from rules (no AI key), with the requests that failed
   and the errors the page wrote during that step. A run says what is newly failed, still failing and
   fixed since the time before. One button copies a prompt with all of it for a coding agent.
-- **Explore an app:** a runner walks through your app without pressing anything, reports broken
-  links, script errors and failed requests, and drafts tests. Your own model can add journeys;
-  any that name something the runner didn't see are left out, and a person accepts each one.
+- **Explore an app:** a runner walks through every page of your app without pressing anything, and you watch
+  the map grow. Each page is split into its parts, such as a menu, a form or a table, with the tests that are
+  possible in each: works, turns down bad input, leads on, looks right. Flows over several pages are drawn on
+  the pages before they run. It reports broken links, script errors and failed requests too. A person says what
+  a page should show and accepts each test. Your own model can add journeys; any that name something the
+  runner didn't see are left out.
 - **Your tests are yours:** download a suite as a Playwright file, or run it from a pipeline with
   `trace suite-run WEB Smoke --wait`.
 - **CI ingest (Go):** post JUnit XML from Playwright, Cypress, pytest, Jest, etc. Tests map

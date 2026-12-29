@@ -3,19 +3,22 @@ import type { AiSettings, Api, Exploration, ExplorationRow, TestEnvironment, Tes
 import { tr } from '../i18n';
 import { Icon } from '../icons';
 import { errorOf, when } from './shared';
+import { type Choice, Flows, PageParts, SiteMap } from './SitePages';
 
 const PROBLEM = { broken: tr('Page doesn’t open'), error: tr('Script error'), request: tr('Failed request') };
 const busyNow = (s?: string) => s === 'queued' || s === 'running';
 
-/** A runner walks through an app; Trace drafts tests from what it saw, and a person picks the ones to keep. */
-export function Explore({ api, projectKey, canRun, canWrite, onView }: { api: Api; projectKey: string; canRun: boolean; canWrite: boolean; onView: (view: string) => void }) {
+/** A runner walks through an app; Trace works out which tests each part of it can have, and a person picks the ones to keep. */
+export function Explore({ api, projectKey, canRun, canWrite, site, onOpenRun, onView }: {
+  api: Api; projectKey: string; canRun: boolean; canWrite: boolean; /** The address to start with, from a page that knows it. */ site?: string; onOpenRun: (ref: string) => void; onView: (view: string) => void;
+}) {
   const [list, setList] = useState<ExplorationRow[] | null>(null);
   const [environments, setEnvironments] = useState<TestEnvironment[]>([]);
   const [suites, setSuites] = useState<TestSuite[]>([]);
   const [ai, setAi] = useState<AiSettings | null>(null);
   const [id, setId] = useState('');
   const [x, setX] = useState<Exploration | null>(null);
-  const [starting, setStarting] = useState(false);
+  const [starting, setStarting] = useState(site !== undefined);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     try {
@@ -37,7 +40,7 @@ export function Explore({ api, projectKey, canRun, canWrite, onView }: { api: Ap
   const waiting = busyNow(x?.status);
   useEffect(() => {
     if (!waiting) return;
-    const t = setInterval(() => void load(), 2500);
+    const t = setInterval(() => void load(), 1500);
     return () => clearInterval(t);
   }, [waiting, load]);
 
@@ -46,18 +49,18 @@ export function Explore({ api, projectKey, canRun, canWrite, onView }: { api: Ap
   return (
     <div className="tm-page autotests">
       <div className="auto-bar">
-        <p className="meta">A runner opens your app, follows its links and notes what is on each page. Trace drafts tests from that. It presses no buttons and sends no forms.</p>
+        <p className="meta">A runner opens your app, follows its links and notes the parts of each page. Trace works out which tests each part can have, and flows over several pages. It presses no buttons and sends no forms.</p>
         {canRun && !form && <button className="primary" onClick={() => setStarting(true)}><Icon name="globe" /> Explore again</button>}
       </div>
       {error && <p className="error">{error}</p>}
       {form && (
         <Form
-          api={api} projectKey={projectKey} environments={environments} onEnvironments={() => onView('environments')}
+          api={api} projectKey={projectKey} site={site} environments={environments} onEnvironments={() => onView('environments')}
           onCancel={list.length ? () => setStarting(false) : undefined} onStarted={(e) => (setStarting(false), setId(e.id), setX(e))}
         />
       )}
       {!list.length && !canRun && <div className="empty-state"><h3>Nothing explored yet</h3></div>}
-      {list.length > 1 && (
+      {!form && list.length > 1 && (
         <label className="auto-which">
           Exploration
           <select value={x?.id ?? ''} onChange={(e) => setId(e.target.value)}>
@@ -65,28 +68,29 @@ export function Explore({ api, projectKey, canRun, canWrite, onView }: { api: Ap
           </select>
         </label>
       )}
-      {x && busyNow(x.status) && (
+      {!form && x?.status === 'queued' && (
         <section className="tile auto-walking" role="status">
           <span className="auto-spin" />
           <div>
-            <b>{x.status === 'queued' ? 'Waiting for a runner' : 'Walking through your app'}</b>
-            <p className="meta">{x.status === 'queued' ? 'It starts as soon as a runner is free. With Docker, start one with docker compose --profile runner up -d.' : 'This page updates by itself.'}</p>
+            <b>Waiting for a runner</b>
+            <p className="meta">It starts as soon as a runner is free. <button className="link" onClick={() => onView('autotests')}>Connect a runner</button></p>
           </div>
         </section>
       )}
-      {x?.status === 'failed' && <p className="auto-banner bad"><Icon name="warn" /> <span><b>The runner couldn’t explore this app.</b> {x.error}</span></p>}
-      {x?.status === 'done' && <Found key={x.id} api={api} projectKey={projectKey} x={x} suites={suites} ai={!!ai?.configured} canWrite={canWrite} onChanged={load} />}
+      {!form && x?.status === 'running' && <SiteMap api={api} x={x} open="" onOpen={() => {}} traced={[]} />}
+      {!form && x?.status === 'failed' && <p className="auto-banner bad"><Icon name="warn" /> <span><b>The runner couldn’t explore this app.</b> {x.error}</span></p>}
+      {!form && x?.status === 'done' && <Found key={x.id} api={api} projectKey={projectKey} x={x} suites={suites} ai={!!ai?.configured} canWrite={canWrite} canRun={canRun} onOpenRun={onOpenRun} onChanged={load} />}
     </div>
   );
 }
 
-function Form({ api, projectKey, environments, onStarted, onCancel, onEnvironments }: {
-  api: Api; projectKey: string; environments: TestEnvironment[]; onStarted: (x: Exploration) => void; onCancel?: () => void; onEnvironments: () => void;
+function Form({ api, projectKey, site, environments, onStarted, onCancel, onEnvironments }: {
+  api: Api; projectKey: string; site?: string; environments: TestEnvironment[]; onStarted: (x: Exploration) => void; onCancel?: () => void; onEnvironments: () => void;
 }) {
-  const [environmentId, setEnvironmentId] = useState<string | null>(null);
-  const [baseUrl, setBaseUrl] = useState('');
+  const [environmentId, setEnvironmentId] = useState<string | null>(site ? '' : null);
+  const [baseUrl, setBaseUrl] = useState(site ?? '');
   const [startPath, setStartPath] = useState('/');
-  const [maxPages, setMaxPages] = useState(15);
+  const [maxPages, setMaxPages] = useState(25);
   const [goal, setGoal] = useState('');
   const [first, setFirst] = useState('');
   const [cases, setCases] = useState<{ ref: string; title: string }[]>([]);
@@ -132,6 +136,7 @@ function Form({ api, projectKey, environments, onStarted, onCancel, onEnvironmen
         <label className="wide">What matters most (optional)<input value={goal} maxLength={1000} placeholder="Ordering and paying" onChange={(e) => setGoal(e.target.value)} /></label>
       </div>
       {!environments.length && <p className="meta">Tests that sign in need an account to use. <button type="button" className="link" onClick={onEnvironments}>Add an environment</button></p>}
+      {!env && /\/\/(?:localhost|127\.)/.test(baseUrl) && <p className="meta">Start the app first. The runner has to be on the same computer.</p>}
       {error && <p className="error">{error}</p>}
       <div className="actions">
         {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
@@ -141,98 +146,99 @@ function Form({ api, projectKey, environments, onStarted, onCancel, onEnvironmen
   );
 }
 
-function Found({ api, projectKey, x, suites, ai, canWrite, onChanged }: {
-  api: Api; projectKey: string; x: Exploration; suites: TestSuite[]; ai: boolean; canWrite: boolean; onChanged: () => Promise<void>;
+type Tab = 'pages' | 'flows' | 'problems';
+
+function Found({ api, projectKey, x, suites, ai, canWrite, canRun, onOpenRun, onChanged }: {
+  api: Api; projectKey: string; x: Exploration; suites: TestSuite[]; ai: boolean; canWrite: boolean; canRun: boolean; onOpenRun: (ref: string) => void; onChanged: () => Promise<void>;
 }) {
-  const waiting = x.drafts.filter((d) => d.status === 'waiting');
-  const decided = x.drafts.filter((d) => d.status !== 'waiting');
+  const [tab, setTab] = useState<Tab>('pages');
+  const [path, setPath] = useState(x.pages[0]?.path ?? '');
+  const [traced, setTraced] = useState<string[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState(waiting[0]?.id ?? '');
   const [suiteId, setSuiteId] = useState('');
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
+  const [added, setAdded] = useState<string[]>([]);
   const [error, setError] = useState('');
   const act = async (what: string, fn: () => Promise<string>) => {
     setBusy(what);
     setError('');
     setNote('');
+    setAdded([]);
     try {
       setNote(await fn());
-      setPicked(new Set());
-      await onChanged();
     } catch (e) {
       setError(errorOf(e));
     } finally {
       setBusy('');
     }
   };
-  const ids = waiting.filter((d) => picked.has(d.id)).map((d) => d.id);
-  const accept = () => act('accept', async () => {
+  const waiting = x.drafts.filter((d) => d.status === 'waiting' && !d.had);
+  const chosen = waiting.filter((d) => picked.has(d.id));
+  const asking = chosen.filter((d) => !d.ready).length;
+  const ids = chosen.map((d) => d.id);
+  const choice: Choice = {
+    picked, canWrite,
+    pick: (some, on) => setPicked((p) => {
+      const next = new Set(p);
+      for (const id of some) on ? next.add(id) : next.delete(id);
+      return next;
+    }),
+    answer: async (id, sees) => {
+      try {
+        setError('');
+        await api.answerExplorationDraft(projectKey, x.id, id, sees);
+        choice.pick([id], true);
+        await onChanged();
+      } catch (e) {
+        setError(errorOf(e));
+      }
+    },
+  };
+  const decide = (what: string, fn: () => Promise<string>) => act(what, async () => {
+    const said = await fn();
+    setPicked(new Set());
+    await onChanged();
+    return said;
+  });
+  const accept = () => decide('accept', async () => {
     const r = await api.acceptExplorationDrafts(projectKey, x.id, ids, suiteId || undefined);
-    if (r.failed.length) throw new Error(tr(`${r.accepted.length} added. ${r.failed[0].title}: ${r.failed[0].reason}`));
+    setAdded(r.runnable);
+    if (r.failed.length) setError(tr(`${r.failed[0].title}: ${r.failed[0].reason}`));
     return tr(`${r.accepted.length} test case${r.accepted.length === 1 ? '' : 's'} added.`);
+  });
+  const run = () => act('run', async () => {
+    const r = await api.startBrowserRun(projectKey, {
+      ...(x.environmentId ? { environmentId: x.environmentId } : { baseUrl: x.baseUrl }), name: tr(`Tests of ${x.environment ?? x.baseUrl}`), caseRefs: added,
+    }, false);
+    if (r.run) onOpenRun(r.run);
+    return '';
   });
   const journeys = () => act('ai', async () => {
     const r = await api.aiExplorationDrafts(projectKey, x.id);
+    await onChanged();
     return tr(r.dropped ? `${r.added} drafted. ${r.dropped} left out: they named something the runner didn't see, or couldn't be followed.` : `${r.added} drafted.`);
   });
-  const toggle = (id: string) => setPicked((p) => {
-    const next = new Set(p);
-    if (!next.delete(id)) next.add(id);
-    return next;
-  });
+  const open = (to: string) => {
+    setPath(to);
+    setTab('pages');
+  };
+  const page = x.pages.find((p) => p.path === path) ?? x.pages[0];
+  const TABS: [Tab, string][] = [['pages', tr('Page by page')], ['flows', `${tr('Test flows')} ${x.drafts.filter((d) => !d.page && d.status !== 'rejected').length}`], ['problems', `${tr('Problems')} ${x.problems.length}`]];
   return (
-    <div className="tm-cols explore-cols">
-      <section className="tile">
-        <div className="auto-head">
-          <div>
-            <h3>Drafted tests</h3>
-            <span className="meta">{waiting.length} to decide on{x.stepsBefore ? tr(`. Each starts with the ${x.stepsBefore} steps you chose to follow first`) : ''}</span>
-          </div>
-          {canWrite && ai && <button disabled={!!busy} onClick={() => void journeys()}><Icon name="sparkle" /> {busy === 'ai' ? 'Drafting…' : 'Draft journeys with AI'}</button>}
+    <>
+      <SiteMap api={api} x={x} open={tab === 'pages' ? page.path : ''} onOpen={open} traced={traced} />
+      <div className="site-views">
+        <div className="seg" role="group" aria-label={tr('What to look at')}>
+          {TABS.map(([v, label]) => <button key={v} className={tab === v ? 'on' : ''} aria-pressed={tab === v} onClick={() => (setTab(v), setTraced([]))}>{label}</button>)}
         </div>
-        {note && <p className="meta" role="status">{note}</p>}
-        {error && <p className="error">{error}</p>}
-        {waiting.length > 0 && canWrite && (
-          <div className="explore-decide">
-            <label className="check-line"><input type="checkbox" checked={ids.length === waiting.length} onChange={(e) => setPicked(new Set(e.target.checked ? waiting.map((d) => d.id) : []))} /> All</label>
-            <span className="spacer" />
-            <select aria-label="Add to a suite" value={suiteId} onChange={(e) => setSuiteId(e.target.value)}>
-              <option value="">No suite</option>
-              {suites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <button disabled={!!busy || !ids.length} onClick={() => void act('reject', async () => tr(`${(await api.rejectExplorationDrafts(projectKey, x.id, ids)).rejected} turned down.`))}>Turn down</button>
-            <button className="primary" disabled={!!busy || !ids.length} onClick={() => void accept()}>{busy === 'accept' ? 'Adding…' : ids.length ? tr(`Add ${ids.length} test${ids.length === 1 ? '' : 's'}`) : 'Add tests'}</button>
-          </div>
-        )}
-        <ul className="explore-drafts">
-          {waiting.map((d) => (
-            <li key={d.id}>
-              {canWrite && <input type="checkbox" aria-label={d.title} checked={picked.has(d.id)} onChange={() => toggle(d.id)} />}
-              <div>
-                <button className="explore-title" aria-expanded={open === d.id} onClick={() => setOpen(open === d.id ? '' : d.id)}>
-                  <span className={`twisty ${open === d.id ? 'open' : ''}`}><Icon name="chevron" /></span> <b>{d.title}</b>
-                  {d.writtenBy === 'ai' && <span className="badge ai">AI</span>}
-                </button>
-                {open === d.id && (
-                  <>
-                    <p className="meta">{d.why}</p>
-                    <ol>{d.steps.map((s, i) => <li key={i}>{s.action}{s.expected && <span className="meta">{s.expected}</span>}</li>)}</ol>
-                  </>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-        {!waiting.length && <p className="meta">You have decided on all of them.</p>}
-        {decided.length > 0 && (
-          <details className="explore-decided">
-            <summary>{decided.length} decided</summary>
-            <ul>{decided.map((d) => <li key={d.id}>{d.status === 'accepted' ? <><Icon name="check" /> <span className="mono">{d.caseRef}</span></> : <Icon name="close" />} {d.title}</li>)}</ul>
-          </details>
-        )}
-      </section>
-      <div>
+        {x.stepsBefore > 0 && <span className="meta">{tr(`Each test starts with the ${x.stepsBefore} steps you chose to follow first`)}</span>}
+        <span className="spacer" />
+        {canWrite && ai && tab === 'flows' && <button disabled={!!busy} onClick={() => void journeys()}><Icon name="sparkle" /> {busy === 'ai' ? 'Drafting…' : 'Draft journeys with AI'}</button>}
+      </div>
+      {tab === 'pages' && <PageParts key={page.path} api={api} page={page} drafts={x.drafts.filter((d) => d.page === page.path && d.status !== 'rejected')} choice={choice} onOpen={open} />}
+      {tab === 'flows' && <Flows api={api} x={x} choice={choice} onTrace={setTraced} />}
+      {tab === 'problems' && (
         <section className="tile">
           <h3>Problems found</h3>
           {x.problems.map((p, i) => (
@@ -244,17 +250,34 @@ function Found({ api, projectKey, x, suites, ai, canWrite, onChanged }: {
           ))}
           {!x.problems.length && <p className="meta">Every page opened, with no script errors or failed requests.</p>}
         </section>
-        <section className="tile">
-          <h3>{x.pages.length} page{x.pages.length === 1 ? '' : 's'} seen</h3>
-          {x.pages.map((p) => (
-            <div key={p.path} className="explore-page">
-              <span className="mono">{p.path}</span>
-              <span>{p.headings[0] || p.title}</span>
-              <span className="meta">{p.links.length} link{p.links.length === 1 ? '' : 's'} · {p.buttons.length} button{p.buttons.length === 1 ? '' : 's'} · {p.forms.length} form{p.forms.length === 1 ? '' : 's'}</span>
-            </div>
-          ))}
-        </section>
-      </div>
-    </div>
+      )}
+      {error && <p className="error">{error}</p>}
+      {(note || (canWrite && waiting.length > 0)) && (
+        <div className="site-decide">
+          {note && (
+            <p className="site-said" role="status">
+              <Icon name="check" /> <b>{note}</b>
+              {canRun && added.length > 0 && <button className="primary" disabled={!!busy} onClick={() => void run()}><Icon name="play" /> {added.length === 1 ? 'Run it now' : tr(`Run ${added.length} tests now`)}</button>}
+            </p>
+          )}
+          {canWrite && waiting.length > 0 && (
+            <>
+              <b>{ids.length ? tr(`${ids.length} chosen`) : 'Choose the tests to keep'}</b>
+              {!ids.length && <button onClick={() => setPicked(new Set(waiting.filter((d) => d.ready && d.priority < 3).map((d) => d.id)))}>The important ones that are ready</button>}
+              {!ids.length && <button onClick={() => setPicked(new Set(waiting.map((d) => d.id)))}>{tr(`All ${waiting.length}`)}</button>}
+              {ids.length > 0 && <button className="link" onClick={() => setPicked(new Set())}>Clear</button>}
+              {asking > 0 && <span className="site-asks">{tr(`${asking} without an answer: a person has to run ${asking === 1 ? 'it' : 'those'}`)}</span>}
+              <span className="spacer" />
+              <select aria-label="Add to a suite" value={suiteId} onChange={(e) => setSuiteId(e.target.value)}>
+                <option value="">No suite</option>
+                {suites.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}
+              </select>
+              <button disabled={!!busy || !ids.length} onClick={() => void decide('reject', async () => tr(`${(await api.rejectExplorationDrafts(projectKey, x.id, ids)).rejected} turned down.`))}>Turn down</button>
+              <button className="primary" disabled={!!busy || !ids.length} onClick={() => void accept()}>{busy === 'accept' ? 'Adding…' : ids.length ? tr(`Add ${ids.length} test${ids.length === 1 ? '' : 's'}`) : 'Add tests'}</button>
+            </>
+          )}
+        </div>
+      )}
+    </>
   );
 }
