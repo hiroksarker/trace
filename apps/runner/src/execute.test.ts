@@ -347,7 +347,13 @@ test('a video plays, jumps to a moment, and hides a secret that is typed', async
     const c = Object.assign(d.createElement('canvas'), { width: 640, height: 400 }).getContext('2d');
     const colours = [];
     for (const t of times) {
-      await new Promise((ok) => ((v.onseeked = ok), (v.currentTime = t)));
+      // A busy computer says it has jumped before the picture of that moment is there to be drawn.
+      const shown = new Promise<void>((ok) => {
+        const look = (_: number, frame: { mediaTime: number }) => (Math.abs(frame.mediaTime - t) < 0.5 ? ok() : v.requestVideoFrameCallback(look));
+        v.requestVideoFrameCallback(look);
+      });
+      v.currentTime = t;
+      await shown;
       c.drawImage(v, 0, 0);
       const [r, g] = c.getImageData(320, 300, 1, 1).data;
       colours.push(r > 200 && g < 80 ? 'red' : r > 250 && g > 240 && g < 252 ? 'cream' : `${r} ${g}`);
