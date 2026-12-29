@@ -106,6 +106,10 @@ Testing
   trace runs KEY                             runs, newest first, with counts
   trace browser-run KEY --url URL (--tag T | --case REF...) [--name N] [--dry-run] [--no-ai]
                                              follow plain-English cases in a browser (start apps/runner to work the queue)
+  trace suites KEY                           the project's test suites, with their latest runs
+  trace suite-run KEY SUITE [--environment NAME] [--name N] [--dry-run] [--wait] [--timeout 30m]
+                                             run a suite; with --wait, exits with 1 unless every test passed,
+                                             so a pipeline can stop on it
   trace apps                                 the app marketplace, with what this workspace has installed
   trace app-install APP --url URL [--name N] [--event E...] [--project KEY...]
                                              send events to Slack, Teams, Discord, Google Chat, Mattermost or a webhook
@@ -671,6 +675,34 @@ func main() {
 			ai = "false"
 		}
 		out, err = c.StartBrowserRun(ctx, pos[0], in, *dry, ai)
+	case "suites":
+		pos := parse(fs, args)
+		need(pos, 1, "suites KEY")
+		out, err = c.Suites(ctx, pos[0])
+	case "suite-run":
+		var in client.SuiteRun
+		fs.StringVar(&in.Environment, "environment", "", "the environment's name; default: the suite's own")
+		fs.StringVar(&in.Name, "name", "", "the run's name")
+		dry := fs.Bool("dry-run", false, "show how each step reads without starting a run")
+		wait := fs.Bool("wait", false, "wait for the results, and exit with 1 unless every test passed")
+		limit := fs.Duration("timeout", 30*time.Minute, "with --wait, how long to wait")
+		pos := parse(fs, args)
+		need(pos, 2, "suite-run KEY SUITE [--environment NAME] [--dry-run] [--wait]")
+		in.Suite = pos[1]
+		out, err = c.RunSuite(ctx, pos[0], in, *dry)
+		if err == nil && *wait && !*dry {
+			ref, _ := out.(map[string]any)["run"].(string)
+			if ref == "" {
+				fail(fmt.Errorf("no test in %s can be followed; see trace suite-run %s %q --dry-run", in.Suite, pos[0], in.Suite))
+			}
+			waitCtx, stop := context.WithTimeout(ctx, *limit)
+			defer stop()
+			var passed bool
+			if out, passed, err = waitRun(waitCtx, c, ref, 3*time.Second); err == nil && !passed {
+				_ = json.NewEncoder(os.Stdout).Encode(out)
+				fail(fmt.Errorf("%s did not pass", ref))
+			}
+		}
 	case "apps":
 		parse(fs, args)
 		out, err = c.Apps(ctx)
@@ -1103,6 +1135,49 @@ func isTerminal(f *os.File) bool {
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, "trace:", err)
 	os.Exit(1)
+}
+
+// waitRun polls a run until every test has a result, printing progress to stderr. It gives the
+// run's counts, and whether every test passed.
+func waitRun(ctx context.Context, c *client.Client, ref string, every time.Duration) (map[string]any, bool, error) {
+	said := -1
+	for {
+		raw, err := c.Run(ctx, ref)
+		if err != nil {
+			return nil, false, err
+		}
+		b, _ := json.Marshal(raw)
+		var run struct {
+			Name        string  `json:"name"`
+			CompletedAt *string `json:"completed_at"`
+			Results     []struct {
+				CaseRef, Title, Status, Message string
+			} `json:"results"`
+		}
+		if err := json.Unmarshal(b, &run); err != nil {
+			return nil, false, err
+		}
+		counts := map[string]int{}
+		failures := []map[string]string{}
+		for _, r := range run.Results {
+			counts[r.Status]++
+			if r.Status != "passed" {
+				failures = append(failures, map[string]string{"case": r.CaseRef, "title": r.Title, "status": r.Status, "message": r.Message})
+			}
+		}
+		if done := len(run.Results) - counts["untested"]; done != said {
+			said = done
+			fmt.Fprintf(os.Stderr, "%s: %d of %d tests done\n", ref, done, len(run.Results))
+		}
+		if run.CompletedAt != nil {
+			return map[string]any{"run": ref, "name": run.Name, "summary": counts, "failures": failures}, len(run.Results) > 0 && len(failures) == 0, nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil, false, fmt.Errorf("%s is still waiting for results (%d of %d); is a runner connected?", ref, said, len(run.Results))
+		case <-time.After(every):
+		}
+	}
 }
 
 // waitSync polls a sync until it stops running, printing progress to stderr.

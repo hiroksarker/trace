@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Headers, Param, ParseIntPipe, Post, Query, Req, Res, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, ParseIntPipe, ParseUUIDPipe, Post, Put, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { Perm } from '../access/permissions.js';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, IsUrl, Length, Max, Min, ValidateNested,
+  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min, ValidateNested,
 } from 'class-validator';
 import { Ctx, type RequestContext } from '../common/context.js';
 import { BrowserService, MAX_BROWSER_CASES } from './browser.service.js';
@@ -10,9 +10,32 @@ import { BrowserService, MAX_BROWSER_CASES } from './browser.service.js';
 export class StartBrowserRunDto {
   @IsOptional() @IsString() @Length(1, 200) name?: string;
   /** Where the app under test runs, such as https://staging.example.com; steps' addresses are relative to it. */
-  @IsUrl({ require_tld: false, protocols: ['http', 'https'], require_protocol: true }) baseUrl!: string;
+  @IsOptional() @IsUrl({ require_tld: false, protocols: ['http', 'https'], require_protocol: true }) baseUrl?: string;
+  /** Takes the address, and the values of `{{variables}}`, from one of the project's environments. */
+  @IsOptional() @IsUUID() environmentId?: string;
+  /** Let the runner find a renamed button or field again, and say so. Off unless asked for. */
+  @IsOptional() @IsBoolean() heal?: boolean;
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_BROWSER_CASES) @IsString({ each: true }) caseRefs?: string[];
   @IsOptional() @IsString() @Length(1, 100) tag?: string;
+}
+
+export class VariableDto {
+  @IsString() @Length(1, 40) name!: string;
+  /** Leave it out for a secret to keep the one saved. */
+  @IsOptional() @IsString() @Length(0, 4000) value?: string;
+  /** Kept encrypted, and never shown again. */
+  @IsOptional() @IsBoolean() secret?: boolean;
+}
+
+export class EnvironmentDto {
+  @IsString() @Length(1, 60) @Matches(/\S/) name!: string;
+  @IsUrl({ require_tld: false, protocols: ['http', 'https'], require_protocol: true }) baseUrl!: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => VariableDto) variables?: VariableDto[];
+}
+
+export class HealedDto {
+  @IsString() @Length(1, 300) from!: string;
+  @IsString() @Length(1, 300) to!: string;
 }
 
 export class ClaimDto {
@@ -25,6 +48,10 @@ export class StepReportDto {
   @IsIn(['passed', 'failed', 'skipped']) status!: 'passed' | 'failed' | 'skipped';
   @IsOptional() @IsString() @Length(0, 2000) note?: string;
   @IsOptional() @IsInt() @Min(0) ms?: number;
+  /** What an API call answered. */
+  @IsOptional() @IsString() @Length(0, 2000) info?: string;
+  /** Buttons and fields found under another name. */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => HealedDto) healed?: HealedDto[];
 }
 
 export class JobReportDto {
@@ -34,6 +61,9 @@ export class JobReportDto {
   @IsArray() @ArrayMaxSize(1000) @ValidateNested({ each: true }) @Type(() => StepReportDto) steps!: StepReportDto[];
   @IsOptional() @IsString() @Length(1, 60) runner?: string;
 }
+
+/** What a runner can do, from its `x-trace-runner` header. One from before the header is 1. */
+export const runnerVersion = (header?: string) => (/^[1-9]$/.test(header ?? '') ? Number(header) : 1);
 
 const flag = (v?: string) => (v === undefined ? undefined : v === 'true');
 
@@ -48,14 +78,38 @@ export class BrowserController {
     return this.browser.start(ctx, key, dto, dryRun === 'true', flag(ai));
   }
 
+  /** Where the project's apps run, with the values tests use. A secret only says that it is set. */
+  @Get('projects/:key/environments')
+  environments(@Ctx() ctx: RequestContext, @Param('key') key: string) {
+    return this.browser.environments(ctx, key);
+  }
+
+  @Perm('manage_runs')
+  @Post('projects/:key/environments')
+  addEnvironment(@Ctx() ctx: RequestContext, @Param('key') key: string, @Body() dto: EnvironmentDto) {
+    return this.browser.saveEnvironment(ctx, key, dto);
+  }
+
+  @Perm('manage_runs')
+  @Put('projects/:key/environments/:id')
+  changeEnvironment(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: EnvironmentDto) {
+    return this.browser.saveEnvironment(ctx, key, dto, id);
+  }
+
+  @Perm('manage_runs')
+  @Delete('projects/:key/environments/:id')
+  deleteEnvironment(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.browser.deleteEnvironment(ctx, key, id);
+  }
+
   @Get('runs/:ref/browser-queue')
   queue(@Ctx() ctx: RequestContext, @Param('ref') ref: string) {
     return this.browser.queue(ctx, ref);
   }
 
   @Post('runner/claim')
-  claim(@Ctx() ctx: RequestContext, @Body() dto: ClaimDto) {
-    return this.browser.claim(ctx, dto.runner ?? 'runner');
+  claim(@Ctx() ctx: RequestContext, @Body() dto: ClaimDto, @Headers('x-trace-runner') version?: string) {
+    return this.browser.claim(ctx, dto.runner ?? 'runner', runnerVersion(version));
   }
 
   @Post('runner/jobs/:id/shots/:step')

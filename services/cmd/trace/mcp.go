@@ -30,6 +30,11 @@ type (
 		client.BrowserRun
 		DryRun bool `json:"dryRun,omitempty" jsonschema:"only show how each step reads"`
 	}
+	suiteRunIn struct {
+		Key string `json:"key" jsonschema:"project key, such as WEB"`
+		client.SuiteRun
+		DryRun bool `json:"dryRun,omitempty" jsonschema:"only show how each step reads"`
+	}
 	roadmapIn struct {
 		Keys      []string `json:"keys,omitempty" jsonschema:"project keys, such as [WEB, APP]; leave out for every project"`
 		Completed string   `json:"completed,omitempty" jsonschema:"done epics are left out; 1m, 3m or 6m keeps those finished that recently, all keeps every one"`
@@ -231,6 +236,12 @@ func newMCPServer(c *client.Client) *mcp.Server {
 	tool(s, "start_browser_run", "Runs test cases written in plain English in a real browser, through a Trace runner. Steps use phrases such as: Go to \"/login\"; Type \"ann@example.com\" into \"Email\"; Click \"Sign in\"; See \"Welcome back\"; URL contains \"/menu\". Unclear steps go to the team's model; a case with a step nobody can read is blocked, not guessed. Use dryRun first to see how each step reads; results arrive on the run (get_run) as the runner reports.",
 		func(ctx context.Context, in browserRunIn) (any, error) {
 			return c.StartBrowserRun(ctx, in.Key, in.BrowserRun, in.DryRun, "")
+		})
+	tool(s, "list_suites", "The project's test suites, such as Smoke or Regression, with their tags, environments and latest runs.",
+		func(ctx context.Context, in keyIn) (any, error) { return c.Suites(ctx, in.Key) })
+	tool(s, "run_suite", "Runs a test suite, browser and API tests alike, through a Trace runner. Results arrive on the run (get_run) as the runner reports; triage_run groups the failures.",
+		func(ctx context.Context, in suiteRunIn) (any, error) {
+			return c.RunSuite(ctx, in.Key, in.SuiteRun, in.DryRun)
 		})
 	tool(s, "list_runs", "Test runs in a project, newest first, with pass and fail counts.",
 		func(ctx context.Context, in keyIn) (any, error) { return c.Runs(ctx, in.Key) })

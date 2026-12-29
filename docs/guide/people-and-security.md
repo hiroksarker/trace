@@ -123,7 +123,7 @@ keep theirs, clear the box **Also end the tokens I made for scripts and CI**. Le
 
 ## Turn parts of Trace on or off
 
-![The Features page with three switches](../images/guide/features.webp)
+![The Features page with a switch for each feature](../images/guide/features.webp)
 
 1. Workspace admins open the gear in the top bar, then **Features**.
 2. Use the switch beside a feature. Its pages go away for everyone in the workspace.

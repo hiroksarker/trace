@@ -24,6 +24,7 @@ const FEATURE: Record<string, string> = {
   code_summary: tr('Code summary'),
   commit_match: tr('Commit matching'),
   browser_steps: tr('Browser step rewrites'),
+  app_journeys: tr('Tests from exploring an app'),
   docs_summary: tr('Wiki summaries'),
 };
 /** Features whose work a person keeps or turns down; the others have nothing to accept. */

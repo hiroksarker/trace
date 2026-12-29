@@ -88,6 +88,8 @@ Words in capitals are yours to fill in. `[ ]` is optional, `...` may repeat, and
 | `trace sso-required on\|off` | Require Google or Microsoft sign-in (owners) |
 | `trace runs KEY` | Runs, newest first, with counts |
 | `trace browser-run KEY --url URL (--tag T \| --case REF...) [--name N] [--dry-run] [--no-ai]` | Follow plain-English cases in a browser (start apps/runner to work the queue) |
+| `trace suites KEY` | The project's test suites, with their latest runs |
+| `trace suite-run KEY SUITE [--environment NAME] [--name N] [--dry-run] [--wait] [--timeout 30m]` | Run a suite; with --wait, exits with 1 unless every test passed, so a pipeline can stop on it |
 | `trace apps` | The app marketplace, with what this workspace has installed |
 | `trace app-install APP --url URL [--name N] [--event E...] [--project KEY...]` | Send events to Slack, Teams, Discord, Google Chat, Mattermost or a webhook |
 | `trace app-installs [APP] \| app-test ID \| app-deliveries ID \| app-remove ID` | What is installed, a test message, what was sent, and remove |
@@ -149,7 +151,7 @@ Words in capitals are yours to fill in. `[ ]` is optional, `...` may repeat, and
 
 ## MCP tools
 
-42 tools. A name ending in `?` is optional.
+44 tools. A name ending in `?` is optional.
 
 | Tool | Does | Takes |
 | --- | --- | --- |
@@ -180,6 +182,8 @@ Words in capitals are yours to fill in. `[ ]` is optional, `...` may repeat, and
 | `record_result` | Record the result of one test case in a run. | `runRef`, `caseRef`, `status`, `message?`, `durationMs?` |
 | `file_bug` | File a bug from a failed result, prefilled with steps and linked to the story. | `runRef`, `caseRef`, `severity?`, `title?` |
 | `start_browser_run` | Runs test cases written in plain English in a real browser, through a Trace runner. Steps use phrases such as: Go to "/login"; Type "ann@example.com" into "Email"; Click "Sign in"; See "Welcome back"; URL contains "/menu". Unclear steps go to the team's model; a case with a step nobody can read is blocked, not guessed. Use dryRun first to see how each step reads; results arrive on the run (get_run) as the runner reports. | `key`, `baseUrl`, `name?`, `tag?`, `caseRefs?`, `dryRun?` |
+| `list_suites` | The project's test suites, such as Smoke or Regression, with their tags, environments and latest runs. | `key` |
+| `run_suite` | Runs a test suite, browser and API tests alike, through a Trace runner. Results arrive on the run (get_run) as the runner reports; triage_run groups the failures. | `key`, `suite`, `environment?`, `name?`, `dryRun?` |
 | `list_runs` | Test runs in a project, newest first, with pass and fail counts. | `key` |
 | `triage_run` | Group a run's failures by likely cause (product bug, test bug, environment, flaky) with a draft bug for each group. | `runRef`, `useAi?` |
 | `file_triage_group` | File one triage group: a bug for a product bug, a task otherwise. Each group can be filed once. | `runRef`, `group`, `title?`, `severity?` |

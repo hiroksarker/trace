@@ -38,10 +38,10 @@ export function cleanData(table: DataTable | null | undefined): DataTable | null
   return { columns, rows: filled };
 }
 
-/** Text with each `{column}` replaced by the row's value. Braces that name no column stay as they are. */
+/** Text with each `{column}` replaced by the row's value. Braces that name no column, and `{{variables}}`, stay as they are. */
 export function fill(text: string, cells: Cells): string {
   const values = new Map(cells.map(([k, v]) => [k.toLowerCase(), v]));
-  return text.replace(/\{([^{}\n]{1,60})\}/g, (all, name: string) => values.get(name.trim().toLowerCase()) ?? all);
+  return text.replace(/(?<!\{)\{([^{}\n]{1,60})\}/g, (all, name: string) => values.get(name.trim().toLowerCase()) ?? all);
 }
 
 export const cellsOf = (table: DataTable, row: number): Cells => table.columns.map((c, i) => [c, table.rows[row][i]]);

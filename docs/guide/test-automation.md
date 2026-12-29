@@ -1,0 +1,115 @@
+# Test automation
+
+[Guide index](README.md) · Next: [Reports](reports.md)
+
+Let Trace run your tests: in suites, on a schedule, against any environment. It can walk through your app and draft the
+first tests too.
+
+![Automated tests: how many passed, the latest runs, what runs next and the runners](../images/guide/autotests.webp)
+
+Find it in **Test Management**, under **Test automation**. You need a [runner](browser-tests.md#start-a-runner), the
+program that opens the browser. The Mac app has one built in.
+
+## Start in five minutes
+
+1. **Environments** › **Add environment**: your app's address, and the test account it needs.
+2. **Explore an app**: a runner walks through it. Tick the drafted tests you want and choose **Add tests**.
+3. **Test suites** › **Add suite**: name it, such as Smoke, and choose its tests by tag or one by one.
+4. **Run** it. The run opens with every step as it is done.
+5. **Schedules** › **Add schedule**: every hour, day, week or month.
+
+## Environments
+
+![Two environments with their values](../images/guide/environments.webp)
+
+An environment is where your app runs, such as staging. Tests use its values by name: `Type "{{password}}" into
+"Password"`. The same test then works on every environment.
+
+Tick **Secret** for a password or key. It is stored encrypted, never shown again, and hidden in messages and screenshots.
+Anyone who can run tests can use it in a test, as with secrets in a CI tool, so give it an account made for testing.
+
+`{{random}}` is always there: a new value for each test, for names that must be unique.
+
+## Explore an app
+
+![Drafted tests, a broken link and the pages a runner saw](../images/guide/explore-app.webp)
+
+A runner opens your app, follows its links up to 50 pages, and notes what is on each. It presses no buttons and sends no
+forms. You get:
+
+- **Drafted tests**: pages that open, links that lead where they say, sign-in, and required fields.
+- **Problems**: broken links, script errors and failed requests.
+
+To see pages behind a sign-in, name a test that signs in under **Follow this test first**.
+
+With an [AI key](ai.md), **Draft journeys with AI** writes longer tests from what the runner saw. Trace leaves out any that
+name a button or page that isn't there. A draft becomes a test case only when you add it.
+
+## Test suites
+
+![Editing a suite: its environment, its tag and its tests](../images/guide/suite-edit.webp)
+
+A suite can take every test with a tag, tests you pick, or both. Browser and API tests can share one.
+
+- **Check steps** shows whether a runner can follow each test, and starts nothing.
+- **Download as Playwright** gives you the suite as a code file you own. Values come from the environment, as `TEST_USER`.
+
+## Schedules
+
+![Three schedules, one of them paused](../images/guide/test-schedules.webp)
+
+Pick a time zone, and an end date if you like. A finished run tells your [chat apps and rules](apps-and-automation.md) as any run does.
+
+Trace skips a turn while the run before is still waiting. It pauses a schedule after 10 runs in a row without one passing
+test, and says why.
+
+## Healed steps
+
+![A button renamed from Log in to Sign in, waiting for a person](../images/guide/heals.webp)
+
+Someone renames "Log in" to "Sign in". The runner finds the button again, carries on and tells you. **Update the test**
+puts the new name in the test case. **Keep the old name** means you won't be asked about that name again.
+
+Only the names of buttons and fields are healed, never what a test expects to see. Turn it off for a suite with **Heal steps**.
+
+## Test an API
+
+Write the steps in plain English, on their own or between browser steps:
+
+| Step you write | What happens |
+| --- | --- |
+| `Send POST /api/orders with {"pizza": "Margherita"}` | Sends a request. GET, PUT, PATCH and DELETE work too, and a long body can go in the step's test data |
+| `Set header "Authorization" to "Bearer {{apiKey}}"` | Sends the header with every request after it |
+| `Status is 201`, `Response takes under 500 ms` | Checks the answer |
+| `Response "total" is 25`, `Response contains "placed"` | Checks what it says |
+| `Save response "id" as "orderId"` | Keeps a value for later steps, as `{{orderId}}` |
+| `Cleanup: send DELETE /api/orders/{{orderId}}` | Runs at the end even if a step before it failed |
+
+![An API test's steps, with what each request answered](../images/guide/api-run.webp)
+
+## In CI
+
+Stop a pipeline when a suite fails:
+
+```sh
+trace suite-run WEB Smoke --environment Staging --wait
+```
+
+It prints the failures and exits with 1 unless every test passed.
+
+## Why it's there and what makes it easy
+
+- **Tests that run by themselves** find a break before your users do.
+- **No code to look after.** Tests stay readable, and a renamed button doesn't stop them.
+- **You decide.** Drafts and healed names wait for a person, and you can leave with your tests as Playwright code.
+
+## Technical notes
+
+| | |
+| --- | --- |
+| Permissions | Manage test runs for suites, schedules, environments and exploring. Manage test cases to accept drafts and healed names. Execute tests for the runner's token |
+| Code | `apps/api/src/test-automation`, `apps/api/src/browser`, `apps/web/src/autotests`, `apps/runner` |
+| Tables | `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `step_heals`, `browser_runners` |
+| CLI | `trace suites WEB`, `trace suite-run WEB Smoke --wait` |
+| Runner | Update it with Trace: an older one isn't given API steps, values or explorations |
+| Settings | Secrets need [`TRACE_SECRET_KEY`](../CONFIGURATION.md). Admins can turn the pages off in Settings |

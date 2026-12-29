@@ -46,7 +46,7 @@ const ENVIRONMENT = new RegExp(
     'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'getaddrinfo', 'socket hang up',
     '\\b50[234]\\b', 'bad gateway', 'service unavailable', 'connection (?:refused|reset|closed)',
     'could not connect', 'no space left on device', 'out of memory', 'OOMKilled', 'certificate has expired',
-    'too many connections', 'rate limit',
+    'too many connections', 'rate limit', 'net::ERR_', 'got no answer',
   ].join('|'),
   'i',
 );
@@ -55,7 +55,7 @@ const TEST_BUG = new RegExp(
   [
     'locator', 'selector', 'element (?:is )?not (?:found|visible|attached)', 'no such element', 'stale element',
     'is not a function', 'ReferenceError', 'SyntaxError', 'fixture', 'before(?:Each|All)', 'after(?:Each|All)',
-    'setup failed', 'test data', 'strict mode violation',
+    'setup failed', 'test data', 'strict mode violation', 'no (?:field|button, link or text) called', 'has no value yet',
   ].join('|'),
   'i',
 );

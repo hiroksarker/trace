@@ -824,6 +824,44 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
     expect "screenshots are JPEGs for members of the workspace only" "$(curl -s -o /dev/null -w '%{content_type}' "$API/v1/shots/$SHOT" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS") $(TOKEN= status GET /v1/shots/$SHOT)" "image/jpeg 401"
     expect "an empty queue gives no job" "$(call POST /v1/runner/claim '{}' | jq -r .job)" null
   fi
+
+  # Test automation: an environment with a secret, a suite of browser and API tests, a renamed button
+  # found again, an exploration that drafts tests, and a schedule.
+  T=/v1/projects/$KEY
+  run_queue() { TRACE_URL=$API TRACE_TOKEN=$TOKEN TRACE_WORKSPACE=$WS RUNNER_NAME=smoke node "$RUNNER" --once > /tmp/smoke-runner.txt 2>&1; }
+  expect "viewers cannot add an environment" "$(TOKEN=$VIEWER_TOKEN status POST $T/environments "{\"name\":\"Staging\",\"baseUrl\":\"$SHOP\",\"variables\":[]}")" 403
+  TE=$(call POST $T/environments "{\"name\":\"Staging\",\"baseUrl\":\"$SHOP\",\"variables\":[{\"name\":\"user\",\"value\":\"ann@example.com\"},{\"name\":\"password\",\"value\":\"pizza123\",\"secret\":true},{\"name\":\"apiKey\",\"value\":\"slice-key\",\"secret\":true}]}" | jq -r .id)
+  expect "an environment's secrets are never sent back" "$(call GET $T/environments | jq -c '[.[0].variables[].value]')" '["ann@example.com",null,null]'
+  AC() { call POST $T/cases "{\"title\":\"$1\",\"tags\":[\"auto-$n\"],\"steps\":$2}" | jq -r .ref; }
+  T1=$(AC "Sign in" '[{"action":"Go to \"/login\""},{"action":"Type \"{{user}}\" into \"Email\", then type \"{{password}}\" into \"Password\""},{"action":"Click \"Log in\"","expected":"See \"Welcome back, Ann\""}]')
+  T2=$(AC "Orders API" '[{"action":"Set header \"Authorization\" to \"Bearer {{apiKey}}\""},{"action":"Send POST /api/orders","data":"{\"pizza\": \"Margherita\", \"quantity\": 2}","expected":"Status is 201; response \"total\" is 25"},{"action":"Save response \"id\" as \"order\""},{"action":"Send GET /api/orders/{{order}}","expected":"Status is 200; response \"status\" is \"placed\""},{"action":"Cleanup: send DELETE /api/orders/{{order}}","expected":"Status is 204"}]')
+  TS=$(call POST $T/suites "{\"name\":\"Smoke\",\"tag\":\"auto-$n\",\"environmentId\":\"$TE\"}" | jq -r .id)
+  expect "viewers cannot run a suite" "$(TOKEN=$VIEWER_TOKEN status POST $T/suites/$TS/run '{}')" 403
+  TR=$(call POST $T/suites/$TS/run '{}' | jq -r .run)
+  run_queue
+  TRD=$(call GET /v1/runs/$TR)
+  expect "a suite runs browser and API tests with its environment's values" "$(echo "$TRD" | jq -r '[.summary.passed, .summary.failed // 0, .summary.blocked // 0] | join(" ")')" "2 0 0"
+  expect "a run never shows a secret" "$(echo "$TRD" | grep -c 'pizza123\|slice-key' || true)" 0
+  HEAL=$(call GET $T/heals)
+  expect "a renamed button is found again, and waits for a person" "$(echo "$HEAL" | jq -r '.[0] | [.caseRef, .was, .found, .status] | join(" | ")')" "$T1 | Log in | Sign in | waiting"
+  expect "nobody changed the test yet" "$(call GET /v1/cases/$T1 | jq -r '.steps[2].action')" 'Click "Log in"'
+  call POST $T/heals/$(echo "$HEAL" | jq -r '.[0].id')/accept >/dev/null
+  expect "accepting it updates the test" "$(call GET /v1/cases/$T1 | jq -r '.steps[2].action')" 'Click "Sign in"'
+  expect "a suite can be taken away as Playwright code" "$(call GET $T/suites/$TS/playwright | jq -r .code | grep -c "^test(\"$KEY-TC-")" 2
+  X=$(call POST $T/explorations "{\"environmentId\":\"$TE\",\"startPath\":\"/menu\",\"firstCaseRef\":\"$T1\",\"maxPages\":10}" | jq -r .id)
+  run_queue
+  XD=$(call GET $T/explorations/$X)
+  expect "exploring finds the broken link and drafts tests" "$(echo "$XD" | jq -r '[.status, (.problems[] | select(.kind == "broken") | .path), .stepsBefore, (.waiting > 0)] | join(" ")')" "done /offers 3 true"
+  XA=$(call POST $T/explorations/$X/accept "{\"ids\":[\"$(echo "$XD" | jq -r '.drafts[0].id')\"],\"suiteId\":\"$TS\"}" | jq -r '.accepted[0]')
+  expect "an accepted draft becomes a test in the suite, after the steps that sign in" "$(call GET $T/suites/$TS | jq -r --arg r "$XA" '[.cases[] | select(.ref == $r) | .picked] | join(" ")') $(call GET /v1/cases/$XA | jq -r '.steps[0].action')" 'true Go to "/login"'
+  expect "a draft is decided once" "$(call POST $T/explorations/$X/accept "{\"ids\":[\"$(echo "$XD" | jq -r '.drafts[0].id')\"]}" | jq -r '.accepted | length')" 0
+  if [ "$(call GET /v1/ai/settings | jq -r .configured)" = true ]; then
+    expect "a journey with a button the app doesn't have is left out" "$(call POST $T/explorations/$X/ai-drafts | jq -r '[.added, .dropped] | join(" ")')" "1 1"
+  fi
+  TH=$(call POST $T/suite-schedules "{\"suiteId\":\"$TS\",\"every\":\"week\",\"weekdays\":[1,3],\"atTime\":\"02:00\",\"timezone\":\"Asia/Dhaka\"}")
+  expect "a schedule knows its next run" "$(echo "$TH" | jq -r '.nextRunAt[11:16]')" "20:00"
+  expect "a paused schedule has none" "$(call POST $T/suite-schedules/$(echo "$TH" | jq -r .id)/pause | jq -r '[.enabled, .nextRunAt] | join(" ")')" "false "
+  expect "a schedule needs a time zone that exists" "$(status POST $T/suite-schedules "{\"suiteId\":\"$TS\",\"every\":\"day\",\"step\":1,\"atTime\":\"02:00\",\"timezone\":\"Mars/Base\"}")" 400
 fi
 
 
@@ -1239,7 +1277,7 @@ for _ in 1 2 3 4 5; do mlogin 000000 >/dev/null; done
 expect "five wrong codes lock it, even for a right one" "$(mlogin "$R2")" 429
 
 # Features an admin can turn off: the routes refuse, the data stays, the rest carries on.
-expect "optional features start on" "$(call GET /v1/features | jq -r '[.[] | select(.on) | .id] | sort | join(" ")')" "ai-quality plan sprint-reports"
+expect "optional features start on" "$(call GET /v1/features | jq -r '[.[] | select(.on) | .id] | sort | join(" ")')" "ai-quality plan sprint-reports test-automation"
 expect "only admins turn a feature off" "$(TOKEN=$DEV_TOKEN status PUT /v1/features/plan '{"on":false}')" 403
 call PUT /v1/features/plan '{"on":false}' >/dev/null
 expect "an off feature refuses, and the rest works" "$(plan_status GET "") $(status GET "/v1/projects/$PLN/items")" "403 200"

@@ -25,12 +25,19 @@ func (a *app) runBrowserTests(ctx context.Context, db *pgxpool.Pool, api string)
 			return
 		case <-time.After(3 * time.Second):
 		}
-		// The same cases POST /v1/runner/claim gives out.
+		// The same cases POST /v1/runner/claim gives out, and the apps POST /v1/runner/explorations/claim does.
 		rows, err := db.Query(ctx, `
-			SELECT DISTINCT ON (j.workspace_id) j.workspace_id::text, m.account_id::text
-			FROM browser_jobs j JOIN users m ON m.workspace_id = j.workspace_id AND m.role = 'owner'
-			WHERE j.status = 'queued' OR (j.status = 'running' AND j.claimed_at < now() - interval '10 minutes')
-			ORDER BY j.workspace_id, m.account_id`)
+			WITH work AS (
+				SELECT workspace_id FROM browser_jobs
+				WHERE status = 'queued' OR (status = 'running' AND claimed_at < now() - interval '10 minutes')
+				UNION
+				SELECT p.workspace_id FROM app_explorations x JOIN projects p ON p.id = x.project_id
+				WHERE (x.status = 'queued' OR (x.status = 'running' AND x.claimed_at < now() - interval '15 minutes'))
+				  AND NOT EXISTS (SELECT 1 FROM workspace_features f
+				                  WHERE f.workspace_id = p.workspace_id AND f.feature = 'test-automation' AND NOT f.is_on))
+			SELECT DISTINCT ON (w.workspace_id) w.workspace_id::text, m.account_id::text
+			FROM work w JOIN users m ON m.workspace_id = w.workspace_id AND m.role = 'owner'
+			ORDER BY w.workspace_id, m.account_id`)
 		if err != nil {
 			continue
 		}

@@ -55,6 +55,7 @@ scripts/seed-docs.sh          # Wiki pages
 scripts/seed-cases.sh         # cases in each review status
 scripts/seed-lifecycle.sh     # subtasks, bugs and links
 DATABASE_URL=postgres://trace:trace@localhost:5432/trace scripts/seed-guide.sh   # everything in the guide's pictures
+scripts/seed-automation.sh    # suites, schedules and an explored app; needs scripts/demo-shop.mjs on :4050 and the runner built
 ```
 
 Outside services have stand-ins that run on your computer, so you never need a real account: `scripts/fake-jira.mjs`,

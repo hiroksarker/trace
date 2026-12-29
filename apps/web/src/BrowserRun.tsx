@@ -146,7 +146,7 @@ export function BrowserRunStart({ api, projectKey, onRun }: { api: Api; projectK
   );
 }
 
-function Shot({ api, id, alt, onZoom }: { api: Api; id: string; alt: string; onZoom: (url: string) => void }) {
+export function Shot({ api, id, alt, onZoom }: { api: Api; id: string; alt: string; onZoom: (url: string) => void }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     let gone = false;
@@ -209,10 +209,16 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
                         Read by AI as <code>{s.readAs}</code>
                       </div>
                     )}
+                    {s.info && s.info.split('\n').map((line, i) => <div key={i} className="meta mono">{line}</div>)}
+                    {s.healed?.map((h) => (
+                      <div key={h.from} className="healed-note">
+                        <Icon name="refresh" /> Found “{h.to}” where the step says “{h.from}”
+                      </div>
+                    ))}
                     {s.note && <div className="note">{s.note}</div>}
                   </div>
                   {s.ms != null && <span className="meta ms">{(s.ms / 1000).toFixed(1)}s</span>}
-                  {s.shot ? <Shot api={api} id={s.shot} alt={`Step ${s.step}`} onZoom={setZoom} /> : <span className="shot empty" />}
+                  {s.shot ? <Shot api={api} id={s.shot} alt={`Step ${s.step}`} onZoom={setZoom} /> : r.evidence!.some((x) => x.shot) && <span className="shot empty" />}
                 </li>
               ))}
             </ol>

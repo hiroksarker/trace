@@ -1,6 +1,7 @@
 // A small made-up pizza shop for browser runs to test against (smoke.sh and the demo).
 // Sign in as ann@example.com / pizza123, add a pizza, pay. The coupon box always says
-// "Coupon not found", so a case that expects SAVE10 to work fails the way a real bug would.
+// "Coupon not found", so a case that expects SAVE10 to work fails the way a real bug would. The menu links to
+// an offers page that isn't there, for an explorer to find. Its API takes orders with the key "slice-key".
 import { createServer } from 'node:http';
 
 const port = Number(process.env.PORT ?? 4050);
@@ -31,7 +32,8 @@ const LOGIN = page('Sign in', `<h1>Sign in</h1>
 
 const MENU = (who) => page('Menu', `${who ? `<p>Welcome back, ${who}</p>` : ''}<h1>Menu</h1>
 <div class="pizza"><span>Margherita <small>$12.50</small></span><button data-add>Add Margherita</button></div>
-<div class="pizza"><span>Pepperoni <small>$14.00</small></span><button data-add>Add Pepperoni</button></div>`);
+<div class="pizza"><span>Pepperoni <small>$14.00</small></span><button data-add>Add Pepperoni</button></div>
+<p><a href="/offers">Today's offers</a></p>`);
 
 const CART = page('Cart', `<h1>Your cart</h1><p id="total"></p>
 <label for="coupon">Coupon</label><input id="coupon"> <button id="apply" type="button">Apply</button><p id="msg"></p>
@@ -43,12 +45,46 @@ const CART = page('Cart', `<h1>Your cart</h1><p id="total"></p>
 
 const DONE = page('Order placed', `<p class="ok">Order placed</p><p>Your pizza is on its way.</p><script>localStorage.removeItem('cart')</script>`);
 
+const orders = new Map();
+let nextOrder = 1;
+
+/** /api/orders: make one, read it, take it away. */
+function api(req, res, url) {
+  const send = (code, body) => {
+    res.writeHead(code, { 'content-type': 'application/json' });
+    res.end(body === undefined ? '' : JSON.stringify(body));
+  };
+  if (req.headers.authorization !== 'Bearer slice-key') return send(401, { error: 'Send your key' });
+  const id = Number(url.pathname.split('/')[3]);
+  if (req.method === 'POST' && url.pathname === '/api/orders') {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      let order;
+      try {
+        order = JSON.parse(body);
+      } catch {
+        return send(400, { error: 'Not JSON' });
+      }
+      if (!order.pizza) return send(422, { error: 'Choose a pizza' });
+      const made = { id: nextOrder++, status: 'placed', total: 12.5 * (order.quantity ?? 1), ...order };
+      orders.set(made.id, made);
+      send(201, made);
+    });
+    return;
+  }
+  if (!orders.has(id)) return send(404, { error: 'No such order' });
+  if (req.method === 'DELETE') return orders.delete(id), send(204);
+  send(200, orders.get(id));
+}
+
 createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const html = (code, body) => {
     res.writeHead(code, { 'content-type': 'text/html; charset=utf-8' });
     res.end(body);
   };
+  if (url.pathname.startsWith('/api/orders')) return api(req, res, url);
   if (req.method === 'POST' && url.pathname === '/login') {
     let body = '';
     req.on('data', (c) => (body += c));

@@ -1850,6 +1850,143 @@ export interface StepEvidence {
   ms: number | null;
   /** Screenshot id, for api.shot. */
   shot: string | null;
+  /** What an API call answered. */
+  info?: string;
+  /** Buttons and fields found under another name. */
+  healed?: { from: string; to: string }[];
+}
+
+/** Where an app under test runs, and the values its tests use as {{name}}. */
+export interface TestEnvironment {
+  id: string;
+  name: string;
+  baseUrl: string;
+  /** A secret's value is never sent back. */
+  variables: { name: string; secret: boolean; value: string | null }[];
+  updatedBy: string;
+  updatedAt: string;
+}
+export interface AutoRun {
+  ref: string;
+  at: string;
+  total: number;
+  passed: number;
+  failed: number;
+  blocked: number;
+  untested: number;
+}
+export interface TestSuite {
+  id: string;
+  name: string;
+  description: string;
+  tag: string | null;
+  heal: boolean;
+  environmentId: string | null;
+  environment: string | null;
+  cases: number;
+  schedules: number;
+  runs: AutoRun[];
+}
+export interface TestSuiteDetail {
+  id: string;
+  name: string;
+  description: string;
+  tag: string | null;
+  heal: boolean;
+  environmentId: string | null;
+  cases: { ref: string; title: string; status: CaseStatus; picked: boolean }[];
+}
+export interface SuiteBody {
+  name: string;
+  description: string;
+  tag: string | null;
+  caseRefs: string[];
+  environmentId: string | null;
+  heal: boolean;
+}
+export interface ScheduleBody {
+  suiteId: string;
+  every: 'hour' | 'day' | 'week' | 'month';
+  step: number;
+  atTime: string;
+  weekdays: number[];
+  monthDay: number;
+  timezone: string;
+  startsOn: string;
+  endsOn: string | null;
+}
+export interface SuiteSchedule extends ScheduleBody {
+  id: string;
+  suite: string;
+  enabled: boolean;
+  /** Why Trace paused it, when it did. */
+  pausedWhy: string | null;
+  note: string | null;
+  nextRunAt: string | null;
+  lastRunAt: string | null;
+  createdBy: string;
+  runs: AutoRun[];
+}
+export interface AutomationOverview {
+  runners: { name: string; version: number; seenAt: string; awake: boolean }[];
+  queue: { queued: number; running: number; outdated: number };
+  runs: (AutoRun & { name: string; suite: string | null; scheduled: boolean; completedAt: string | null })[];
+  flaky: { ref: string; title: string; history: ('passed' | 'failed')[]; flips: number }[];
+  heals: number;
+  suites: number;
+  environments: number;
+  drafts: number;
+  next: SuiteSchedule[];
+  paused: number;
+}
+export interface StepHeal {
+  id: string;
+  caseRef: string;
+  title: string;
+  step: number;
+  was: string;
+  found: string;
+  times: number;
+  status: 'waiting' | 'accepted' | 'dismissed';
+  decidedBy: string | null;
+  decidedAt: string | null;
+  lastAt: string;
+  runRef: string | null;
+  shot: string | null;
+}
+export interface ExplorationRow {
+  id: string;
+  baseUrl: string;
+  startPath: string;
+  maxPages: number;
+  goal: string;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  error: string | null;
+  createdBy: string;
+  createdAt: string;
+  finishedAt: string | null;
+  environment: string | null;
+  pageCount: number;
+  problemCount: number;
+  /** Drafts nobody has decided on. */
+  waiting: number;
+}
+export interface ExplorationDraft {
+  id: string;
+  title: string;
+  why: string;
+  steps: { action: string; expected: string }[];
+  writtenBy: 'rules' | 'ai';
+  status: 'waiting' | 'accepted' | 'rejected';
+  decidedBy: string | null;
+  caseRef: string | null;
+}
+export interface Exploration extends ExplorationRow {
+  /** Steps followed before exploring; they come first in every accepted test. */
+  stepsBefore: number;
+  pages: { path: string; title: string; headings: string[]; links: unknown[]; buttons: string[]; forms: { fields: { name: string }[]; submit: string | null }[] }[];
+  problems: { path: string; kind: 'broken' | 'error' | 'request'; message: string; from?: string }[];
+  drafts: ExplorationDraft[];
 }
 
 export interface BrowserPlan {
@@ -2519,6 +2656,40 @@ export class Api {
   startBrowserRun = (key: string, body: { baseUrl: string; name?: string; tag?: string; caseRefs?: string[] }, dryRun: boolean, ai = false) =>
     this.call<BrowserPlan>(`/projects/${key}/browser-runs?dryRun=${dryRun}&ai=${ai}`, { method: 'POST', body: JSON.stringify(body) });
   browserQueue = (ref: string) => this.call<{ queued: number; running: number; done: number }>(`/runs/${ref}/browser-queue`);
+  testAutomation = (key: string) => this.call<AutomationOverview>(`/projects/${key}/test-automation`);
+  environments = (key: string) => this.call<TestEnvironment[]>(`/projects/${key}/environments`);
+  saveEnvironment = (key: string, body: { name: string; baseUrl: string; variables: { name: string; value?: string; secret: boolean }[] }, id?: string) =>
+    this.call<TestEnvironment>(`/projects/${key}/environments${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  deleteEnvironment = (key: string, id: string) => this.call(`/projects/${key}/environments/${id}`, { method: 'DELETE' });
+  suites = (key: string) => this.call<TestSuite[]>(`/projects/${key}/suites`);
+  suite = (key: string, id: string) => this.call<TestSuiteDetail>(`/projects/${key}/suites/${id}`);
+  saveSuite = (key: string, body: SuiteBody, id?: string) =>
+    this.call<TestSuiteDetail>(`/projects/${key}/suites${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  deleteSuite = (key: string, id: string) => this.call(`/projects/${key}/suites/${id}`, { method: 'DELETE' });
+  runSuite = (key: string, id: string, dryRun: boolean) =>
+    this.call<BrowserPlan>(`/projects/${key}/suites/${id}/run?dryRun=${dryRun}`, { method: 'POST', body: '{}' });
+  suitePlaywright = (key: string, id: string) => this.call<{ name: string; code: string }>(`/projects/${key}/suites/${id}/playwright`);
+  suiteSchedules = (key: string) => this.call<SuiteSchedule[]>(`/projects/${key}/suite-schedules`);
+  saveSuiteSchedule = (key: string, body: ScheduleBody, id?: string) =>
+    this.call<SuiteSchedule>(`/projects/${key}/suite-schedules${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+  switchSuiteSchedule = (key: string, id: string, on: boolean) =>
+    this.call<SuiteSchedule>(`/projects/${key}/suite-schedules/${id}/${on ? 'resume' : 'pause'}`, { method: 'POST' });
+  deleteSuiteSchedule = (key: string, id: string) => this.call(`/projects/${key}/suite-schedules/${id}`, { method: 'DELETE' });
+  explorations = (key: string) => this.call<ExplorationRow[]>(`/projects/${key}/explorations`);
+  exploration = (key: string, id: string) => this.call<Exploration>(`/projects/${key}/explorations/${id}`);
+  explore = (key: string, body: { baseUrl?: string; environmentId?: string; startPath?: string; maxPages?: number; goal?: string; firstCaseRef?: string }) =>
+    this.call<Exploration>(`/projects/${key}/explorations`, { method: 'POST', body: JSON.stringify(body) });
+  aiExplorationDrafts = (key: string, id: string) =>
+    this.call<{ added: number; dropped: number }>(`/projects/${key}/explorations/${id}/ai-drafts`, { method: 'POST' });
+  acceptExplorationDrafts = (key: string, id: string, ids: string[], suiteId?: string) =>
+    this.call<{ accepted: string[]; failed: { title: string; reason: string }[] }>(`/projects/${key}/explorations/${id}/accept`, {
+      method: 'POST', body: JSON.stringify({ ids, ...(suiteId ? { suiteId } : {}) }),
+    });
+  rejectExplorationDrafts = (key: string, id: string, ids: string[]) =>
+    this.call<{ rejected: number }>(`/projects/${key}/explorations/${id}/reject`, { method: 'POST', body: JSON.stringify({ ids }) });
+  heals = (key: string) => this.call<StepHeal[]>(`/projects/${key}/heals`);
+  decideHeal = (key: string, id: string, accept: boolean) =>
+    this.call<{ caseRef: string }>(`/projects/${key}/heals/${id}/${accept ? 'accept' : 'dismiss'}`, { method: 'POST' });
   /** A runner's screenshot as an object URL (images need the auth header, so no plain src). */
   shot = (id: string) => this.fileUrl(`/shots/${id}`, (status) => tr(`screenshot ${status}`));
   run = (ref: string) => this.call<RunDetail>(`/runs/${ref}`);

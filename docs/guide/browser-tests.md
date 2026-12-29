@@ -1,6 +1,6 @@
 # Browser tests in plain English
 
-[Guide index](README.md) · Next: [Reports](reports.md)
+[Guide index](README.md) · Next: [Test automation](test-automation.md)
 
 Write steps the way you would tell a tester, and Trace follows them in a real browser.
 
@@ -29,6 +29,9 @@ Join steps with "then", a semicolon or a new line. Quotes name what is on the pa
 
 A case with [test data](test-cases.md#test-data) runs its steps once for each row, one after another, up to 200 steps in all.
 It stops at the first row that fails, and the message shows that row's values.
+
+Tests can also send [API requests](test-automation.md#test-an-api), use values such as `{{password}}`, and run in
+[suites on a schedule](test-automation.md).
 
 With an [AI key](ai.md), a step such as "Sign in as Ann" is rewritten into these forms and shown as **Read by AI
 as**. A step nobody can read blocks the case. Trace never guesses.
