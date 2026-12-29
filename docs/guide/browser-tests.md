@@ -51,7 +51,28 @@ The token's owner needs **Execute tests** in a project to run its cases.
 
 Start as many as you like. Each takes one case at a time and two never take the same one.
 
-## Watch a run
+## Watch the tests run
+
+![A run at work: the pages opened so far, and the test that is typing a coupon in the cart](../images/guide/test-map-live.webp)
+
+A run that opens web pages has a **Map** beside its **List**. It fills in while the tests run:
+
+- **Each page** the tests opened is there once, with a picture. Pages that differ only by an id, such as `/orders/12` and
+  `/orders/13`, are one page.
+- **Lines** show which page led to which. A line is red when a test that took it failed.
+- **Marks** on a page show what was clicked, typed in or checked. Point at one to see what it is.
+- **A dot with the test's name** shows where each running test is now. The bar at the bottom says what it is doing.
+- **Failed here** marks the page where a test stopped.
+
+![The map of a finished run, with one page where a test failed](../images/guide/test-map.webp)
+
+Point at a test in the list to see only its path, and choose it to open its result. Drag to move the map, zoom with the
+buttons or with Ctrl (⌘ on a Mac) and the wheel, or choose a page to see it large. After that, **Follow the run** keeps
+the running test in view again.
+
+The map is for web pages. A run with only API requests has none, and runs from before this feature show as a list.
+
+## Watch the video
 
 ![A video of a test, at the step that failed](../images/guide/play-steps.webp)
 
@@ -86,8 +107,9 @@ Values marked secret show as dots when they are typed.
 | Permissions | Manage test runs |
 | Reading steps | `apps/api/src/browser/steps.ts`: a list of patterns with unit tests. Add a phrase there |
 | Runner | `apps/runner` (Node, `playwright-core`), and `POST /v1/runner/claim` |
-| Tables | `browser_jobs`, `result_shots`, `result_videos` |
+| Tables | `browser_jobs`, `result_shots`, `result_videos`, `result_moves`, `run_pages` |
+| The map | The runner sends each move to `POST /v1/runner/jobs/:id/moves`, and one picture of each page. `GET /v1/runs/:ref/map` puts them together (`apps/api/src/browser/run-map.ts`) |
 | Videos | Chromium records and encodes them itself, so the runner needs no other program. `RUNNER_VIDEO=off` turns them off |
-| Private data | A failed request is kept without what follows the `?` in its address, and without its body |
+| Private data | The map keeps a page's path without what follows the `?`, and the name of a field but not what was typed. A failed request is kept without what follows the `?` in its address, and without its body |
 | CLI | `trace browser-run SHOP --url https://staging.example.com --tag smoke --dry-run` |
 | Settings | [Browser runner](../CONFIGURATION.md#browser-runner) |

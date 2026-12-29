@@ -20,6 +20,7 @@ const PATHS: Record<string, string> = {
   width: 'M2 8h12M5 5 2 8l3 3M11 5l3 3-3 3',
   edit: 'M10.5 2.5l3 3L6 13H3v-3z',
   trash: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9',
+  minus: 'M3 8h10',
   plus: 'M8 3v10M3 8h10',
   roadmap: 'M2 3.5h7M5 8h8M3.5 12.5h6M2 2v12',
   board: 'M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11',

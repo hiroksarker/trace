@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Locator, Page } from 'playwright-core';
 import { asText, at, put, putJson, send, type Answer } from './api.js';
+import { Trail, type Watcher } from './moves.js';
 import { sameThing } from './names.js';
 import { listen, type Problem } from './problems.js';
 import { compare, steadyPicture, type Area } from './visual.js';
@@ -74,6 +75,8 @@ export interface RunOptions {
   pictures?: Pictures;
   /** When the video began, to find a step in it. */
   since?: number;
+  /** Hears where the test is while it runs. */
+  watcher?: Watcher;
 }
 
 /** One case being followed. */
@@ -87,6 +90,7 @@ export class Session {
   step = 0;
   /** Fields that hold a secret, covered in pictures. */
   readonly covered: Locator[] = [];
+  readonly trail: Trail;
   private readonly hidden: string[];
   private readonly secretNames: string[];
 
@@ -94,6 +98,7 @@ export class Session {
     this.vars = { random: randomBytes(4).toString('hex'), ...options.variables };
     this.secretNames = options.secrets ?? [];
     this.hidden = this.secretNames.map((n) => this.vars[n]).filter((v) => v?.length >= 3).sort((a, b) => b.length - a.length);
+    this.trail = new Trail(page, baseUrl, (m) => this.safe(m), this.covered, options.watcher);
   }
 
   private missing = (name: string): never => {
@@ -212,15 +217,21 @@ const visibleText = (page: Page, text: string) =>
 
 export async function act(s: Session, a: BrowserAction): Promise<void> {
   const page = s.page;
+  const note: (kind: Parameters<Trail['note']>[1], target?: string, at?: Locator) => Promise<void> = (kind, target, at) => s.trail.note(s.step, kind, target, at);
+  const touch = async (kind: 'click' | 'check', target: string, l: Locator, then: (l: Locator) => Promise<void>) => {
+    await note(kind, s.text(target), l);
+    return then(l);
+  };
   switch (a.do) {
     case 'goto': {
       const url = s.url(a.url);
       const res = await page.goto(url.toString(), { waitUntil: 'load', timeout: STEP_TIMEOUT * 3 });
+      await note('open');
       if (res && res.status() >= 400) throw new StepFailure(`${url.pathname} answered ${res.status()}`);
       return;
     }
     case 'click':
-      return (await find(s, a.target, ['clickable', 'text'])).click({ timeout: STEP_TIMEOUT });
+      return touch('click', a.target, await find(s, a.target, ['clickable', 'text']), (l) => l.click({ timeout: STEP_TIMEOUT }));
     case 'fill': {
       const field = await find(s, a.target, ['field']);
       if (s.usesSecret(a.value)) {
@@ -228,11 +239,13 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
         // Dots instead of letters, before it is typed: a video can't be covered afterwards.
         await field.evaluate((e: any) => e.style.setProperty('-webkit-text-security', 'disc', 'important'));
       }
+      await note('fill', s.text(a.target), field);
       return field.fill(s.text(a.value), { timeout: STEP_TIMEOUT });
     }
     case 'select': {
       const field = await find(s, a.target, ['field']);
       const value = s.text(a.value);
+      await note('select', s.text(a.target), field);
       try {
         await field.selectOption({ label: value }, { timeout: STEP_TIMEOUT });
       } catch {
@@ -243,10 +256,11 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       return;
     }
     case 'check':
-      return (await find(s, a.target, ['field', 'text'])).check({ timeout: STEP_TIMEOUT });
+      return touch('check', a.target, await find(s, a.target, ['field', 'text']), (l) => l.check({ timeout: STEP_TIMEOUT }));
     case 'uncheck':
-      return (await find(s, a.target, ['field', 'text'])).uncheck({ timeout: STEP_TIMEOUT });
+      return touch('check', a.target, await find(s, a.target, ['field', 'text']), (l) => l.uncheck({ timeout: STEP_TIMEOUT }));
     case 'press':
+      await note('press', a.key);
       return page.keyboard.press(a.key);
     case 'wait':
       return page.waitForTimeout(Math.min(a.ms, 30_000));
@@ -257,7 +271,7 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       } catch {
         throw new StepFailure(`expected to see "${text}", but it isn't on the page`);
       }
-      return;
+      return note('see', text, visibleText(page, text));
     }
     case 'notSee': {
       const text = s.text(a.text);
@@ -412,6 +426,7 @@ export async function runCase(
       }
       const different = s.looks.filter((l) => l.state === 'changed').map((l) => `the page doesn't look like "${l.name}" any more: ${share(l.changed)} of it changed`);
       if (different.length) {
+        await s.trail.note(step.index, 'stop', different.join('; '));
         failure ??= `Step ${step.index} (${step.action || step.expected}): ${different.join('; ')}`;
         done('failed', different.join('; '));
       } else done('passed');
@@ -421,9 +436,11 @@ export async function runCase(
         stopped = true;
         failure ??= `Step ${step.index} (${step.action || step.expected}): ${why}`;
       }
+      if (step.actions.some((a) => !API.has(a.do))) await s.trail.note(step.index, 'stop', why);
       done('failed', why);
     }
     if (step.actions.every((a) => API.has(a.do))) continue; // there is nothing on the page to see
+    await s.trail.note(step.index, 'arrive');
     try {
       await shot(step.index, await page.screenshot({ type: 'jpeg', quality: 70, mask: s.covered, maskColor: '#9aa1ab' }));
     } catch {

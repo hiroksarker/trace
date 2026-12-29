@@ -3,6 +3,7 @@
 //   URL=http://localhost:5173 EMAIL=... PASSWORD=... TEAM_PASSWORD=... node scripts/guide-screenshots.mjs [name...]
 // With names, only those pictures are taken. Needs Playwright with Chromium.
 import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +50,22 @@ const area = (label) => async (p) => p.locator('.app-switch').getByRole('tab', {
 const button = (name, n = 0) => async (p) => p.locator('main, .panel, [role=dialog], .modal').getByRole('button', { name }).nth(n).click();
 const text = (t, n = 0) => async (p) => p.locator('main').getByText(t).nth(n).click();
 const wait = (ms) => async (p) => p.waitForTimeout(ms);
+/** A browser run opens on its map. */
+const view = (name) => async (p) => {
+  await p.getByRole('radio', { name, exact: true }).click();
+};
+/** Starts a suite and a runner (apps/runner, built), and waits until this test is at work. Needs scripts/demo-shop.mjs. */
+const running = (suite, title) => async (p) => {
+  const id = (await api('/projects/SHOP/suites')).find((s) => s.name === suite).id;
+  const { run } = await (await fetch(`${URL_}/v1/projects/SHOP/suites/${id}/run`, { method: 'POST', headers: { authorization: `Bearer ${owner.token}`, 'x-trace-workspace': owner.workspace, 'content-type': 'application/json' }, body: '{}' })).json();
+  await side('Test runs & results')(p);
+  await p.locator('.run-list').getByText(run, { exact: true }).click();
+  await p.getByRole('button', { name: 'Full screen' }).click();
+  const runner = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'runner', 'dist', 'main.js');
+  spawn(process.execPath, [runner, '--once'], { stdio: 'ignore', env: { ...process.env, TRACE_URL: URL_, TRACE_TOKEN: owner.token, TRACE_WORKSPACE: owner.workspace, RUNNER_NAME: 'qa-laptop' } });
+  await p.locator('.map-now').getByText(title).waitFor({ timeout: 60_000 });
+  await p.waitForTimeout(2500);
+};
 const see = (t) => async (p) => p.getByText(t).first().waitFor();
 /** Scrolls to a heading or text, near the top of the picture. */
 const to = (t) => async (p) => p.getByText(t).first().evaluate((e) => {
@@ -150,7 +167,7 @@ const SHOTS = {
   'test-runs': { steps: [tests, side('Test runs & results')] },
   'test-run': { steps: [tests, side('Test runs & results'), text('Release 2.0 regression'), to(/^Build 2.0.0-rc1/), text('3-D Secure challenge opens for a card that asks')] },
   'test-triage': { steps: [tests, side('Test runs & results'), text('Nightly #806'), button(/triage|Group/i), to('Failure triage')] },
-  'browser-run': { steps: [tests, side('Test runs & results'), text('Pizza shop in Chrome'), async (p) => p.locator('.bcase-head').nth(1).click(), to(/^Ran against/)] },
+  'browser-run': { steps: [tests, side('Test runs & results'), text('Pizza shop in Chrome'), view('List'), async (p) => p.locator('.bcase-head').nth(1).click(), to(/^Ran against/)] },
   autotests: { steps: [tests, side('Automated tests')], size: { width: 1536, height: 1120 } },
   suites: { steps: [tests, side('Test suites')] },
   'test-schedules': { steps: [tests, side('Schedules')], size: { width: 1536, height: 760 } },
@@ -159,8 +176,10 @@ const SHOTS = {
   'suite-edit': { steps: [tests, side('Test suites'), button('Edit', 2)], size: { width: 1536, height: 1150 } },
   'visual-changes': { steps: [tests, side('Visual changes'), see('Approved'), wait(1200)], size: { width: 1536, height: 1180 } },
   'visual-slider': { steps: [tests, side('Visual changes'), async (p) => p.getByRole('radio', { name: 'Slider' }).first().click(), async (p) => p.getByLabel('Approved on the left, now on the right').first().fill('30'), wait(1000)], size: { width: 1536, height: 900 } },
-  'play-steps': { steps: [tests, side('Automated tests'), button(/Smoke on Staging/), button('Watch the video'), wait(1500)], size: { width: 1536, height: 940 } },
-  'why-it-failed': { steps: [tests, side('Automated tests'), button(/Smoke on Staging/), see(/Likely cause/), async (p) => p.locator('.step-problems').first().scrollIntoViewIfNeeded(), wait(1500)], size: { width: 1536, height: 1180 } },
+  'play-steps': { steps: [tests, side('Automated tests'), button(/Smoke on Staging/), view('List'), button('Watch the video'), wait(1500)], size: { width: 1536, height: 940 } },
+  'why-it-failed': { steps: [tests, side('Automated tests'), button(/Smoke on Staging/), view('List'), see(/Likely cause/), async (p) => p.locator('.step-problems').first().scrollIntoViewIfNeeded(), wait(1500)], size: { width: 1536, height: 1180 } },
+  'test-map': { steps: [tests, side('Automated tests'), button(/Regression on Staging/), view('Map'), async (p) => p.locator('.test-map').scrollIntoViewIfNeeded(), wait(1500)], size: { width: 1536, height: 900 } },
+  'test-map-live': { steps: [tests, running('Regression', 'A coupon lowers the total')], size: { width: 1440, height: 760 } },
   environments: { steps: [tests, side('Environments')], size: { width: 1536, height: 700 } },
   'api-run': { steps: [tests, side('Automated tests'), button(/Orders API on Staging/), to(/^Ran against/)], size: { width: 1536, height: 1100 } },
   'test-cases': { steps: [tests, side('Test cases')] },

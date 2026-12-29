@@ -7,6 +7,7 @@ import { runCase, type PlannedStep } from './execute.js';
 import { explore, follow, shape } from './explore.js';
 import { putJson } from './api.js';
 import { areasOf } from './visual.js';
+import { pageName, Sender, type Move } from './moves.js';
 import { Recording } from './video.js';
 
 const PAGE = `<!doctype html><title>Shop - Sign in</title>
@@ -293,4 +294,45 @@ test('a video plays, jumps to a moment, and hides a secret that is typed', async
   assert.deepEqual(seen.colours, ['red', 'cream']);
   assert.equal(seen.width, 640);
   assert.ok(seen.seconds > 2.4 && seen.seconds < 8, `${seen.seconds} s`);
+});
+
+test('says where it is while it runs, with a picture of each page', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const moves: Move[] = [];
+  const pictures: string[] = [];
+  const pages = new Set<string>();
+  const watcher = new Sender(async (m) => moves.push(...m), async (name, jpeg) => pictures.push(`${name} ${jpeg.subarray(0, 2).toString('hex')}`), pages);
+  const out = await runCase(page, base, [
+    step(1, [{ do: 'goto', url: '/' }, { do: 'fill', target: 'Email', value: '{{key}}' }]),
+    step(2, [{ do: 'click', target: 'Sign in' }, { do: 'see', text: 'Welcome back' }]),
+    step(3, [{ do: 'click', target: 'Cart' }]),
+    step(4, [{ do: 'goto', url: '/orders/1' }, { do: 'notSee', text: 'missing' }, { do: 'goto', url: '/s3cret' }]),
+  ], async () => {}, { variables: { key: 's3cret' }, secrets: ['key'], watcher });
+  await watcher.done();
+  assert.equal(out.status, 'failed');
+  assert.deepEqual(moves.map((m) => `${m.step} ${m.kind} ${m.page} ${m.target ?? ''}`.trim()), [
+    '1 open /', '1 fill / Email', '2 click / Sign in', '2 see /menu Welcome back', '3 click /menu Cart', '3 arrive /cart',
+    '4 open /orders/:id', '4 open /•••', '4 stop /••• /••• answered 404',
+  ]);
+  assert.deepEqual(moves.map((m) => m.seq), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(pictures, ['/ ffd8', '/menu ffd8', '/cart ffd8', '/orders/:id ffd8', '/••• ffd8']);
+  const box = moves[2].box!;
+  assert.ok(box[0] > 0 && box[0] < 1 && box[1] > 0 && box[1] < 0.5 && box[2] > 0 && box[3] > 0, String(box));
+  await page.close();
+});
+
+test('a map that cannot be sent never changes the result', async () => {
+  const page = await browser.newPage();
+  let asked = 0;
+  const watcher = new Sender(async () => { asked++; throw new Error('404'); }, async () => { asked++; throw new Error('404'); }, new Set());
+  const out = await runCase(page, base, [step(1, [{ do: 'goto', url: '/' }]), step(2, [{ do: 'click', target: 'Sign in' }, { do: 'see', text: 'Welcome back' }])], async () => {}, { watcher });
+  await watcher.done();
+  assert.deepEqual([out.status, asked], ['passed', 1]);
+  await page.close();
+});
+
+test('pages are named without ids and queries', () => {
+  assert.equal(pageName('http://a.test/orders/12/?token=x', 'http://a.test/'), '/orders/:id');
+  assert.equal(pageName('https://pay.test/card/0123456789abcdef0123', 'http://a.test'), 'pay.test/card/:id');
+  assert.equal(pageName('about:blank', 'http://a.test'), null);
 });

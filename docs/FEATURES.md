@@ -353,6 +353,8 @@ pictures, see the [guide](guide/README.md).
   with parts that always change left out. A page that looks different fails its test and waits, side
   by side or with a slider, for someone to approve the new look or call it a bug. The comparing is
   done by pixelmatch inside your own runner, so no picture leaves your server.
+- **Test map:** watch a run live on a map of your app: a picture of every page the tests open, the lines between
+  them, what was clicked and typed, where each test is now and the page where one failed.
 - **Watch a run:** a video of each browser test, with its steps to jump to, starting at the failure.
 - **Why it failed:** the likely cause of each failure from rules (no AI key), with the requests that failed
   and the errors the page wrote during that step. A run says what is newly failed, still failing and
