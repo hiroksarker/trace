@@ -446,6 +446,7 @@ export class BrowserService {
          WHERE id = $1`,
         [job.result_id, dto.status, dto.message?.slice(0, 4000) ?? null, dto.durationMs ?? null, JSON.stringify(evidence), `runner:${runner}`],
       );
+      await tx.query('DELETE FROM live_screens WHERE result_id = $1', [job.result_id]);
       await tx.query(`UPDATE browser_jobs SET status = 'done', finished_at = now() WHERE id = $1`, [id]);
       const { rows: left } = await tx.query(`SELECT count(*)::int AS n FROM browser_jobs WHERE run_id = $1 AND status <> 'done'`, [job.run_id]);
       if (!left[0].n) await tx.query('UPDATE test_runs SET completed_at = now() WHERE id = $1', [job.run_id]);

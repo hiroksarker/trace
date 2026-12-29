@@ -57,6 +57,8 @@ case_ '{"title":"Import a price list","feature":"Slice > Kitchen","type":"automa
 case_ '{"title":"Clear the orders on a phone","feature":"Slice > Kitchen","type":"automated","tags":["slice-kitchen"],"steps":[{"action":"Use a phone screen; go to \"/kitchen\"","expected":"See \"Tap an order to open it\""},{"action":"Accept the pop-up; click \"Clear all orders\"","expected":"See \"No orders waiting\""}]}' >/dev/null
 S5=$(suite "{\"name\":\"Kitchen\",\"description\":\"What only signed-in staff can do\",\"tag\":\"slice-kitchen\",\"environmentId\":\"$E1\",\"firstCaseRef\":\"$SIGNIN\"}")
 call POST $P/suites/$S5/run '{}' >/dev/null; runner
+S6=$(suite "{\"name\":\"Everything\",\"description\":\"The whole shop\",\"tag\":\"slice-smoke\",\"caseRefs\":$(call GET $P/cases | jq -c '[.[] | select(.tags | any(. == "slice-kitchen" or . == "slice-api" or . == "slice-regression")) | .ref]'),\"environmentId\":\"$E1\",\"firstCaseRef\":\"$SIGNIN\"}")
+call POST $P/suites/$S6/run '{}' >/dev/null; runner
 # With a database to hand, the runs came in over the last days, not all in one minute.
 if [ -n "${DATABASE_URL:-}" ]; then
   psql -q "$DATABASE_URL" -v ON_ERROR_STOP=1 -v ws="$WS" -v key="$KEY" <<'SQL'

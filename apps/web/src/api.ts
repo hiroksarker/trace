@@ -1904,7 +1904,8 @@ export interface RunMap {
   pages: { path: string; picture: string | null; tests: string[]; touches: number; failed: string[]; marks: { kind: RunMapMove['kind']; target: string | null; box: number[]; tests: string[] }[] }[];
   lines: { from: string; to: string; tests: string[] }[];
   starts: { path: string; tests: string[] }[];
-  tests: { caseRef: string; title: string; feature: string; status: string; steps: number; web: boolean; shot: string | null; route: string[]; now: RunMapMove | null; /** What stopped it. */ why: string | null }[];
+  tests: { caseRef: string; title: string; feature: string; status: string; steps: number; web: boolean; shot: string | null; route: string[]; now: RunMapMove | null; /** What stopped it. */ why: string | null;
+    /** Its result, which its video and its live screen go by. */ id: string; /** Counts up with each new picture of its screen. */ live: number | null; filmed: boolean; tookMs: number | null; /** Its steps, while it runs. */ doing: { step: number; text: string }[] | null }[];
 }
 
 /** How a page should look, and what a runner saw instead. */
@@ -2787,6 +2788,12 @@ export class Api {
   video = (id: string) => this.fileUrl(`/videos/${id}`, (status) => tr(`video ${status}`));
   runMap = (ref: string) => this.call<RunMap>(`/runs/${ref}/map`);
   pagePicture = (id: string) => this.fileUrl(`/run-pages/${id}`, (status) => tr(`screenshot ${status}`));
+  /** What a running test shows right now. It is never kept on this device. */
+  liveScreen = async (id: string): Promise<string> => {
+    const res = await fetch(`/v1/live-screens/${id}`, { headers: { authorization: `Bearer ${this.token}`, ...(this.workspaceId ? { 'x-trace-workspace': this.workspaceId } : {}) } });
+    if (!res.ok) throw new Error(tr(`screenshot ${res.status}`));
+    return URL.createObjectURL(await res.blob());
+  };
   runFailures = (ref: string) => this.call<RunFailures>(`/runs/${ref}/failures`);
   run = (ref: string) => this.call<RunDetail>(`/runs/${ref}`);
   triage = (ref: string) => this.call<TriageReport>(`/runs/${ref}/triage`);

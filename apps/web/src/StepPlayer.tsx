@@ -8,7 +8,7 @@ import './pictures.css';
 const PACE = 1600;
 
 /** The pictures of a case's steps one after another, to watch what the runner did. */
-export function StepPlayer({ api, title, steps, onClose }: { api: Api; title: string; steps: StepEvidence[]; onClose: () => void }) {
+export function StepPlayer({ api, title, steps, onClose, onResult }: { api: Api; title: string; steps: StepEvidence[]; onClose: () => void; onResult?: () => void }) {
   const shown = steps.filter((s) => s.shot);
   const [at, setAt] = useState(0);
   const [running, setRunning] = useState(true);
@@ -53,6 +53,7 @@ export function StepPlayer({ api, title, steps, onClose }: { api: Api; title: st
       >
         <div className="pic-head">
           <h3>{title}</h3>
+          {onResult && <button className="link player-result" onClick={onResult}>Open the result</button>}
           <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         </div>
         <div className="player-screen">{url && <img src={url} alt={tr(`Step ${step.step}`)} />}</div>
@@ -74,7 +75,7 @@ export function StepPlayer({ api, title, steps, onClose }: { api: Api; title: st
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** The video of a test, with its steps underneath to jump to. Opens at the step that failed. */
-export function VideoPlayer({ api, id, title, steps, onClose }: { api: Api; id: string; title: string; steps: StepEvidence[]; onClose: () => void }) {
+export function VideoPlayer({ api, id, title, steps, onClose, onResult }: { api: Api; id: string; title: string; steps: StepEvidence[]; onClose: () => void; onResult?: () => void }) {
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [now, setNow] = useState(0);
@@ -118,6 +119,7 @@ export function VideoPlayer({ api, id, title, steps, onClose }: { api: Api; id: 
       <div className="pic-dialog player" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
         <div className="pic-head">
           <h3>{title}</h3>
+          {onResult && <button className="link player-result" onClick={onResult}>Open the result</button>}
           <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         </div>
         {error && <p className="error">{error}</p>}

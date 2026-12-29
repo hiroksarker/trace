@@ -306,6 +306,7 @@ const GROUPS = {
     result_shots: 'Screenshots from browser runs.',
     result_videos: 'Videos from browser runs, the newest of each test.',
     result_moves: 'What each test in a browser run did, and on which page, for the map of the run.',
+    live_screens: 'What each running browser test shows right now. Gone when the test ends.',
     run_pages: 'A picture of each page a browser run opened, for its map.',
     browser_runners: 'Runners that asked for work, and when they last did.',
     test_environments: 'Where an app under test runs, with its values. Secrets are encrypted.',

@@ -858,6 +858,18 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   if [ "$(call GET /v1/ai/settings | jq -r .configured)" = true ]; then
     expect "a journey with a button the app doesn't have is left out" "$(call POST $T/explorations/$X/ai-drafts | jq -r '[.added, .dropped] | join(" ")')" "1 1"
   fi
+  # The screen of a running test: only the newest, for members, and gone when the test ends.
+  LR=$(call POST $T/suites/$TS/run '{}' | jq -r .run)
+  LJ=$(curl -fsS -X POST "$API/v1/runner/claim" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS" -H 'x-trace-runner: 4' -H 'content-type: application/json' -d '{"runner":"by-hand"}' | jq -r .job.id)
+  screen() { curl -s -o /dev/null -w '%{http_code}' -X POST "$API/v1/runner/jobs/$LJ/screen" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS" -H 'content-type: image/jpeg' --data-binary "$1"; }
+  expect "a live screen has to be a picture" "$(screen 'not a picture')" 400
+  printf '\xff\xd8\xff\xe0' > /tmp/smoke-screen.jpg
+  expect "the newest screen of a running test takes the place of the one before" "$(screen @/tmp/smoke-screen.jpg) $(screen @/tmp/smoke-screen.jpg) $(call GET /v1/runs/$LR/map | jq -c '[.tests[] | select(.status == "running") | .live, (.doing | length > 0)]')" "201 201 [2,true]"
+  LT=$(call GET /v1/runs/$LR/map | jq -r '.tests[] | select(.status == "running") | .id')
+  expect "members can watch it, and nobody else" "$(status GET /v1/live-screens/$LT) $(TOKEN='' status GET /v1/live-screens/$LT)" "200 401"
+  call POST /v1/runner/jobs/$LJ/result '{"status":"passed","steps":[]}' >/dev/null
+  expect "it is gone when the test is over" "$(status GET /v1/live-screens/$LT) $(screen @/tmp/smoke-screen.jpg)" "404 409"
+  run_queue
   # Signing in once for a suite, and the steps that need more than a click.
   KT() { call POST $T/cases "{\"title\":\"$1\",\"tags\":[\"kitchen-$n\"],\"steps\":$2}" | jq -r .ref; }
   KT "Mark an order ready" '[{"action":"Go to \"/kitchen\"; click \"Mark ready\" in the row with \"Noor\"","expected":"See \"Noor'"'"'s order is ready\"; not see \"Pepperoni\""}]' >/dev/null

@@ -23,6 +23,13 @@ export interface MapTest {
   web: boolean;
   /** Its newest screenshot. */
   shot: string | null;
+  /** The result, which its video and its live screen go by. */
+  id: string;
+  /** Counts up with each new picture of its screen while it runs. */
+  live: number | null;
+  filmed: boolean;
+  tookMs: number | null;
+  doing: { step: number; text: string }[] | null;
   moves: Move[];
 }
 

@@ -10,20 +10,22 @@ type State = Exclude<BrowserContextOptions['storageState'], string | undefined>;
 
 /**
  * Signs in once for a run. What the browser was left with (cookies and stored values) starts every other test
- * of that run. It stays in this program's memory and is gone with the next run.
+ * of that run. It stays in this program's memory, for the last few runs.
  */
 export class SignedIn {
-  private run = '';
-  private kept: Promise<State> | null = null;
+  private readonly runs = new Map<string, Promise<State>>();
 
   /** Rejects when signing in didn't work: then it isn't tried again for each test, which could lock the account. */
   state(browser: Browser, run: string, baseUrl: string, first: First, options: RunOptions, viewport: { width: number; height: number }): Promise<State> {
-    if (this.run !== run || !this.kept) {
-      this.run = run;
-      this.kept = this.signIn(browser, baseUrl, first, options, viewport);
-      this.kept.catch(() => {});
+    let kept = this.runs.get(run);
+    if (!kept) {
+      kept = this.signIn(browser, baseUrl, first, options, viewport);
+      kept.catch(() => {});
+      this.runs.set(run, kept);
+      // Tests of a few runs can go on side by side.
+      if (this.runs.size > 5) this.runs.delete(this.runs.keys().next().value!);
     }
-    return this.kept;
+    return kept;
   }
 
   private async signIn(browser: Browser, baseUrl: string, first: First, options: RunOptions, viewport: { width: number; height: number }): Promise<State> {

@@ -2,6 +2,7 @@ import { tr } from './i18n';
 import { PictureDialog } from './PictureCompare';
 import { SinceLastTime, StepProblems, useFailures, WhyItFailed } from './RunFailures';
 import { TestMap, useRunMap } from './TestMap';
+import { TestWall } from './TestWall';
 import { StepPlayer, VideoPlayer } from './StepPlayer';
 import { useEffect, useState } from 'react';
 import type { Api, BrowserPlan, RunDetail, StepEvidence } from './api';
@@ -150,6 +151,10 @@ export function BrowserRunStart({ api, projectKey, onRun }: { api: Api; projectK
   );
 }
 
+/** How a browser run is shown: a screen for each test, the pages they went to, or every step in words. */
+const VIEWS = ['screens', 'map', 'list'] as const;
+type RunView = (typeof VIEWS)[number];
+
 const LOOK = { new: tr('New picture, waiting to be approved'), same: tr('Matches the approved picture'), changed: tr('Looks different') };
 
 export function Shot({ api, id, alt, onZoom }: { api: Api; id: string; alt: string; onZoom: (url: string) => void }) {
@@ -190,12 +195,12 @@ export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDeta
     setShown('list');
     requestAnimationFrame(() => document.getElementById(`result-${ref}`)?.scrollIntoView({ block: 'nearest' }));
   };
-  const [shown, setShown] = useState<'map' | 'list'>(() => (localStorage.getItem('trace.run.view') === 'list' ? 'list' : 'map'));
-  const pick = (v: 'map' | 'list') => {
+  const [shown, setShown] = useState<RunView>(() => VIEWS.find((v) => v === localStorage.getItem('trace.run.look')) ?? 'screens');
+  const pick = (v: RunView) => {
     setShown(v);
-    localStorage.setItem('trace.run.view', v);
+    localStorage.setItem('trace.run.look', v);
   };
-  const mapped = !!map && shown === 'map';
+  const listed = !map || shown === 'list';
   const why = new Map(found?.failures.map((f) => [f.caseRef, f]));
   const close = () => setPlaying('');
   const waiting = run.results.filter((r) => r.status === 'untested').length;
@@ -208,12 +213,14 @@ export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDeta
       {found && <SinceLastTime found={found} />}
       {map && (
         <div className="pic-modes run-views" role="radiogroup" aria-label="Show the tests as">
-          <button role="radio" aria-checked={!mapped} onClick={() => pick('list')}>List</button>
-          <button role="radio" aria-checked={mapped} onClick={() => pick('map')}>Map</button>
+          <button role="radio" aria-checked={shown === 'screens'} onClick={() => pick('screens')}>Screens</button>
+          <button role="radio" aria-checked={shown === 'map'} onClick={() => pick('map')}>Map</button>
+          <button role="radio" aria-checked={shown === 'list'} onClick={() => pick('list')}>List</button>
         </div>
       )}
-      {mapped && <TestMap api={api} map={map} onPick={show} />}
-      {!mapped && run.results.map((r) => (
+      {map && shown === 'screens' && <TestWall api={api} run={run} map={map} onVideo={setPlaying} onPick={show} />}
+      {map && shown === 'map' && <TestMap api={api} map={map} onPick={show} />}
+      {listed && run.results.map((r) => (
         <article key={r.caseRef} id={`result-${r.caseRef}`} className={`bcase ${r.status}`}>
           <button className="bcase-head" onClick={() => setOpenCase(openCase === r.caseRef ? '' : r.caseRef)}>
             <span className={`pill ${r.status}`}>{r.status}</span>
@@ -272,8 +279,8 @@ export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDeta
       ))}
       {picture && <PictureDialog api={api} projectKey={run.ref.split('-RUN-')[0]} id={picture} onClose={() => setPicture('')} />}
       {played?.evidence && (found?.videos[playing]
-        ? <VideoPlayer api={api} id={found.videos[playing]} title={played.title} steps={played.evidence} onClose={close} />
-        : <StepPlayer api={api} title={played.title} steps={played.evidence} onClose={close} />)}
+        ? <VideoPlayer api={api} id={found.videos[playing]} title={played.title} steps={played.evidence} onClose={close} onResult={listed ? undefined : () => (close(), show(played.caseRef))} />
+        : <StepPlayer api={api} title={played.title} steps={played.evidence} onClose={close} onResult={listed ? undefined : () => (close(), show(played.caseRef))} />)}
       {zoom && (
         <div className="modal-back" onClick={() => setZoom('')}>
           <img className="zoomed" src={zoom} alt="Screenshot" />

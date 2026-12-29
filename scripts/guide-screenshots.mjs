@@ -55,15 +55,18 @@ const view = (name) => async (p) => {
   await p.getByRole('radio', { name, exact: true }).click();
 };
 /** Starts a suite and a runner (apps/runner, built), and waits until this test is at work. Needs scripts/demo-shop.mjs. */
-const running = (suite, title) => async (p) => {
+const running = (suite, title, look = 'Map') => async (p) => {
   const id = (await api('/projects/SHOP/suites')).find((s) => s.name === suite).id;
   const { run } = await (await fetch(`${URL_}/v1/projects/SHOP/suites/${id}/run`, { method: 'POST', headers: { authorization: `Bearer ${owner.token}`, 'x-trace-workspace': owner.workspace, 'content-type': 'application/json' }, body: '{}' })).json();
   await side('Test runs & results')(p);
   await p.locator('.run-list').getByText(run, { exact: true }).click();
-  await p.getByRole('button', { name: 'Full screen' }).click();
+  await view(look)(p);
+  if (look === 'Map') await p.getByRole('button', { name: 'Full screen' }).click();
+  else await p.locator('.test-wall').evaluate((e) => { e.style.scrollMarginTop = '120px'; e.scrollIntoView(); });
   const runner = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'runner', 'dist', 'main.js');
-  spawn(process.execPath, [runner, '--once'], { stdio: 'ignore', env: { ...process.env, TRACE_URL: URL_, TRACE_TOKEN: owner.token, TRACE_WORKSPACE: owner.workspace, RUNNER_NAME: 'qa-laptop' } });
-  await p.locator('.map-now').getByText(title).waitFor({ timeout: 60_000 });
+  spawn(process.execPath, [runner, '--once'], { stdio: 'ignore', env: { ...process.env, TRACE_URL: URL_, TRACE_TOKEN: owner.token, TRACE_WORKSPACE: owner.workspace, RUNNER_NAME: 'qa-laptop', RUNNER_SLOW: look === 'Map' ? '' : '700', RUNNER_PARALLEL: look === 'Map' ? '1' : '4' } });
+  if (look === 'Map') await p.locator('.map-now').getByText(title).waitFor({ timeout: 60_000 });
+  else await p.locator('.wall-tile.running:has(img)', { hasText: title }).waitFor({ timeout: 60_000 });
   await p.waitForTimeout(2500);
 };
 const see = (t) => async (p) => p.getByText(t).first().waitFor();
@@ -187,6 +190,9 @@ const SHOTS = {
   'why-it-failed': { steps: [tests, side('Automated tests'), button(/Smoke on Staging/), view('List'), see(/Likely cause/), async (p) => p.locator('.step-problems').first().scrollIntoViewIfNeeded(), wait(1500)], size: { width: 1536, height: 1180 } },
   'test-map': { steps: [tests, side('Automated tests'), button(/Regression on Staging/), view('Map'), async (p) => p.locator('.test-map').scrollIntoViewIfNeeded(), wait(1500)], size: { width: 1536, height: 900 } },
   'test-map-live': { steps: [tests, running('Regression', 'A coupon lowers the total')], size: { width: 1440, height: 760 } },
+  'test-screens-live': { steps: [tests, running('Everything', '', 'Screens'), async (p) => p.locator('.wall-tile.running:has(img)').nth(2).waitFor({ timeout: 60_000 }), wait(500)], size: { width: 1536, height: 1000 } },
+  'test-watch': { steps: [tests, running('Everything', 'A coupon lowers the total', 'Screens'), async (p) => p.locator('.wall-tile.running', { hasText: 'A coupon lowers the total' }).click()], size: { width: 1536, height: 780 } },
+  'test-screens': { steps: [tests, side('Automated tests'), button(/Everything on Staging/), view('Screens'), async (p) => p.getByRole('button', { name: 'Full screen' }).click(), async (p) => p.getByRole('button', { name: 'Play all videos' }).click(), wait(2500)], size: { width: 1536, height: 940 } },
   environments: { steps: [tests, side('Environments')], size: { width: 1536, height: 700 } },
   'api-run': { steps: [tests, side('Automated tests'), button(/Orders API on Staging/), to(/^Ran against/)], size: { width: 1536, height: 1100 } },
   'test-cases': { steps: [tests, side('Test cases')] },
