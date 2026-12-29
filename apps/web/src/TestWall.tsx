@@ -4,11 +4,11 @@ import type { Api, RunDetail, RunMap } from './api';
 import { tr } from './i18n';
 import { Icon } from './icons';
 import { useKeys } from './PictureCompare';
-import { clock, Picture, Progress, said, stateOf } from './TestMap';
+import { clock, Picture, Progress, said, stateOf, stepOf } from './TestMap';
 
 type Test = RunMap['tests'][number];
 
-const GROUPS = ['running', 'failed', 'blocked', 'passed', 'waiting'];
+const GROUPS = ['running', 'failed', 'blocked', 'passed', 'skipped', 'waiting'];
 
 /** The screen of a running test. The picture before stays until the next one is there, so it never flickers. */
 function LiveScreen({ api, test }: { api: Api; test: Test }) {
@@ -89,18 +89,31 @@ function Tile({ api, run, test, playing, onOpen }: { api: Api; run: RunDetail; t
   return (
     <button className={`wall-tile ${test.status}`} onClick={onOpen} onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)}>
       <span className="wall-screen">
-        {live ? (test.now ? <LiveScreen api={api} test={test} /> : test.web && <span className="wall-none"><span className="auto-spin" /></span>) : <Picture load={api.shot} id={test.shot} alt="" />}
+        {live ? (test.now ? <LiveScreen api={api} test={test} /> : <span className="wall-none"><span className="auto-spin" /></span>) : <Picture load={api.shot} id={test.shot} alt="" />}
         {!live && test.filmed && (over || playing) && <Film api={api} id={test.id} again />}
-        {!test.web && <span className="wall-none"><Icon name="bolt" /> API test</span>}
         {live ? <span className="wall-live">Live</span> : <span className={`wall-badge ${test.status}`}><Icon name={stateOf(test.status).icon} /> {stateOf(test.status).label}</span>}
         {test.tookMs !== null && <span className="wall-time">{live ? clock(test.tookMs) : `${(test.tookMs / 1000).toFixed(1)}s`}</span>}
       </span>
       <Steps test={test} run={run} />
       <span className="wall-name">{test.title}</span>
-      <span className="wall-note">{live && test.now && <b>{tr(`Step ${test.now.step} of ${test.steps}`)}</b>} {note}</span>
+      <span className="wall-note">{live && test.now && <b>{stepOf(test)}</b>} {note}</span>
     </button>
   );
 }
+
+/** A test without a screen, such as one of an API, on one line. */
+function Line({ run, test, onOpen }: { run: RunDetail; test: Test; onOpen: () => void }) {
+  const why = run.results.find((r) => r.caseRef === test.caseRef && r.status !== 'passed')?.message?.split('\n')[0];
+  return (
+    <button className={`wall-line ${test.status}`} onClick={onOpen}>
+      <Icon name={stateOf(test.status).icon} /> <span>{test.title}{why && <span className="wall-why">{why}</span>}</span>
+      <span className="meta">{test.tool ? TOOL[test.tool] ?? test.tool : tr('API test')}</span>
+      <span className="wall-ms">{test.tookMs !== null && `${(test.tookMs / 1000).toFixed(1)}s`}</span>
+    </button>
+  );
+}
+
+const TOOL: Record<string, string> = { playwright: 'Playwright', jest: 'Jest', vitest: 'Vitest' };
 
 /** Every test of a run as its own screen: live while it runs, its video afterwards. */
 export function TestWall({ api, run, map, onVideo, onPick }: { api: Api; run: RunDetail; map: RunMap; onVideo: (caseRef: string) => void; onPick: (caseRef: string) => void }) {
@@ -119,7 +132,7 @@ export function TestWall({ api, run, map, onVideo, onPick }: { api: Api; run: Ru
     if (over.filmed || over.shot) onVideo(over.caseRef);
   }, [over?.caseRef, ready]);
   const words = find.trim().toLowerCase();
-  const listed = map.tests.filter((t) => !words || `${t.caseRef} ${t.title}`.toLowerCase().includes(words)).sort((a, b) => Number(b.web) - Number(a.web));
+  const listed = map.tests.filter((t) => !words || `${t.caseRef} ${t.title}`.toLowerCase().includes(words));
   const films = map.tests.some((t) => t.filmed);
   const open = (t: Test) => {
     if (t.status === 'running') return setWatching(t.caseRef);
@@ -140,12 +153,20 @@ export function TestWall({ api, run, map, onVideo, onPick }: { api: Api; run: Ru
       <div className="wall-body">
         {GROUPS.map((g) => {
           const tests = listed.filter((t) => (GROUPS.includes(t.status) ? t.status : 'waiting') === g);
+          // One that was skipped never had a screen.
+          const seen = tests.filter((t) => t.web && g !== 'skipped');
+          const lines = tests.filter((t) => !seen.includes(t));
           return tests.length > 0 && (
             <div key={g} className={`wall-group ${g}`}>
               <h4><i /> {stateOf(g).label} <span className="meta">{tests.length}</span></h4>
               {g === 'waiting'
                 ? <p className="wall-queue">{tests.map((t) => <span key={t.caseRef}>{t.title}</span>)}</p>
-                : <div className="wall-grid">{tests.map((t) => <Tile key={t.caseRef} api={api} run={run} test={t} playing={playing} onOpen={() => open(t)} />)}</div>}
+                : (
+                  <>
+                    {seen.length > 0 && <div className="wall-grid">{seen.map((t) => <Tile key={t.caseRef} api={api} run={run} test={t} playing={playing} onOpen={() => open(t)} />)}</div>}
+                    {lines.length > 0 && <div className="wall-lines">{lines.map((t) => <Line key={t.caseRef} run={run} test={t} onOpen={() => open(t)} />)}</div>}
+                  </>
+                )}
             </div>
           );
         })}

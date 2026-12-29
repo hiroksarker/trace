@@ -78,7 +78,7 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
       this.db.query(
         `SELECT count(*) FILTER (WHERE j.status = 'queued')::int AS queued, count(*) FILTER (WHERE j.status = 'running')::int AS running,
            count(*) FILTER (WHERE j.status = 'queued' AND j.needs > coalesce((SELECT max(version) FROM browser_runners WHERE workspace_id = $2 AND seen_at > now() - ${AWAKE}), j.needs))::int AS outdated
-         FROM browser_jobs j JOIN test_runs t ON t.id = j.run_id WHERE t.project_id = $1 AND j.status <> 'done'`, [project.id, ctx.workspaceId]),
+         FROM browser_jobs j JOIN test_runs t ON t.id = j.run_id WHERE t.project_id = $1 AND j.status <> 'done' AND j.code IS NULL`, [project.id, ctx.workspaceId]),
       this.db.query(
         `SELECT t.number, t.name, t.created_at AS "at", t.completed_at AS "completedAt", s.name AS suite, t.schedule_id IS NOT NULL AS scheduled, ${COUNTS}
          FROM test_runs t LEFT JOIN test_results r ON r.run_id = t.id LEFT JOIN test_suites s ON s.id = t.suite_id

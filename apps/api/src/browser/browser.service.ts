@@ -78,7 +78,8 @@ export interface StepReport {
 }
 
 export interface JobReport {
-  status: 'passed' | 'failed' | 'blocked';
+  /** Only a test in someone's code is skipped. */
+  status: 'passed' | 'failed' | 'blocked' | 'skipped';
   message?: string;
   durationMs?: number;
   steps: StepReport[];
@@ -321,7 +322,7 @@ export class BrowserService {
          WHERE j.workspace_id = $1
            AND 'execute_tests' = ANY(project_permissions(p.id, $2))
            AND (j.status = 'queued' OR (j.status = 'running' AND j.claimed_at < now() - ${STALE}))
-           AND j.needs <= $3
+           AND j.needs <= $3 AND j.code IS NULL
          ORDER BY j.created_at, c.number LIMIT 1 FOR UPDATE OF j SKIP LOCKED`,
         [ctx.workspaceId, ctx.userId, version],
       );
@@ -386,6 +387,21 @@ export class BrowserService {
     if (!rows[0]) throw new NotFoundException('job not found');
     if (rows[0].status !== 'running') throw new ConflictException('this job is not running; claim it first');
     return rows[0];
+  }
+
+  /** Marks jobs that will never be done, and ends the runs that waited for them only. `where` is about `browser_jobs j`. */
+  async block(tx: Queryable, where: string, values: unknown[], message: string) {
+    const { rows } = await tx.query<{ run_id: string; test_case_id: string }>(
+      `UPDATE browser_jobs j SET status = 'done', finished_at = now() WHERE j.status <> 'done' AND ${where} RETURNING j.run_id, j.test_case_id`, values);
+    if (!rows.length) return;
+    const of = [rows.map((r) => r.run_id), rows.map((r) => r.test_case_id)];
+    await tx.query(
+      `WITH x AS (UPDATE test_results r SET status = 'blocked', message = $3, recorded_by = 'runner', recorded_at = now()
+         FROM unnest($1::uuid[], $2::uuid[]) AS b(run_id, case_id) WHERE r.run_id = b.run_id AND r.test_case_id = b.case_id RETURNING r.id)
+       DELETE FROM live_screens WHERE result_id IN (SELECT id FROM x)`, [...of, message]);
+    await tx.query(
+      `UPDATE test_runs r SET completed_at = now() WHERE r.id = ANY($1) AND r.completed_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM browser_jobs j WHERE j.run_id = r.id AND j.status <> 'done')`, [of[0]]);
   }
 
   /** A screenshot for one step of a running job. */

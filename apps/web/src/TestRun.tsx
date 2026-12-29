@@ -1,5 +1,5 @@
 import { locale, tr } from './i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Api, FeatureNode, Member, Milestone, ResultStatus, ResultStatusDef, RunDetail, RunTest, StatusCounts } from './api';
 import { ItemSearch } from './ItemSearch';
 import { Icon } from './icons';
@@ -445,6 +445,7 @@ export function TestRunView({
   onOpenRun,
   onOpenPlan,
   canManage = true,
+  show,
 }: {
   api: Api;
   run: RunDetail;
@@ -454,6 +455,8 @@ export function TestRunView({
   onOpenRun?: (ref: string) => void;
   onOpenPlan?: (ref: string) => void;
   canManage?: boolean;
+  /** What comes before the numbers, such as the screens of a browser run. */
+  show?: ReactNode;
 }) {
   const [picked, setPicked] = useState('');
   const [filter, setFilter] = useState<ResultStatus | ''>('');
@@ -615,6 +618,7 @@ export function TestRunView({
           }}
         />
       )}
+      {show}
       <RunStats run={run} statuses={statuses} />
       {error && <p className="error">{error}</p>}
       <div className="run-filter">

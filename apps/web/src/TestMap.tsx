@@ -68,8 +68,10 @@ export function Picture({ load, id, alt }: { load: (id: string) => Promise<strin
 
 const STATE: Record<string, { icon: string; label: string }> = {
   waiting: { icon: 'clock', label: tr('Waiting for a runner') }, running: { icon: 'play', label: tr('Running') },
-  passed: { icon: 'check', label: tr('Passed') }, failed: { icon: 'close', label: tr('Failed') }, blocked: { icon: 'warn', label: tr('Blocked') },
+  passed: { icon: 'check', label: tr('Passed') }, failed: { icon: 'close', label: tr('Failed') }, blocked: { icon: 'warn', label: tr('Blocked') }, skipped: { icon: 'arrow', label: tr('Skipped') },
 };
+/** How many steps a test in someone's code has is known only when it is over. */
+export const stepOf = (t: RunMap['tests'][number]) => (t.tool ? tr(`Step ${t.now?.step}`) : tr(`Step ${t.now?.step} of ${t.steps}`));
 export const stateOf = (status: string) => STATE[status] ?? { icon: 'open', label: status };
 
 interface View { x: number; y: number; k: number }
@@ -292,7 +294,7 @@ export function TestMap({ api, map, onPick }: { api: Api; map: RunMap; onPick: (
                     <span className="map-name">
                       <span>{t.title}</span>
                       <span className="meta">
-                        {t.status === 'running' ? (t.now ? `${tr(`Step ${t.now.step} of ${t.steps}`)} · ${said(t.now)}` : tr('Opening a browser'))
+                        {t.status === 'running' ? (t.now ? `${stepOf(t)} · ${said(t.now)}` : tr('Opening a browser'))
                           : t.status === 'waiting' ? stateOf('waiting').label
                           : `${stateOf(t.status).label}${t.route.length ? ` · ${count(new Set(t.route).size)}` : t.web ? '' : ` · ${tr('API test')}`}${t.why ? ` · ${t.why}` : ''}`}
                       </span>

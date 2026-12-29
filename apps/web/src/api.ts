@@ -1904,7 +1904,7 @@ export interface RunMap {
   pages: { path: string; picture: string | null; tests: string[]; touches: number; failed: string[]; marks: { kind: RunMapMove['kind']; target: string | null; box: number[]; tests: string[] }[] }[];
   lines: { from: string; to: string; tests: string[] }[];
   starts: { path: string; tests: string[] }[];
-  tests: { caseRef: string; title: string; feature: string; status: string; steps: number; web: boolean; shot: string | null; route: string[]; now: RunMapMove | null; /** What stopped it. */ why: string | null;
+  tests: { caseRef: string; title: string; feature: string; status: string; steps: number; web: boolean; /** For a test in someone's code: what runs it. */ tool: string | null; shot: string | null; route: string[]; now: RunMapMove | null; /** What stopped it. */ why: string | null;
     /** Its result, which its video and its live screen go by. */ id: string; /** Counts up with each new picture of its screen. */ live: number | null; filmed: boolean; tookMs: number | null; /** Its steps, while it runs. */ doing: { step: number; text: string }[] | null }[];
 }
 
@@ -2005,6 +2005,49 @@ export interface SuiteSchedule extends ScheduleBody {
   createdBy: string;
   runs: AutoRun[];
 }
+/** A git project on someone's computer, and what tests it. */
+export interface FoundProject {
+  path: string;
+  name: string;
+  branch: string;
+  tools: { tool: 'playwright' | 'jest' | 'vitest' | 'cypress'; dir: string }[];
+}
+
+export interface CodeProject extends Omit<FoundProject, 'path'> {
+  id: string;
+  /** Only its owner sees where it is. */
+  path: string | null;
+  runner: string;
+  owner: string;
+  mine: boolean;
+  /** Its runner is connected now. */
+  awake: boolean;
+  status: 'waiting' | 'reading' | 'ready' | 'failed';
+  problems: string[];
+  readAt: string | null;
+  tests: number;
+}
+
+export interface CodeProjects {
+  projects: CodeProject[];
+  /** The person's own runners that were given a folder. */
+  runners: { name: string; projects: (FoundProject & { added: boolean })[] }[];
+}
+
+/** A test in someone's code. */
+export interface CodeTest {
+  id: string;
+  projectId: string;
+  tool: 'playwright' | 'jest' | 'vitest';
+  file: string;
+  line: number | null;
+  titles: string[];
+  variant: string;
+  caseRef: string | null;
+  /** The last five times, newest first. */
+  last: { status: string; run: string }[];
+}
+
 export interface AutomationOverview {
   runners: { name: string; version: number; seenAt: string; awake: boolean }[];
   queue: { queued: number; running: number; outdated: number };
@@ -2760,6 +2803,13 @@ export class Api {
   switchSuiteSchedule = (key: string, id: string, on: boolean) =>
     this.call<SuiteSchedule>(`/projects/${key}/suite-schedules/${id}/${on ? 'resume' : 'pause'}`, { method: 'POST' });
   deleteSuiteSchedule = (key: string, id: string) => this.call(`/projects/${key}/suite-schedules/${id}`, { method: 'DELETE' });
+  codeProjects = (key: string) => this.call<CodeProjects>(`/projects/${key}/code-projects`);
+  addCodeProjects = (key: string, projects: { runner: string; path: string }[]) =>
+    this.call<CodeProjects>(`/projects/${key}/code-projects`, { method: 'POST', body: JSON.stringify({ projects }) });
+  readCodeProject = (key: string, id: string) => this.call<CodeProjects>(`/projects/${key}/code-projects/${id}/read`, { method: 'POST' });
+  removeCodeProject = (key: string, id: string) => this.call<CodeProjects>(`/projects/${key}/code-projects/${id}`, { method: 'DELETE' });
+  codeTests = (key: string) => this.call<CodeTest[]>(`/projects/${key}/code-tests`);
+  runCodeTests = (key: string, ids: string[]) => this.call<{ run: string }>(`/projects/${key}/code-runs`, { method: 'POST', body: JSON.stringify({ ids }) });
   explorations = (key: string) => this.call<ExplorationRow[]>(`/projects/${key}/explorations`);
   exploration = (key: string, id: string) => this.call<Exploration>(`/projects/${key}/explorations/${id}`);
   explore = (key: string, body: { baseUrl?: string; environmentId?: string; startPath?: string; maxPages?: number; goal?: string; firstCaseRef?: string }) =>

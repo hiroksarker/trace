@@ -1,5 +1,5 @@
 import { tr } from './i18n';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserResults, BrowserRunStart } from './BrowserRun';
 import { TestPicks } from './TestPicks';
 import { AddTestPlan, PlanView } from './RunPlans';
@@ -189,6 +189,13 @@ export function Runs({
     }
   };
 
+  // Someone sent here to see a run gets to it at once, past the ways to start another.
+  const detail = useRef<HTMLElement>(null);
+  const arrived = !!initialRun && run?.ref === initialRun && run.source === 'browser';
+  useEffect(() => {
+    if (arrived) detail.current?.scrollIntoView({ block: 'start' });
+  }, [arrived]);
+
   const failed = run?.results.filter((r) => r.status === 'failed') ?? [];
   return (
     <>
@@ -283,7 +290,7 @@ export function Runs({
           </table>
         </section>
 
-        <section className="tile run-detail">
+        <section className="tile run-detail" ref={detail}>
           {isPlan(selected) && (
             <PlanView key={selected} api={api} planRef={selected} onOpenRun={setSelected} onListChanged={() => loadRuns().catch(() => {})} canManage={canAdd} />
           )}
@@ -298,8 +305,8 @@ export function Runs({
                 onOpenRun={setSelected}
                 onOpenPlan={setSelected}
                 canManage={canAdd}
+                show={run.source === 'browser' && <BrowserResults key={run.ref} api={api} run={run} onOpenRun={setSelected} />}
               />
-              {run.source === 'browser' && <BrowserResults key={run.ref} api={api} run={run} onOpenRun={setSelected} />}
               {failed.length > 0 && (
                 <div className="triage-box">
                   <h4>Failure triage</h4>
