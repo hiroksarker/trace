@@ -9,10 +9,13 @@ import { EventsService } from '../events/events.service.js';
 import { projectByKey } from '../projects/projects.service.js';
 import { stepsForEveryRow } from '../testing/case-data.js';
 import { deleteEnvironment, environmentOf, type EnvironmentInput, listEnvironments, openVariables, saveEnvironment, type Variable } from './environments.js';
+import { firstSteps } from './first-steps.js';
 import { PHRASES, planCase, resolveUrl, runnerNeeded, VARIABLE, variablesNeeded, type BrowserAction, type CaseStep, type Plan, nameThem } from './steps.js';
 
 export const MAX_BROWSER_CASES = 200;
 const MAX_BROWSER_STEPS = 200;
+/** The oldest runner that can sign in once for a whole run. */
+const SIGNS_IN = 4;
 /** Videos kept for each test, the newest ones. */
 const KEEP_VIDEOS = 5;
 const WEBM = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
@@ -35,6 +38,8 @@ export interface StartBrowserRun {
 export interface StartedBy {
   suiteId?: string;
   scheduleId?: string;
+  /** A case that signs in. Every other case starts from where it ended. */
+  firstCaseRef?: string;
 }
 
 /** A button or field found under another name than the step gives. */
@@ -217,6 +222,7 @@ export class BrowserService {
       throw new BadRequestException('baseUrl must be an http or https address');
     }
     const known = new Set(environment?.variables.map((v) => v.name));
+    const first = by.firstCaseRef ? await firstSteps(this.db, project, by.firstCaseRef, environment) : null;
     const cases = await this.cases(this.db, project.id, project.key, dto);
     const planned: { caseRef: string; title: string; plan: Plan; blocked: string | null; id?: string }[] = [];
     let model: string | null = null;
@@ -264,9 +270,10 @@ export class BrowserService {
       );
       const name = dto.name?.trim() || `Browser run on ${new URL(baseUrl).host}`;
       const { rows } = await tx.query(
-        `INSERT INTO test_runs (project_id, number, name, source, base_url, environment_id, heal, suite_id, schedule_id)
-         VALUES ($1, $2, $3, 'browser', $4, $5, $6, $7, $8) RETURNING id, number`,
-        [project.id, counter[0].n, name, baseUrl, environment?.id ?? null, dto.heal ?? false, by.suiteId ?? null, by.scheduleId ?? null],
+        `INSERT INTO test_runs (project_id, number, name, source, base_url, environment_id, heal, suite_id, schedule_id, first_case_id, first_steps)
+         VALUES ($1, $2, $3, 'browser', $4, $5, $6, $7, $8, $9, $10) RETURNING id, number`,
+        [project.id, counter[0].n, name, baseUrl, environment?.id ?? null, dto.heal ?? false, by.suiteId ?? null, by.scheduleId ?? null,
+          first?.id ?? null, JSON.stringify(first?.plan ?? [])],
       );
       const runId = rows[0].id;
       for (const p of planned) {
@@ -281,7 +288,7 @@ export class BrowserService {
         await tx.query('INSERT INTO test_results (run_id, test_case_id) VALUES ($1, $2)', [runId, caseId]);
         await tx.query(
           'INSERT INTO browser_jobs (workspace_id, run_id, test_case_id, plan, needs) VALUES ($1, $2, $3, $4, $5)',
-          [ctx.workspaceId, runId, caseId, JSON.stringify(p.plan.steps), runnerNeeded(p.plan.steps)],
+          [ctx.workspaceId, runId, caseId, JSON.stringify(p.plan.steps), first && first.id !== caseId ? SIGNS_IN : runnerNeeded(p.plan.steps)],
         );
       }
       if (!summary.runnable) await tx.query('UPDATE test_runs SET completed_at = now() WHERE id = $1', [runId]);
@@ -337,17 +344,19 @@ export class BrowserService {
 
   private async describe(ctx: RequestContext, id: string, version: number) {
     const { rows } = await this.db.query(
-      `SELECT j.id, j.plan, j.status, r.base_url, r.number AS run_number, r.name AS run_name, r.heal, p.key,
+      `SELECT j.id, j.plan, j.status, r.base_url, r.number AS run_number, r.name AS run_name, r.heal, p.key, f.number AS first_number,
+              CASE WHEN r.first_case_id IS DISTINCT FROM j.test_case_id THEN r.first_steps ELSE '[]' END AS first_steps,
               c.number AS case_number, c.title, e.variables
        FROM browser_jobs j JOIN test_runs r ON r.id = j.run_id JOIN projects p ON p.id = r.project_id
        JOIN test_cases c ON c.id = j.test_case_id LEFT JOIN test_environments e ON e.id = r.environment_id
+       LEFT JOIN test_cases f ON f.id = r.first_case_id
        WHERE j.id = $1 AND j.workspace_id = $2`,
       [id, ctx.workspaceId],
     );
     if (!rows[0]) throw new NotFoundException('job not found');
     const j = rows[0];
     // A runner gets only the values this case uses.
-    const used = [...JSON.stringify(j.plan).matchAll(VARIABLE)].map((m) => m[1]);
+    const used = [...JSON.stringify([j.plan, j.first_steps]).matchAll(VARIABLE)].map((m) => m[1]);
     const { values, secrets } = openVariables((j.variables ?? []) as Variable[], used);
     return {
       id: j.id,
@@ -359,6 +368,8 @@ export class BrowserService {
       baseUrl: j.base_url,
       steps: j.plan as { index: number; action: string; expected: string; actions: BrowserAction[]; always?: true }[],
       ...(version >= 2 ? { variables: values, secrets, heal: j.heal as boolean } : {}),
+      // Followed once in each run; the runner keeps the sign-in to itself.
+      ...(j.first_steps.length ? { first: { caseRef: j.first_number ? formatRef('case', j.key, j.first_number) : 'the first test', steps: j.first_steps as Plan['steps'] } } : {}),
     };
   }
 

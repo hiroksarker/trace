@@ -1890,7 +1890,7 @@ export interface RunFailures {
 /** What a test did on a page. `box` is x, y, width and height, as parts of the window. */
 export interface RunMapMove {
   step: number;
-  kind: 'open' | 'click' | 'fill' | 'select' | 'check' | 'press' | 'see' | 'arrive' | 'stop';
+  kind: 'open' | 'click' | 'fill' | 'select' | 'check' | 'press' | 'hover' | 'upload' | 'see' | 'arrive' | 'stop';
   path: string;
   target: string | null;
   box: number[] | null;
@@ -1956,6 +1956,8 @@ export interface TestSuite {
   heal: boolean;
   environmentId: string | null;
   environment: string | null;
+  /** The test that signs in before the others. */
+  firstCaseRef: string | null;
   cases: number;
   schedules: number;
   runs: AutoRun[];
@@ -1967,6 +1969,7 @@ export interface TestSuiteDetail {
   tag: string | null;
   heal: boolean;
   environmentId: string | null;
+  firstCaseRef: string | null;
   cases: { ref: string; title: string; status: CaseStatus; picked: boolean }[];
 }
 export interface SuiteBody {
@@ -1976,6 +1979,7 @@ export interface SuiteBody {
   caseRefs: string[];
   environmentId: string | null;
   heal: boolean;
+  firstCaseRef: string | null;
 }
 export interface ScheduleBody {
   suiteId: string;
@@ -2732,6 +2736,11 @@ export class Api {
     this.call<BrowserPlan>(`/projects/${key}/browser-runs?dryRun=${dryRun}&ai=${ai}`, { method: 'POST', body: JSON.stringify(body) });
   browserQueue = (ref: string) => this.call<{ queued: number; running: number; done: number }>(`/runs/${ref}/browser-queue`);
   testAutomation = (key: string) => this.call<AutomationOverview>(`/projects/${key}/test-automation`);
+  /** A token of its own for a browser runner. It is shown once and can be ended like any other. */
+  runnerToken = async () => {
+    const { token } = await this.call<{ token: string }>('/tokens', { method: 'POST', body: JSON.stringify({ kind: 'agent', name: 'Browser runner', workspaceId: this.workspaceId }) });
+    return { token, workspace: this.workspaceId };
+  };
   environments = (key: string) => this.call<TestEnvironment[]>(`/projects/${key}/environments`);
   saveEnvironment = (key: string, body: { name: string; baseUrl: string; variables: { name: string; value?: string; secret: boolean }[] }, id?: string) =>
     this.call<TestEnvironment>(`/projects/${key}/environments${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });

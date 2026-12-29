@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 123 of them, made by the 73 files in [`db/migrations`](../../db/migrations), up to
-`20261229193449_test_map.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 123 of them, made by the 74 files in [`db/migrations`](../../db/migrations), up to
+`20261229203740_sign_in_once_for_a_suite.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -408,7 +408,7 @@ Which criteria a case covers.
 
 Manual, CI, browser and imported runs.
 
-**id** `uuid` · project_id `uuid` → [projects](#projects) · number `integer` · name `text` · source `text` · *release_id* `uuid` → [releases](#releases) · *sprint_id* `uuid` → [sprints](#sprints) · *commit_sha* `text` · created_at `timestamptz` · *completed_at* `timestamptz` · *base_url* `text` · *description* `text` · *closed_by* `text` · *plan_id* `uuid` → [run_plans](#run_plans) · *rerun_of* `uuid` → [test_runs](#test_runs) · *created_by* `text` · *environment_id* `uuid` → [test_environments](#test_environments) · *suite_id* `uuid` → [test_suites](#test_suites) · *schedule_id* `uuid` → [suite_schedules](#suite_schedules) · heal `boolean`
+**id** `uuid` · project_id `uuid` → [projects](#projects) · number `integer` · name `text` · source `text` · *release_id* `uuid` → [releases](#releases) · *sprint_id* `uuid` → [sprints](#sprints) · *commit_sha* `text` · created_at `timestamptz` · *completed_at* `timestamptz` · *base_url* `text` · *description* `text` · *closed_by* `text` · *plan_id* `uuid` → [run_plans](#run_plans) · *rerun_of* `uuid` → [test_runs](#test_runs) · *created_by* `text` · *environment_id* `uuid` → [test_environments](#test_environments) · *suite_id* `uuid` → [test_suites](#test_suites) · *schedule_id* `uuid` → [suite_schedules](#suite_schedules) · heal `boolean` · *first_case_id* `uuid` → [test_cases](#test_cases) · first_steps `jsonb`
 
 ### test_results
 
@@ -492,7 +492,7 @@ Where an app under test runs, with its values. Secrets are encrypted.
 
 Named sets of tests to run together.
 
-**id** `uuid` · project_id `uuid` → [projects](#projects) · name `text` · description `text` · *tag* `text` · *environment_id* `uuid` → [test_environments](#test_environments) · heal `boolean` · created_by `text` · created_at `timestamptz` · updated_at `timestamptz`
+**id** `uuid` · project_id `uuid` → [projects](#projects) · name `text` · description `text` · *tag* `text` · *environment_id* `uuid` → [test_environments](#test_environments) · heal `boolean` · created_by `text` · created_at `timestamptz` · updated_at `timestamptz` · *first_case_id* `uuid` → [test_cases](#test_cases)
 
 ### test_suite_cases
 

@@ -61,7 +61,7 @@ export const COPY: Record<string, CopyTable> = {
   criterion_coverage: { key: ['criterion_id', 'test_case_id'], via: ['test_case_id', 'test_cases'], prune: true },
   case_items: { key: ['test_case_id', 'work_item_id'], via: ['test_case_id', 'test_cases'], prune: true },
   run_plans: { number: { ref: 'PLAN-', next: 'next_plan_number' } },
-  test_runs: { number: { ref: 'RUN-', next: 'next_run_number' }, later: ['rerun_of'], skip: ['environment_id', 'suite_id', 'schedule_id', 'heal'] },
+  test_runs: { number: { ref: 'RUN-', next: 'next_run_number' }, later: ['rerun_of'], skip: ['environment_id', 'suite_id', 'schedule_id', 'heal', 'first_case_id', 'first_steps'] },
   test_results: { via: ['run_id', 'test_runs'] },
   test_result_rows: { key: ['result_id', 'position'], via: ['result_id', 'test_results'] },
   result_shots: { via: ['result_id', 'test_results'], file: { column: 'data' } },

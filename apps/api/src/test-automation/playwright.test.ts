@@ -25,3 +25,19 @@ test('a suite as a Playwright file that parses, with nothing a case says able to
   assert.match(out, /test\.fixme\("WEB-TC-3 Later"/);
   assert.match(out, /"user": process\.env\.TEST_USER \?\? ''/);
 });
+
+test('a suite that signs in first, with rows, files and pop-ups', () => {
+  const plan = planCase([
+    { action: 'Use a phone screen; accept the pop-up; click "Delete" in the row with "Latte"', expected: 'See "Sold out" in the "Tea" row' },
+    { action: 'Upload "menu.csv" to "Import"; hover over "Account"; scroll to the bottom; type "2" into "Quantity" in the card for "Pasta"' },
+  ]);
+  assert.deepEqual(plan.problems, []);
+  const signIn = { ref: 'WEB-TC-1', title: 'Sign in', blocked: null, plan: planCase([{ action: 'Go to "/login"; type "{{password}}" into "Password"' }]) };
+  const out = toPlaywright('Smoke', null, [signIn, { ref: 'WEB-TC-2', title: 'Order', blocked: null, plan }], ['password'], signIn);
+  transformSync(out, { loader: 'ts' });
+  assert.equal(out.match(/await signIn\(page\);/g)?.length, 1, 'the test that signs in does not sign in twice');
+  assert.match(out, /async function signIn\(page: Page\) \{\n  const v = variables\(\);/);
+  assert.match(out, /await nearClickable\(page, "Delete", "Latte"\)\.click\(\)/);
+  assert.match(out, /nearField\(page, "Quantity", "Pasta"\)\.fill\("2"\)/);
+  assert.match(out, /page\.once\('dialog', \(d\) => d\.accept\(\)\)/);
+});

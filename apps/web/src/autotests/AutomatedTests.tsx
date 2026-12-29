@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Api, AutomationOverview } from '../api';
 import { Icon } from '../icons';
 import { STATUS } from '../TestRun';
+import { ConnectRunner } from './ConnectRunner';
 import { cadence, errorOf, outcome, when } from './shared';
 
 type View = (view: string, params?: Record<string, string>) => void;
@@ -11,16 +12,17 @@ type View = (view: string, params?: Record<string, string>) => void;
 export function AutomatedTests({ api, projectKey, onOpenRun, onView }: { api: Api; projectKey: string; onOpenRun: (ref: string) => void; onView: View }) {
   const [o, setO] = useState<AutomationOverview | null>(null);
   const [error, setError] = useState('');
+  const [connecting, setConnecting] = useState(false);
   useEffect(() => {
     let gone = false;
     const load = () => api.testAutomation(projectKey).then((x) => !gone && (setO(x), setError('')), (e) => !gone && setError(errorOf(e)));
     void load();
-    const timer = setInterval(() => document.visibilityState === 'visible' && void load(), 15_000);
+    const timer = setInterval(() => document.visibilityState === 'visible' && void load(), connecting ? 3000 : 15_000);
     return () => {
       gone = true;
       clearInterval(timer);
     };
-  }, [api, projectKey]);
+  }, [api, projectKey, connecting]);
   if (!o) return error ? <p className="error">{error}</p> : <p className="meta">Loading…</p>;
 
   const finished = o.runs.filter((r) => outcome(r) !== 'waiting');
@@ -29,7 +31,8 @@ export function AutomatedTests({ api, projectKey, onOpenRun, onView }: { api: Ap
   const awake = o.runners.some((r) => r.awake);
   return (
     <div className="tm-page autotests">
-      {!awake && <NoRunner waiting={o.queue.queued} known={o.runners[0]?.seenAt} />}
+      {connecting ? <ConnectRunner api={api} awake={o.runners.filter((r) => r.awake).map((r) => r.name)} onClose={() => setConnecting(false)} />
+        : !awake && <NoRunner waiting={o.queue.queued} known={o.runners[0]?.seenAt} onConnect={() => setConnecting(true)} />}
       {awake && o.queue.outdated > 0 && (
         <p className="auto-banner"><Icon name="warn" /> <span>{o.queue.outdated} test{o.queue.outdated === 1 ? '' : 's'} need a newer runner than the one connected. Update the runner to run API steps and variables.</span></p>
       )}
@@ -104,6 +107,7 @@ export function AutomatedTests({ api, projectKey, onOpenRun, onView }: { api: Ap
                   <span className="meta">{r.awake ? 'Ready' : tr(`Last seen ${when(r.seenAt)}`)}</span>
                 </div>
               ))}
+              {!connecting && <button className="link" onClick={() => { setConnecting(true); window.scrollTo({ top: 0 }); }}>Connect another</button>}
             </section>
           )}
         </div>
@@ -150,16 +154,16 @@ function Trend({ runs, onOpenRun }: { runs: AutomationOverview['runs']; onOpenRu
   );
 }
 
-function NoRunner({ waiting, known }: { waiting: number; known?: string }) {
+function NoRunner({ waiting, known, onConnect }: { waiting: number; known?: string; onConnect: () => void }) {
   return (
     <div className="auto-banner">
       <Icon name="warn" />
       <div>
         <b>{waiting ? tr(`${waiting} test${waiting === 1 ? '' : 's'} waiting for a runner`) : known ? 'No runner is connected right now' : 'Connect a runner to run tests'}</b>
         <p>
-          A runner opens the browser and follows the steps. With Docker, start one with <code>docker compose --profile runner up -d</code>. The Mac
-          app starts its own when there is something to run.
+          A runner opens the browser and follows the steps. The Mac app starts its own when there is something to run.
         </p>
+        <button className="primary" onClick={onConnect}>Connect a runner</button>
       </div>
     </div>
   );

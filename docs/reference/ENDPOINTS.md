@@ -602,8 +602,8 @@ them, with examples.
 | GET | `/v1/projects/:key/test-automation` | `browse` | Runners, the last 30 days of automated runs, flaky tests, and what waits for a person. |  |
 | GET | `/v1/projects/:key/suites` | `browse` | List: suites |  |
 | GET | `/v1/projects/:key/suites/:id` | `browse` | Suite: suites |  |
-| POST | `/v1/projects/:key/suites` | `manage_runs` | Add suite | Body: `name`, `description?`, `tag?`, `caseRefs?`, `environmentId?`, `heal?` |
-| PUT | `/v1/projects/:key/suites/:id` | `manage_runs` | Change suite | Body: `name`, `description?`, `tag?`, `caseRefs?`, `environmentId?`, `heal?` |
+| POST | `/v1/projects/:key/suites` | `manage_runs` | Add suite | Body: `name`, `description?`, `tag?`, `caseRefs?`, `environmentId?`, `heal?`, `firstCaseRef?` |
+| PUT | `/v1/projects/:key/suites/:id` | `manage_runs` | Change suite | Body: `name`, `description?`, `tag?`, `caseRefs?`, `environmentId?`, `heal?`, `firstCaseRef?` |
 | DELETE | `/v1/projects/:key/suites/:id` | `manage_runs` | Delete suite |  |
 | POST | `/v1/projects/:key/suites/:id/run` | `manage_runs` | Runs a suite now. dryRun shows how its steps read. | Query: `dryRun?`<br>Body: `environmentId?`, `name?` |
 | GET | `/v1/projects/:key/suites/:id/playwright` | `browse` | The suite as a Playwright test file, with variables read from the environment and no secrets in it. |  |

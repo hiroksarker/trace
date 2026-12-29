@@ -858,6 +858,18 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   if [ "$(call GET /v1/ai/settings | jq -r .configured)" = true ]; then
     expect "a journey with a button the app doesn't have is left out" "$(call POST $T/explorations/$X/ai-drafts | jq -r '[.added, .dropped] | join(" ")')" "1 1"
   fi
+  # Signing in once for a suite, and the steps that need more than a click.
+  KT() { call POST $T/cases "{\"title\":\"$1\",\"tags\":[\"kitchen-$n\"],\"steps\":$2}" | jq -r .ref; }
+  KT "Mark an order ready" '[{"action":"Go to \"/kitchen\"; click \"Mark ready\" in the row with \"Noor\"","expected":"See \"Noor'"'"'s order is ready\"; not see \"Pepperoni\""}]' >/dev/null
+  KT "Import prices" '[{"action":"Go to \"/kitchen\""},{"action":"Upload \"prices.csv\" to \"Import prices\"","data":"pizza,price\nMargherita,12.5\nPepperoni,14","expected":"See \"2 prices imported from prices.csv\""}]' >/dev/null
+  KT "Clear all, on a phone" '[{"action":"Use a phone screen; go to \"/kitchen\"","expected":"See \"Tap an order to open it\""},{"action":"Accept the pop-up; click \"Clear all orders\"","expected":"See \"No orders waiting\""}]' >/dev/null
+  KS=$(call POST $T/suites "{\"name\":\"Kitchen\",\"tag\":\"kitchen-$n\",\"environmentId\":\"$TE\",\"firstCaseRef\":\"$T1\"}" | jq -r .id)
+  expect "a suite remembers the test it signs in with" "$(call GET $T/suites/$KS | jq -r .firstCaseRef)" "$T1"
+  IN=$(curl -fsS "$SHOP/logins")
+  KR=$(call POST $T/suites/$KS/run '{}' | jq -r .run)
+  expect "an older runner isn't given tests that start signed in" "$(curl -fsS -X POST "$API/v1/runner/claim" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS" -H 'x-trace-runner: 3' -H 'content-type: application/json' -d '{"runner":"old"}' | jq -r .job)" null
+  run_queue
+  expect "three tests run signed in, after one sign-in" "$(call GET /v1/runs/$KR | jq -r '.summary.passed') $(($(curl -fsS "$SHOP/logins") - IN))" "3 1"
   # Pictures: the first waits for a person, a page that changed fails its test without stopping it, and a bug stays one.
   V1=$(call POST $T/cases "{\"title\":\"Cart looks right\",\"tags\":[\"look-$n\"],\"steps\":[{\"action\":\"Go to \\\"/cart\\\"\",\"expected\":\"Page looks like \\\"Cart\\\"\"},{\"action\":\"Click \\\"Apply\\\"\",\"expected\":\"See \\\"Coupon not found\\\"\"}]}" | jq -r .ref)
   VS=$(call POST $T/suites "{\"name\":\"Looks\",\"tag\":\"look-$n\",\"environmentId\":\"$TE\"}" | jq -r .id)

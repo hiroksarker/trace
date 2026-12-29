@@ -13,6 +13,8 @@ export class SuiteDto {
   @IsOptional() @IsUUID() environmentId?: string | null;
   /** Find a renamed button or field again, and ask a person about it. On unless turned off. */
   @IsOptional() @IsBoolean() heal?: boolean;
+  /** A case that signs in, such as `WEB-TC-1`: followed once in each run, and every other test starts signed in. */
+  @IsOptional() @IsString() @Length(1, 30) firstCaseRef?: string | null;
 }
 
 export class RunSuiteDto {

@@ -170,6 +170,13 @@ const SHOTS = {
   'browser-run': { steps: [tests, side('Test runs & results'), text('Pizza shop in Chrome'), view('List'), async (p) => p.locator('.bcase-head').nth(1).click(), to(/^Ran against/)] },
   autotests: { steps: [tests, side('Automated tests')], size: { width: 1536, height: 1120 } },
   suites: { steps: [tests, side('Test suites')] },
+  'connect-runner': {
+    // No real token in a picture.
+    before: (p) => p.route('**/v1/tokens', (r) => r.fulfill({ json: { token: 'trc_this-is-made-up' } })),
+    steps: [tests, side('Automated tests'), button(/Connect (a runner|another)/), button('Make the command')], size: { width: 1536, height: 820 },
+  },
+  'suite-sign-in': { steps: [tests, side('Test suites'), text('signs in once with'), async (p) => p.locator('section.tile', { hasText: 'signs in once with' }).getByRole('button', { name: 'Edit' }).click(), async (p) => p.getByText('Sign in once with this test').scrollIntoViewIfNeeded(), wait(500)], size: { width: 1536, height: 900 } },
+  'kitchen-run': { steps: [tests, side('Automated tests'), button(/Kitchen on Staging/), view('List'), async (p) => p.getByText('Clear the orders on a phone').last().click(), button('Watch the video'), wait(2000)], size: { width: 1536, height: 940 } },
   'test-schedules': { steps: [tests, side('Schedules')], size: { width: 1536, height: 760 } },
   'explore-app': { steps: [tests, side('Explore an app')], size: { width: 1536, height: 1050 } },
   heals: { steps: [tests, side('Healed steps')], size: { width: 1536, height: 620 } },
@@ -246,6 +253,7 @@ const take = async ([name, shot]) => {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   try {
+    await shot.before?.(page);
     await page.goto(`${URL_}/${shot.query ?? ''}`);
     await page.waitForTimeout(who ? 1800 : 900);
     for (const step of shot.steps ?? []) {

@@ -7,14 +7,21 @@
  */
 export type BrowserAction =
   | { do: 'goto'; url: string }
-  | { do: 'click'; target: string }
-  | { do: 'fill'; target: string; value: string }
-  | { do: 'select'; target: string; value: string }
-  | { do: 'check'; target: string }
-  | { do: 'uncheck'; target: string }
+  | { do: 'click'; target: string; within?: string }
+  | { do: 'doubleClick'; target: string; within?: string }
+  | { do: 'rightClick'; target: string; within?: string }
+  | { do: 'hover'; target: string; within?: string }
+  | { do: 'fill'; target: string; value: string; within?: string }
+  | { do: 'select'; target: string; value: string; within?: string }
+  | { do: 'check'; target: string; within?: string }
+  | { do: 'uncheck'; target: string; within?: string }
+  | { do: 'upload'; target: string; file: string; content?: string }
+  | { do: 'scroll'; target?: string }
+  | { do: 'popup'; accept: boolean; answer?: string }
+  | { do: 'screen'; width: number; height: number }
   | { do: 'press'; key: string }
   | { do: 'wait'; ms: number }
-  | { do: 'see'; text: string }
+  | { do: 'see'; text: string; within?: string }
   | { do: 'notSee'; text: string }
   | { do: 'url'; contains: string }
   | { do: 'title'; contains: string }
@@ -47,11 +54,27 @@ interface Rule {
 
 const re = (s: string) => new RegExp(`^${s}$`, 'i');
 const THE = '(?:the\\s+)?';
+const CONTROL = '(?:\\s+(?:button|link|tab|item|menu item|icon|option|field|box|input|image|text))?';
+
+/** Window sizes by the kind of device they stand for. */
+export const SCREENS: Record<string, [width: number, height: number]> = { phone: [390, 844], mobile: [390, 844], tablet: [820, 1180], desktop: [1280, 800], laptop: [1280, 800], computer: [1280, 800] };
+const between = (n: string, least: number, most: number) => Math.min(Math.max(Number(n), least), most);
+const POPUP = '(?:the\\s+)?(?:next\\s+)?(?:pop-?\\s?up|dialog|alert|confirmation|prompt)';
 
 /** Things to do. Order matters: "press Enter" is a key, "press "Save"" a click. */
 const DO: Rule[] = [
   { re: re(`(?:go to|open|visit|navigate to|load)\\s+${THE}(?:page\\s+)?(?:${Q}|(\\S+))`), make: (m) => ({ do: 'goto', url: q(m, 1) ?? m[5] }) },
   { re: re(`(?:press|hit)\\s+${THE}(enter|return|tab|escape|esc|space|backspace)(?:\\s+key)?`), make: (m) => ({ do: 'press', key: KEYS[m[1].toLowerCase()] }) },
+  { re: re(`double[-\\s]?click\\s+(?:on\\s+)?${THE}${Q}${CONTROL}`), make: (m) => ({ do: 'doubleClick', target: q(m, 1) }) },
+  { re: re(`right[-\\s]?click\\s+(?:on\\s+)?${THE}${Q}${CONTROL}`), make: (m) => ({ do: 'rightClick', target: q(m, 1) }) },
+  { re: re(`(?:hover|point|move the mouse)\\s+(?:over|on|at|to)\\s+${THE}${Q}${CONTROL}`), make: (m) => ({ do: 'hover', target: q(m, 1) }) },
+  { re: re(`(?:upload|attach)\\s+(?:the\\s+file\\s+|an?\\s+file\\s+(?:called\\s+|named\\s+)?)?${Q}\\s+(?:to|into|in|with|using)\\s+${THE}${Q}${CONTROL}`), make: (m) => ({ do: 'upload', target: q(m, 5), file: q(m, 1) }) },
+  { re: re(`scroll\\s+(?:down\\s+)?to\\s+(?:the\\s+)?(?:bottom|end)(?:\\s+of\\s+the\\s+page)?`), make: () => ({ do: 'scroll' }) },
+  { re: re(`scroll\\s+(?:down\\s+|up\\s+)?to\\s+${THE}${Q}${CONTROL}`), make: (m) => ({ do: 'scroll', target: q(m, 1) }) },
+  { re: re(`(accept|confirm|ok|dismiss|cancel)\\s+${POPUP}`), make: (m) => ({ do: 'popup', accept: !/^(?:dismiss|cancel)$/i.test(m[1]) }) },
+  { re: re(`answer\\s+${POPUP}\\s+with\\s+${Q}`), make: (m) => ({ do: 'popup', accept: true, answer: q(m, 1) }) },
+  { re: re(`(?:use|switch to|set)\\s+(?:an?\\s+|the\\s+)?(?:screen\\s+(?:size\\s+)?(?:to|of)\\s+(?:an?\\s+)?)?(phone|mobile|tablet|desktop|laptop|computer)(?:[-\\s]+(?:screen|size|view)){0,2}`), make: (m) => { const [width, height] = SCREENS[m[1].toLowerCase()]; return { do: 'screen', width, height }; } },
+  { re: re(`(?:use|switch to|set)\\s+(?:an?\\s+|the\\s+)?screen\\s+(?:size\\s+)?(?:to\\s+|of\\s+)?(\\d{3,4})\\s*(?:x|×|by)\\s*(\\d{3,4})`), make: (m) => ({ do: 'screen', width: between(m[1], 240, 2560), height: between(m[2], 240, 1600) }) },
   { re: re(`(?:click|tap|press|hit)\\s+(?:on\\s+)?${THE}${Q}(?:\\s+(?:button|link|tab|item|menu item|icon|option))?`), make: (m) => ({ do: 'click', target: q(m, 1) }) },
   { re: re(`(?:type|enter|input)\\s+${Q}\\s+(?:in|into|in the|into the)\\s+${THE}${Q}(?:\\s+(?:field|box|input))?`), make: (m) => ({ do: 'fill', target: q(m, 5), value: q(m, 1) }) },
   { re: re(`(?:fill(?:\\s+in)?|set)\\s+${THE}${Q}(?:\\s+(?:field|box|input))?\\s+(?:with|to)\\s+${Q}`), make: (m) => ({ do: 'fill', target: q(m, 1), value: q(m, 5) }) },
@@ -150,8 +173,18 @@ export function sentences(text: string): string[] {
   return out.map((s) => s.trim().replace(/[.!]+$/, '').trim()).filter(Boolean);
 }
 
+const PART = '(?:row|item|card|line|section|dialog)';
+/** "... in the row with "Latte"" and "... in the "Latte" row": which of several alike is meant. */
+const WITHIN = [new RegExp(`^(.+?)\\s+(?:in|on|from|inside)\\s+(?:the\\s+)?${PART}\\s+(?:with|for|of|containing|called|named|that says)\\s+${Q}$`, 'i'), new RegExp(`^(.+?)\\s+(?:in|on|from|inside)\\s+(?:the\\s+)?${Q}\\s+${PART}$`, 'i')];
+const PLACED = new Set<BrowserAction['do']>(['click', 'doubleClick', 'rightClick', 'hover', 'fill', 'select', 'check', 'uncheck', 'see']);
+
 function readOne(sentence: string, rules: Rule[][]): BrowserAction | null {
   const s = sentence.replace(/\s+/g, ' ').replace(/^(?:and|then|now|finally|first)\s+/i, '');
+  for (const w of WITHIN) {
+    const m = w.exec(s);
+    const a = m && readOne(m[1], rules);
+    if (a && PLACED.has(a.do) && !('within' in a)) return { ...a, within: q(m, 2) } as BrowserAction;
+  }
   for (const list of rules) {
     for (const r of list) {
       const m = r.re.exec(s);
@@ -219,12 +252,14 @@ export function variablesNeeded(steps: { actions: BrowserAction[] }[]): string[]
 
 const API_ACTIONS = new Set(['request', 'header', 'status', 'json', 'body', 'notBody', 'faster', 'save']);
 
+const NEWEST = new Set<BrowserAction['do']>(['doubleClick', 'rightClick', 'hover', 'upload', 'scroll', 'popup', 'screen']);
+
 /**
  * The oldest runner that can follow a plan. A runner from before API steps would skip what it doesn't know
  * and call the case passed, so it is never given one.
  */
-export const runnerNeeded = (steps: { actions: BrowserAction[]; always?: boolean }[]): 1 | 2 | 3 =>
-  steps.some((s) => s.actions.some((a) => a.do === 'looks')) ? 3 : steps.some((s) => s.always || s.actions.some((a) => API_ACTIONS.has(a.do) || /\{\{/.test(JSON.stringify(a)))) ? 2 : 1;
+export const runnerNeeded = (steps: { actions: BrowserAction[]; always?: boolean }[]): 1 | 2 | 3 | 4 =>
+  steps.some((s) => s.actions.some((a) => NEWEST.has(a.do) || 'within' in a)) ? 4 : steps.some((s) => s.actions.some((a) => a.do === 'looks')) ? 3 : steps.some((s) => s.always || s.actions.some((a) => API_ACTIONS.has(a.do) || /\{\{/.test(JSON.stringify(a)))) ? 2 : 1;
 
 const CLEANUP = /^(?:clean\s?up|always)\s*:\s*/i;
 
@@ -253,6 +288,9 @@ export function planCase(steps: CaseStep[]): Plan {
         }
         request.body = data;
       }
+      // For a file, the box holds what is in it.
+      const upload = data ? actions.find((x) => x.do === 'upload') : undefined;
+      if (upload?.do === 'upload') upload.content = data;
       plan.steps.push({ index: i + 1, action, expected, actions, ...(CLEANUP.test(action) ? { always: true as const } : {}) });
     }
     else plan.problems.push({ index: i + 1, action, expected, reason: (a.ok ? null : a.reason) ?? (e as { reason: string }).reason });
@@ -275,6 +313,12 @@ export const PHRASES = [
   'Fill "Email" with "ann@example.com"',
   'Select "Large" from "Size"',
   'Check "Remember me" / Uncheck "Remember me"',
+  'Click "Delete" in the row with "Latte" (one of several alike: works for click, type, select, check, hover and see; also "card", "item" and "section")',
+  'Double-click "Latte" / Right-click "Latte" / Hover over "Account"',
+  'Upload "receipt.pdf" to "Attach a file" (the field or button that takes the file)',
+  'Scroll to "Reviews" / Scroll to the bottom',
+  'Accept the pop-up / Dismiss the pop-up / Answer the pop-up with "Ann" (written before the step that opens the browser\'s own pop-up)',
+  'Use a phone screen (or tablet, desktop) / Use a screen of 1440 x 900',
   'Press Enter (or Tab, Escape)',
   'Wait 2 seconds / Wait for "Order placed"',
   'See "Welcome back" / Not see "Error"',

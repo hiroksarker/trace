@@ -129,3 +129,26 @@ test('reads a page to compare with its approved picture', () => {
   const plan = planCase([{ action: 'Go to "/cart"', expected: 'Page looks like "Cart"' }]);
   assert.equal(runnerNeeded(plan.steps), 3, 'an older runner would not know the step');
 });
+
+test('files, pop-ups, screens, and one of several alike', () => {
+  assert.deepEqual(one('Click "Delete" in the row with "Latte"'), [{ do: 'click', target: 'Delete', within: 'Latte' }]);
+  assert.deepEqual(one('Click the "Delete" button in the "Latte" row, then see "Gone" in the section called "Orders"'), [
+    { do: 'click', target: 'Delete', within: 'Latte' }, { do: 'see', text: 'Gone', within: 'Orders' },
+  ]);
+  assert.deepEqual(one('Type "2" into "Quantity" in the card for "Latte"'), [{ do: 'fill', target: 'Quantity', value: '2', within: 'Latte' }]);
+  assert.deepEqual(one('Select "Large" from "Size"'), [{ do: 'select', target: 'Size', value: 'Large' }]);
+  assert.deepEqual(one('Double-click "Latte"; right click on the "Latte" link; hover over the "Account" menu item'), [
+    { do: 'doubleClick', target: 'Latte' }, { do: 'rightClick', target: 'Latte' }, { do: 'hover', target: 'Account' },
+  ]);
+  assert.deepEqual(one('Upload "menu.csv" to "Import"; attach the file "a.png" to the "Photo" field'), [{ do: 'upload', target: 'Import', file: 'menu.csv' }, { do: 'upload', target: 'Photo', file: 'a.png' }]);
+  assert.deepEqual(one('Scroll to "Reviews"; scroll to the bottom of the page'), [{ do: 'scroll', target: 'Reviews' }, { do: 'scroll' }]);
+  assert.deepEqual(one('Accept the pop-up; cancel the next dialog; answer the prompt with "Ann"'), [
+    { do: 'popup', accept: true }, { do: 'popup', accept: false }, { do: 'popup', accept: true, answer: 'Ann' },
+  ]);
+  assert.deepEqual(one('Use a phone screen; switch to tablet; set the screen size to desktop; use a screen of 1440 x 900'), [
+    { do: 'screen', width: 390, height: 844 }, { do: 'screen', width: 820, height: 1180 }, { do: 'screen', width: 1280, height: 800 }, { do: 'screen', width: 1440, height: 900 },
+  ]);
+  for (const action of ['Hover over "Account"', 'Click "Delete" in the "Latte" row']) assert.equal(runnerNeeded(planCase([{ action }]).steps), 4, action);
+  const file = planCase([{ action: 'Upload "menu.csv" to "Import"', data: 'name,price\nLatte,4' }]).steps[0].actions[0];
+  assert.deepEqual(file, { do: 'upload', target: 'Import', file: 'menu.csv', content: 'name,price\nLatte,4' });
+});
