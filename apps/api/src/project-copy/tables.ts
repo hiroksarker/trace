@@ -66,6 +66,8 @@ export const COPY: Record<string, CopyTable> = {
   test_result_rows: { key: ['result_id', 'position'], via: ['result_id', 'test_results'] },
   result_shots: { via: ['result_id', 'test_results'], file: { column: 'data' } },
   result_videos: { key: ['result_id'], via: ['result_id', 'test_results'], file: { column: 'data' } },
+  result_moves: { key: ['result_id', 'seq'], via: ['result_id', 'test_results'] },
+  run_pages: { via: ['run_id', 'test_runs'], file: { column: 'data' } },
   run_triage: { key: ['run_id'], via: ['run_id', 'test_runs'] },
   test_charters: {},
   release_briefs: { via: ['release_id', 'releases'] },

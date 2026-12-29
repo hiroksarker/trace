@@ -886,6 +886,10 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   why
   expect "a new failure says what the server answered, and where it last passed" "$(echo "$WHY" | jq -r '.failures[0] | [.change, .cause, .confidence, .lastPassed, (.reason | test("POST /order answered 500"))] | join(" ")')" "new product_bug high $FIRST true"
   expect "the fix prompt has the failed step and the request" "$(echo "$WHY" | jq -r '.prompt | [test("\\[failed\\] Click \"Place order\""), test("Request: POST /order answered 500")] | join(" ")')" "true true"
+  MAP=$(call GET /v1/runs/$BR/map)
+  expect "the map has each page once, the way between them and where the test failed" "$(echo "$MAP" | jq -c '[[.pages[] | [.path, .touches, (.failed | length), (.picture | length)]], [.lines[] | "\(.from) \(.to)"], .tests[0].route, .finished]')" '[[["/cart",1,0,36],["/order",0,1,36]],["/cart /order"],["/cart","/order"],true]'
+  PAGE=$(echo "$MAP" | jq -r '.pages[0].picture')
+  expect "a page's picture can be seen by members only" "$(curl -s -o /dev/null -w '%{content_type}' "$API/v1/run-pages/$PAGE" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS") $(TOKEN='' status GET /v1/run-pages/$PAGE) $(TOKEN='' status GET /v1/runs/$BR/map)" "image/jpeg 401 401"
   VIDEO=$(echo "$WHY" | jq -r --arg c "$B1" '.videos[$c]')
   expect "the video can be watched by members only" "$(curl -s -o /dev/null -w '%{content_type}' "$API/v1/videos/$VIDEO" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS") $(TOKEN='' status GET /v1/videos/$VIDEO)" "video/webm 401"
   why

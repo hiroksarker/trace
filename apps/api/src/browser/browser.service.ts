@@ -323,6 +323,12 @@ export class BrowserService {
         `UPDATE browser_jobs SET status = 'running', claimed_by = $2, claimed_at = now() WHERE id = $1`,
         [rows[0].id, runner],
       );
+      // One that a runner went quiet on starts over.
+      await tx.query(
+        `DELETE FROM result_moves WHERE result_id IN (
+           SELECT r.id FROM test_results r JOIN browser_jobs j ON j.run_id = r.run_id AND j.test_case_id = r.test_case_id WHERE j.id = $1)`,
+        [rows[0].id],
+      );
       return rows[0].id as string;
     });
     if (!job) return { job: null };

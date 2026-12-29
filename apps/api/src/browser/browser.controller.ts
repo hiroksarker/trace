@@ -2,10 +2,12 @@ import { Body, Controller, Delete, Get, Headers, Param, ParseEnumPipe, ParseIntP
 import { Perm } from '../access/permissions.js';
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min, ValidateNested,
 } from 'class-validator';
 import { Ctx, type RequestContext } from '../common/context.js';
 import { FailuresService } from './failures.service.js';
+import { MOVE_KINDS, type MoveKind } from './run-map.js';
+import { RunMapService } from './run-map.service.js';
 import { PicturesService } from './pictures.service.js';
 import { BrowserService, MAX_BROWSER_CASES } from './browser.service.js';
 
@@ -63,6 +65,21 @@ export class DecidePictureDto {
   @IsString() @Length(1, 64) version!: string;
 }
 
+export class MoveDto {
+  @IsInt() @Min(0) @Max(20_000) seq!: number;
+  @IsInt() @Min(0) @Max(1000) step!: number;
+  @IsIn(MOVE_KINDS) kind!: MoveKind;
+  /** The page, such as /orders/:id. */
+  @IsString() @Length(1, 300) page!: string;
+  @IsOptional() @IsString() @Length(0, 300) target?: string;
+  /** x, y, width and height, as parts of the window. */
+  @IsOptional() @IsArray() @ArrayMinSize(4) @ArrayMaxSize(4) @IsNumber({}, { each: true }) @Min(-1000, { each: true }) @Max(1000, { each: true }) box?: number[];
+}
+
+export class MovesDto {
+  @IsArray() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => MoveDto) moves!: MoveDto[];
+}
+
 export class ClaimDto {
   /** A name for this runner, shown on the results it records. */
   @IsOptional() @IsString() @Length(1, 60) runner?: string;
@@ -104,6 +121,7 @@ export class BrowserController {
     private readonly browser: BrowserService,
     private readonly pictures: PicturesService,
     private readonly failures: FailuresService,
+    private readonly maps: RunMapService,
   ) {}
 
   /** Plans the cases and queues the readable ones for a runner. dryRun shows the plan only. */
@@ -231,6 +249,32 @@ export class BrowserController {
     const data = await this.browser.video(ctx, id);
     res.set({ 'cache-control': 'private, max-age=86400' });
     return new StreamableFile(data, { type: 'video/webm' });
+  }
+
+  /** What a running test just did, and on which page. */
+  @Post('runner/jobs/:id/moves')
+  addMoves(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() dto: MovesDto) {
+    return this.maps.addMoves(ctx, id, dto.moves);
+  }
+
+  /** What a page looks like, as a JPEG. The first picture of each page in a run is kept. */
+  @Post('runner/jobs/:id/pages')
+  addPage(@Ctx() ctx: RequestContext, @Param('id') id: string, @Req() req: { body: Buffer }, @Query('path') path?: string) {
+    return this.maps.addPage(ctx, id, path, req.body);
+  }
+
+  /** The pages a browser run went to, the ways between them, and where each test is now. */
+  @Get('runs/:ref/map')
+  runMap(@Ctx() ctx: RequestContext, @Param('ref') ref: string) {
+    return this.maps.ofRun(ctx, ref);
+  }
+
+  /** The picture of a page on a run's map. */
+  @Get('run-pages/:id')
+  async pagePicture(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Res({ passthrough: true }) res: { set(h: Record<string, string>): void }) {
+    const data = await this.maps.page(ctx, id);
+    res.set({ 'cache-control': 'private, max-age=86400' });
+    return new StreamableFile(data, { type: 'image/jpeg' });
   }
 
   /** What failed in a browser run and why, what failed or was fixed since the time before, and a prompt for a coding agent. */

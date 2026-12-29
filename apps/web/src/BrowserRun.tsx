@@ -1,6 +1,7 @@
 import { tr } from './i18n';
 import { PictureDialog } from './PictureCompare';
 import { SinceLastTime, StepProblems, useFailures, WhyItFailed } from './RunFailures';
+import { TestMap, useRunMap } from './TestMap';
 import { StepPlayer, VideoPlayer } from './StepPlayer';
 import { useEffect, useState } from 'react';
 import type { Api, BrowserPlan, RunDetail, StepEvidence } from './api';
@@ -183,6 +184,18 @@ export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDeta
   const [playing, setPlaying] = useState('');
   const played = run.results.find((r) => r.caseRef === playing);
   const found = useFailures(api, run);
+  const map = useRunMap(api, run);
+  const show = (ref: string) => {
+    setOpenCase(ref);
+    setShown('list');
+    requestAnimationFrame(() => document.getElementById(`result-${ref}`)?.scrollIntoView({ block: 'nearest' }));
+  };
+  const [shown, setShown] = useState<'map' | 'list'>(() => (localStorage.getItem('trace.run.view') === 'list' ? 'list' : 'map'));
+  const pick = (v: 'map' | 'list') => {
+    setShown(v);
+    localStorage.setItem('trace.run.view', v);
+  };
+  const mapped = !!map && shown === 'map';
   const why = new Map(found?.failures.map((f) => [f.caseRef, f]));
   const close = () => setPlaying('');
   const waiting = run.results.filter((r) => r.status === 'untested').length;
@@ -193,8 +206,15 @@ export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDeta
         {waiting ? ` · ${waiting} waiting for a runner` : ''}
       </p>
       {found && <SinceLastTime found={found} />}
-      {run.results.map((r) => (
-        <article key={r.caseRef} className={`bcase ${r.status}`}>
+      {map && (
+        <div className="pic-modes run-views" role="radiogroup" aria-label="Show the tests as">
+          <button role="radio" aria-checked={!mapped} onClick={() => pick('list')}>List</button>
+          <button role="radio" aria-checked={mapped} onClick={() => pick('map')}>Map</button>
+        </div>
+      )}
+      {mapped && <TestMap api={api} map={map} onPick={show} />}
+      {!mapped && run.results.map((r) => (
+        <article key={r.caseRef} id={`result-${r.caseRef}`} className={`bcase ${r.status}`}>
           <button className="bcase-head" onClick={() => setOpenCase(openCase === r.caseRef ? '' : r.caseRef)}>
             <span className={`pill ${r.status}`}>{r.status}</span>
             <span className="mono">{r.caseRef}</span> {r.title}

@@ -12,6 +12,7 @@ import { existsSync, statSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { chromium, type Browser } from 'playwright-core';
 import { runCase, type Pictures, type PlannedStep } from './execute.js';
+import { Sender } from './moves.js';
 import { Recording } from './video.js';
 import { explore } from './explore.js';
 
@@ -45,11 +46,12 @@ function browserPath(): string | undefined {
 /** What this runner can do; Trace gives it only cases it can follow. 2: API steps, variables and healing. 3: comparing pictures. */
 const VERSION = '3';
 
-async function call<T>(method: string, path: string, body?: unknown, type = 'application/json'): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, type = 'application/json', wait?: number): Promise<T> {
   const res = await fetch(`${api}/v1${path}`, {
     method,
     headers: { authorization: `Bearer ${token}`, 'x-trace-workspace': workspace, 'content-type': type, 'x-trace-runner': VERSION },
     body: body === undefined ? undefined : type === 'application/json' ? JSON.stringify(body) : new Uint8Array(body as Buffer),
+    signal: wait ? AbortSignal.timeout(wait) : undefined,
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
@@ -102,6 +104,9 @@ const SIZE = { width: 1280, height: 800 };
 /** Steps that need no page have nothing to film. */
 const API_STEPS = new Set(['request', 'header', 'status', 'json', 'body', 'notBody', 'faster', 'save']);
 
+/** The pages this runner has sent a picture of, for the run it works on. One picture of each is enough. */
+let pictured = { run: '', pages: new Set<string>() };
+
 async function work(browser: Browser, job: Job) {
   const context = await browser.newContext({ viewport: SIZE });
   const page = await context.newPage();
@@ -109,10 +114,17 @@ async function work(browser: Browser, job: Job) {
   const without = (e: Error) => (console.error(`${job.caseRef}: no video: ${e.message.split('\n')[0]}`), null);
   const seen = job.steps.some((s) => s.actions.some((a) => !API_STEPS.has(a.do)));
   const film = video && seen ? await Recording.start(page, SIZE.width, SIZE.height).catch(without) : null;
+  if (pictured.run !== job.runRef) pictured = { run: job.runRef, pages: new Set() };
+  const watcher = new Sender(
+    (moves) => call('POST', `/runner/jobs/${job.id}/moves`, { moves }, undefined, 10_000),
+    (path, jpeg) => call('POST', `/runner/jobs/${job.id}/pages?path=${encodeURIComponent(path)}`, jpeg, 'image/jpeg', 10_000),
+    pictured.pages,
+  );
   try {
     const outcome = await runCase(page, job.baseUrl, job.steps, async (index, jpeg) => {
       await call('POST', `/runner/jobs/${job.id}/shots/${index}`, jpeg, 'image/jpeg');
-    }, { variables: job.variables, secrets: job.secrets, heal: job.heal, pictures: picturesOf(job.id), since: film?.started });
+    }, { variables: job.variables, secrets: job.secrets, heal: job.heal, pictures: picturesOf(job.id), since: film?.started, watcher });
+    await watcher.done();
     const webm = await film?.finish(browser, SIZE.width, SIZE.height).catch(without);
     if (webm) await call('POST', `/runner/jobs/${job.id}/video`, webm, 'video/webm').catch(without);
     await call('POST', `/runner/jobs/${job.id}/result`, { ...outcome, runner: name });

@@ -1887,6 +1887,26 @@ export interface RunFailures {
   prompt: string | null;
 }
 
+/** What a test did on a page. `box` is x, y, width and height, as parts of the window. */
+export interface RunMapMove {
+  step: number;
+  kind: 'open' | 'click' | 'fill' | 'select' | 'check' | 'press' | 'see' | 'arrive' | 'stop';
+  path: string;
+  target: string | null;
+  box: number[] | null;
+}
+
+/** The pages a browser run went to, the ways between them, and where each test is now. */
+export interface RunMap {
+  run: string;
+  finished: boolean;
+  tookMs: number;
+  pages: { path: string; picture: string | null; tests: string[]; touches: number; failed: string[]; marks: { kind: RunMapMove['kind']; target: string | null; box: number[]; tests: string[] }[] }[];
+  lines: { from: string; to: string; tests: string[] }[];
+  starts: { path: string; tests: string[] }[];
+  tests: { caseRef: string; title: string; feature: string; status: string; steps: number; web: boolean; shot: string | null; route: string[]; now: RunMapMove | null; /** What stopped it. */ why: string | null }[];
+}
+
 /** How a page should look, and what a runner saw instead. */
 export interface TestPicture {
   id: string;
@@ -2756,6 +2776,8 @@ export class Api {
   /** A runner's screenshot as an object URL (images need the auth header, so no plain src). */
   shot = (id: string) => this.fileUrl(`/shots/${id}`, (status) => tr(`screenshot ${status}`));
   video = (id: string) => this.fileUrl(`/videos/${id}`, (status) => tr(`video ${status}`));
+  runMap = (ref: string) => this.call<RunMap>(`/runs/${ref}/map`);
+  pagePicture = (id: string) => this.fileUrl(`/run-pages/${id}`, (status) => tr(`screenshot ${status}`));
   runFailures = (ref: string) => this.call<RunFailures>(`/runs/${ref}/failures`);
   run = (ref: string) => this.call<RunDetail>(`/runs/${ref}`);
   triage = (ref: string) => this.call<TriageReport>(`/runs/${ref}/triage`);
