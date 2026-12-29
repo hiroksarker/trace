@@ -37,6 +37,10 @@ call POST $P/suite-schedules/$H3/pause >/dev/null
 for s in $S1 $S2 $S3 $S1 $S2 $S1 $S3 $S2 $S1; do call POST $P/suites/$s/run '{}' >/dev/null; done
 X=$(call POST $P/explorations "{\"environmentId\":\"$E1\",\"startPath\":\"/login\",\"goal\":\"Ordering a pizza\",\"maxPages\":10}" | jq -r .id)
 runner
+# Placing an order breaks once, so there is a new failure to look into.
+curl -fsS -o /dev/null -X POST "$SHOP/break"
+call POST $P/suites/$S1/run '{}' >/dev/null; runner
+curl -fsS -o /dev/null -X POST "$SHOP/break"
 # Three pages compared with their pictures: one as approved, one that changed since, one still new.
 look() { case_ "{\"title\":\"$1 looks right\",\"feature\":\"Slice > Looks\",\"type\":\"automated\",\"tags\":[\"slice-look\"],\"steps\":[{\"action\":\"Go to \\\"$2\\\"\",\"expected\":\"Page looks like \\\"$1\\\"\"}]}" >/dev/null; }
 look "Sign in" /login; look Cart /cart

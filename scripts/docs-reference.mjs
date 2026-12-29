@@ -304,6 +304,7 @@ const GROUPS = {
     test_charters: 'Exploratory sessions.',
     browser_jobs: 'Cases waiting for, or claimed by, a browser runner.',
     result_shots: 'Screenshots from browser runs.',
+    result_videos: 'Videos from browser runs, the newest of each test.',
     browser_runners: 'Runners that asked for work, and when they last did.',
     test_environments: 'Where an app under test runs, with its values. Secrets are encrypted.',
     test_suites: 'Named sets of tests to run together.',

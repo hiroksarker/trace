@@ -41,7 +41,7 @@ export interface TriageGroup {
   aiReviewed?: boolean;
 }
 
-const ENVIRONMENT = new RegExp(
+export const ENVIRONMENT = new RegExp(
   [
     'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', 'getaddrinfo', 'socket hang up',
     '\\b50[234]\\b', 'bad gateway', 'service unavailable', 'connection (?:refused|reset|closed)',
@@ -92,7 +92,7 @@ const isFlaky = (r: FailedResult) => r.history.includes('passed') && flipCount([
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function classify(results: FailedResult[], sig: string): Pick<TriageGroup, 'cause' | 'confidence' | 'reason'> {
+export function classify(results: FailedResult[], sig: string): Pick<TriageGroup, 'cause' | 'confidence' | 'reason'> {
   const n = results.length;
   const env = results.map((r) => ENVIRONMENT.exec(r.message ?? '')?.[0]).find(Boolean);
   if (env) {

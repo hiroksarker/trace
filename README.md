@@ -225,7 +225,7 @@ runner, and a failed test files a bug in one click.
 ![Test Management overview](docs/images/guide/test-overview.webp)
 
 **Plain-English browser tests.** Write steps the way people do ("Click \"Sign in\"", "See
-\"Welcome back\""), and the open-source runner follows them in Chrome, with a screenshot for
+\"Welcome back\""), and the open-source runner follows them in Chrome, with a video and a screenshot for
 every step.
 
 ![A browser run with screenshots per step](docs/images/guide/browser-run.webp)

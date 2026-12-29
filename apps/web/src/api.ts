@@ -1856,6 +1856,35 @@ export interface StepEvidence {
   healed?: { from: string; to: string }[];
   /** Pages compared with their approved pictures; `picture` opens the comparison. */
   looks?: { picture: string; name: string; state: 'new' | 'same' | 'changed'; changed: number }[];
+  /** What went wrong behind the page during the step. */
+  problems?: { kind: 'script' | 'console' | 'request'; text: string; status?: number }[];
+  /** When it began, in ms from the start of the video. */
+  at?: number;
+}
+
+export interface RunFailure {
+  caseRef: string;
+  title: string;
+  cause: 'product_bug' | 'test_bug' | 'environment' | 'flaky';
+  confidence: 'high' | 'medium' | 'low';
+  reason: string;
+  /** new: it passed the time before. first: it never ran here before. */
+  change: 'new' | 'still' | 'first';
+  /** How many times in a row it failed, this one included. */
+  times: number;
+  lastPassed: string | null;
+  /** To paste into a coding agent. */
+  prompt: string;
+}
+
+/** A browser run's failures, compared with the time before. */
+export interface RunFailures {
+  run: string;
+  failures: RunFailure[];
+  fixed: { caseRef: string; title: string }[];
+  /** The id of each test's video, by case. */
+  videos: Record<string, string>;
+  prompt: string | null;
 }
 
 /** How a page should look, and what a runner saw instead. */
@@ -2726,6 +2755,8 @@ export class Api {
   removePicture = (key: string, id: string) => this.call(`/projects/${key}/pictures/${id}`, { method: 'DELETE' });
   /** A runner's screenshot as an object URL (images need the auth header, so no plain src). */
   shot = (id: string) => this.fileUrl(`/shots/${id}`, (status) => tr(`screenshot ${status}`));
+  video = (id: string) => this.fileUrl(`/videos/${id}`, (status) => tr(`video ${status}`));
+  runFailures = (ref: string) => this.call<RunFailures>(`/runs/${ref}/failures`);
   run = (ref: string) => this.call<RunDetail>(`/runs/${ref}`);
   triage = (ref: string) => this.call<TriageReport>(`/runs/${ref}/triage`);
   runTriage = (ref: string, useAi: boolean) =>

@@ -134,6 +134,7 @@ services:
       TRACE_TOKEN: ${RUNNER_TOKEN:-}
       TRACE_WORKSPACE: ${RUNNER_WORKSPACE:-}
       RUNNER_NAME: ${RUNNER_NAME:-compose}
+      RUNNER_VIDEO: ${RUNNER_VIDEO:-on}
     shm_size: 512m
     depends_on: [api]
     restart: unless-stopped
