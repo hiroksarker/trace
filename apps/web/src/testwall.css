@@ -47,6 +47,16 @@ button.wall-tile:hover, .browser-results button.wall-tile:hover:not(:disabled) {
 .wall-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 18px; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); overflow-wrap: anywhere; }
 .wall-note b { color: var(--brand); }
 .wall-tile.failed .wall-note { color: var(--fail); }
+.wall-grid + .wall-lines { margin-top: 16px; }
+.wall-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 0 24px; }
+.wall-line { display: flex; align-items: baseline; gap: 10px; min-height: 0; padding: 7px 4px; border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; background: none; text-align: left; font-size: 13.5px; font-weight: 400; white-space: normal; }
+.wall-line .icon { flex: none; align-self: center; width: 13px; height: 13px; margin: 0; color: var(--ink-3); }
+.wall-line.passed .icon { color: var(--pass); }
+.wall-line.failed .icon { color: var(--fail); }
+.wall-line > span:nth-of-type(1) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wall-why { display: block; font-size: 12.5px; color: var(--fail); }
+.wall-line.blocked .wall-why, .wall-line.skipped .wall-why { color: var(--ink-3); }
+.wall-ms { flex: none; min-width: 34px; text-align: right; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .wall-queue { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .wall-queue span { padding: 4px 10px; border: 1px dashed var(--line); border-radius: 6px; font-size: 12.5px; color: var(--ink-3); }
 
@@ -62,8 +72,11 @@ button.wall-tile:hover, .browser-results button.wall-tile:hover:not(:disabled) {
 .wall-large li.passed i { background: var(--pass); color: #fff; }
 .wall-large li.now { background: var(--page-soft); color: var(--ink); font-weight: 600; }
 .wall-large li.now i { background: var(--brand); color: #fff; }
-@media (max-width: 900px) { .wall-large { grid-template-columns: minmax(0, 1fr); } .wall-large ol { max-height: 26vh; } .wall-group.running .wall-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .wall-lines { grid-template-columns: minmax(0, 1fr); } .wall-large { grid-template-columns: minmax(0, 1fr); } .wall-large ol { max-height: 26vh; } .wall-group.running .wall-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .wall-live::before, .wall-steps .now { animation: none; } }
+/* The top bar covers what scrolls under it. */
+.run-detail { scroll-margin-top: 70px; }
+.testrail-run > .browser-results { margin: 12px 0 22px; }
 /* Above a run that fills the screen. */
 .browser-results .modal-back { z-index: 70; }
 .pic-head .player-result { margin: 2px 6px 0 auto; }

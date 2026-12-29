@@ -207,7 +207,7 @@ export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDeta
   return (
     <div className="browser-results">
       <p className="meta">
-        Ran against <code>{run.base_url}</code>
+        {run.base_url ? <>Ran against <code>{run.base_url}</code></> : 'Tests from your code'}
         {waiting ? ` · ${waiting} waiting for a runner` : ''}
       </p>
       {found && <SinceLastTime found={found} />}

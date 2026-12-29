@@ -25,7 +25,7 @@ const signIn = async (email, password) => {
   return { token, workspace: me.workspaces[0].id };
 };
 const owner = await signIn(EMAIL, PASSWORD);
-const api = async (path) => (await fetch(`${URL_}/v1${path}`, { headers: { authorization: `Bearer ${owner.token}`, 'x-trace-workspace': owner.workspace } })).json();
+const api = async (path, method = 'GET', body) => (await fetch(`${URL_}/v1${path}`, { method, headers: { authorization: `Bearer ${owner.token}`, 'x-trace-workspace': owner.workspace, 'content-type': 'application/json' }, body: body && JSON.stringify(body) })).json();
 const project = await api('/projects/SHOP');
 const release = project.releases.find((r) => r.name === '2.0').id;
 const dashboards = await api('/dashboards');
@@ -173,6 +173,20 @@ const SHOTS = {
   'browser-run': { steps: [tests, side('Test runs & results'), text('Pizza shop in Chrome'), view('List'), async (p) => p.locator('.bcase-head').nth(1).click(), to(/^Ran against/)] },
   autotests: { steps: [tests, side('Automated tests')], size: { width: 1536, height: 1120 } },
   suites: { steps: [tests, side('Test suites')] },
+  // Needs a runner called ann-laptop that has the two projects of scripts/demo-code.sh, and SLOW=1500 to follow by eye.
+  'code-projects': {
+    steps: [tests, side('Tests in your code'), async (p) => { for (const n of ['shop-web', 'kitchen']) await p.getByRole('checkbox', { name: new RegExp(n) }).check(); }, async (p) => p.mouse.move(0, 0)], size: { width: 1536, height: 520 },
+    before: async () => { for (const c of (await api('/projects/SHOP/code-projects')).projects) await api(`/projects/SHOP/code-projects/${c.id}`, 'DELETE'); },
+  },
+  'code-run': {
+    steps: [tests, side('Tests in your code'), async (p) => p.getByRole('button', { name: /^Run all/ }).click(), async (p) => p.locator('.wall-tile.running:has(img)').nth(2).waitFor({ timeout: 90_000 }), wait(300)], size: { width: 1536, height: 1000 },
+    before: async () => {
+      const found = (await api('/projects/SHOP/code-projects')).runners.flatMap((r) => r.projects.map((c) => ({ runner: r.name, path: c.path })));
+      await api('/projects/SHOP/code-projects', 'POST', { projects: found });
+      while ((await api('/projects/SHOP/code-projects')).projects.some((c) => c.status !== 'ready')) await new Promise((r) => setTimeout(r, 1000));
+    },
+  },
+  'code-tests': { steps: [tests, side('Tests in your code')], size: { width: 1536, height: 820 } },
   'connect-runner': {
     // No real token in a picture.
     before: (p) => p.route('**/v1/tokens', (r) => r.fulfill({ json: { token: 'trc_this-is-made-up' } })),

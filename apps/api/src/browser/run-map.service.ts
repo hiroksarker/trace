@@ -91,7 +91,7 @@ export class RunMapService {
     const run = runs[0];
     const [{ rows: tests }, { rows: moves }, { rows: pictures }] = await Promise.all([
       this.db.query(
-        `SELECT r.id, r.status, c.number, c.title, c.feature, j.status AS job, j.plan, l.seq AS live,
+        `SELECT r.id, r.status, c.number, c.title, c.feature, j.status AS job, j.plan, j.code->>'tool' AS tool, l.seq AS live,
                 EXISTS (SELECT 1 FROM result_videos v WHERE v.result_id = r.id) AS filmed,
                 coalesce(r.duration_ms, CASE WHEN j.status = 'running' THEN (extract(epoch FROM now() - j.claimed_at) * 1000)::int END) AS took,
                 (SELECT s.id FROM result_shots s WHERE s.result_id = r.id ORDER BY s.created_at DESC LIMIT 1) AS shot
@@ -113,7 +113,7 @@ export class RunMapService {
         return {
           caseRef: formatRef('case', project.key, t.number), title: t.title, feature: t.feature ?? '',
           status: t.job === 'queued' ? 'waiting' : t.job === 'running' ? 'running' : t.status,
-          steps: plan.length, web: plan.some((s) => s.actions.some((a) => !API.has(a.do))), shot: t.shot,
+          steps: plan.length, tool: t.tool as string | null, web: t.tool ? t.tool === 'playwright' : plan.some((s) => s.actions.some((a) => !API.has(a.do))), shot: t.shot,
           id: t.id, live: running ? (t.live as number | null) : null, filmed: t.filmed, tookMs: t.took,
           // The words of its steps, for who watches it; a finished test has them in its result.
           doing: running ? plan.map((s) => ({ step: s.index, text: s.action || s.expected })) : null,

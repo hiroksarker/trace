@@ -3,9 +3,10 @@
  * Trace browser runner. Claims queued plain-English test cases from Trace, follows their
  * steps in Chromium, and records each result with a screenshot per step.
  *
- *   TRACE_URL=https://trace.example.com TRACE_TOKEN=... TRACE_WORKSPACE=... node dist/main.js [--once] [--headed]
+ *   TRACE_URL=https://trace.example.com TRACE_TOKEN=... TRACE_WORKSPACE=... node dist/main.js [--once] [--headed] [--projects ~/code]
  *
  * CHROMIUM_PATH points at the browser; without it the runner looks in the usual places.
+ * --projects gives it a folder with git projects, whose own tests it may then read and run.
  * --once exits when the queue is empty instead of waiting for more work.
  */
 import { existsSync, statSync } from 'node:fs';
@@ -17,6 +18,9 @@ import { Sender } from './moves.js';
 import { Recording } from './video.js';
 import { SignedIn, type First } from './sign-in.js';
 import { explore } from './explore.js';
+import { stopAll } from './code.js';
+import { LocalProjects } from './local.js';
+import { givenFolders } from './projects.js';
 
 const api = (process.env.TRACE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const token = process.env.TRACE_TOKEN ?? '';
@@ -28,6 +32,15 @@ const video = process.env.RUNNER_VIDEO !== 'off';
 /** Tests followed at the same time, each in a browser window of its own. */
 const parallel = Math.min(20, Math.max(1, Math.floor(Number(process.env.RUNNER_PARALLEL)) || Math.min(3, Math.ceil(availableParallelism() / 2))));
 const idle = Number(process.env.RUNNER_IDLE_MS ?? 3000);
+
+const folders = (() => {
+  try {
+    return givenFolders(process.argv.slice(2), process.env.TRACE_PROJECTS);
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(2);
+  }
+})();
 
 if (!token || !workspace) {
   console.error('Set TRACE_TOKEN and TRACE_WORKSPACE (an API token of a member, and the workspace id).');
@@ -193,6 +206,24 @@ const nextExploration = () =>
     throw e;
   });
 
+/** Reads and runs the tests in people's code, one project at a time. */
+async function localWorker(local: LocalProjects) {
+  let replaced = false;
+  while (!stop && !replaced) {
+    const did = await local.work().catch((e: Error) => {
+      if (/: 409 /.test(e.message)) {
+        console.error(`No more tests from code here: another runner called ${name} was started. Give each its own RUNNER_NAME.`);
+        return (replaced = true);
+      }
+      if (once || /: 40[134] /.test(e.message)) throw e;
+      console.error(`Trace can't be reached, trying again: ${e.message.split('\n')[0]}`);
+      return false;
+    });
+    if (!did && once) break;
+    if (!did) await new Promise((r) => setTimeout(r, idle));
+  }
+}
+
 const executablePath = browserPath();
 // In a container Chromium can't make its own sandbox; on a person's own Mac it can, and should.
 const args = process.platform === 'darwin' ? [] : ['--no-sandbox'];
@@ -213,8 +244,15 @@ const browser = await chromium.launch({ executablePath, headless: !headed, args,
 });
 console.log(`runner ${name} ready (${executablePath ?? 'bundled browser'}), ${parallel} at a time, asking ${api} for work`);
 let stop = false;
-process.on('SIGINT', () => (stop = true));
-process.on('SIGTERM', () => (stop = true));
+const end = () => {
+  stop = true;
+  stopAll();
+};
+process.on('SIGINT', end);
+process.on('SIGTERM', end);
+process.on('exit', stopAll);
+const local = folders.length ? new LocalProjects(call, browser, folders, { runner: name, headed, video, pagesOf }) : null;
+if (local) console.log(`${await local.tell()} git projects in ${folders.join(', ')}`);
 let connected = false;
 /** Takes one piece of work after another. Only the first looks for apps to explore. */
 async function worker(first: boolean) {
@@ -244,7 +282,7 @@ async function worker(first: boolean) {
   }
 }
 try {
-  await Promise.all(Array.from({ length: parallel }, (_, i) => worker(i === 0)));
+  await Promise.all([...Array.from({ length: parallel }, (_, i) => worker(i === 0)), ...(local ? [localWorker(local)] : [])]);
 } finally {
   await browser.close();
 }

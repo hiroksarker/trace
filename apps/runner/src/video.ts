@@ -56,36 +56,41 @@ export class Recording {
     this.over = true;
     const length = Math.min(Date.now() - this.started, LONGEST);
     await this.cdp.send('Page.stopScreencast').catch(() => {});
-    if (!this.frames.length) return null;
-    // From the first moment to the last. A page that stands still is shown again every so often: players
-    // lose their place when they jump in a video with long gaps.
-    const frames = [{ ...this.frames[0], at: 0 }];
-    for (const next of [...this.frames.slice(1), { at: length, jpeg: '' }]) {
-      while (next.at - frames.at(-1)!.at > 2 * STILL) frames.push({ at: frames.at(-1)!.at + STILL, jpeg: '' });
-      if (next.at > frames.at(-1)!.at) frames.push(next);
+    return film(browser, this.frames, length, width, height);
+  }
+}
+
+/** A video of pictures that were taken `at` so many ms from its start. */
+export async function film(browser: Browser, taken: { at: number; jpeg: string }[], length: number, width: number, height: number): Promise<Buffer | null> {
+  if (!taken.length) return null;
+  // From the first moment to the last. A page that stands still is shown again every so often: players
+  // lose their place when they jump in a video with long gaps.
+  const frames = [{ ...taken[0], at: 0 }];
+  for (const next of [...taken.slice(1), { at: length, jpeg: '' }]) {
+    while (next.at - frames.at(-1)!.at > 2 * STILL) frames.push({ at: frames.at(-1)!.at + STILL, jpeg: '' });
+    if (next.at > frames.at(-1)!.at) frames.push(next);
+  }
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    // Encoding is only allowed on a secure page, and this computer's own address is one. Nothing is asked for on the network.
+    await page.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
+    await page.goto('http://localhost:9/');
+    await page.evaluate(START, { width, height, even: taken.length <= SHORT, bitrate: Math.min(4_000_000, Math.round((LARGEST * 8000) / Math.max(length, 1))) });
+    const out: Encoded[] = [];
+    let key = -Infinity;
+    for (let i = 0; i < frames.length; i += 20) {
+      const some = frames.slice(i, i + 20).map((f) => {
+        const isKey = f.at - key >= 4000;
+        if (isKey) key = f.at;
+        return { ...f, key: isKey };
+      });
+      out.push(...decoded(await page.evaluate(ENCODE, some)));
     }
-    const context = await browser.newContext();
-    try {
-      const page = await context.newPage();
-      // Encoding is only allowed on a secure page, and this computer's own address is one. Nothing is asked for on the network.
-      await page.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
-      await page.goto('http://localhost:9/');
-      await page.evaluate(START, { width, height, even: this.frames.length <= SHORT, bitrate: Math.min(4_000_000, Math.round((LARGEST * 8000) / Math.max(length, 1))) });
-      const out: Encoded[] = [];
-      let key = -Infinity;
-      for (let i = 0; i < frames.length; i += 20) {
-        const some = frames.slice(i, i + 20).map((f) => {
-          const isKey = f.at - key >= 4000;
-          if (isKey) key = f.at;
-          return { ...f, key: isKey };
-        });
-        out.push(...decoded(await page.evaluate(ENCODE, some)));
-      }
-      out.push(...decoded(await page.evaluate(FLUSH)));
-      return out[0]?.key ? webm(out, width, height, length, await page.evaluate(() => ({ ...(globalThis as any).about, codec: (globalThis as any).steady ? 'V_VP9' as const : 'V_VP8' as const }))) : null;
-    } finally {
-      await context.close();
-    }
+    out.push(...decoded(await page.evaluate(FLUSH)));
+    return out[0]?.key ? webm(out, width, height, length, await page.evaluate(() => ({ ...(globalThis as any).about, codec: (globalThis as any).steady ? 'V_VP9' as const : 'V_VP8' as const }))) : null;
+  } finally {
+    await context.close();
   }
 }
 

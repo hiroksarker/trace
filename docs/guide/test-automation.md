@@ -3,7 +3,7 @@
 [Guide index](README.md) · Next: [Reports](reports.md)
 
 Let Trace run your tests: in suites, on a schedule, against any environment. It can walk through your app and draft the
-first tests too.
+first tests, or run the ones that are [in your code](#tests-in-your-code).
 
 ![Automated tests: how many passed, the latest runs, what runs next and the runners](../images/guide/autotests.webp)
 
@@ -44,6 +44,40 @@ To see pages behind a sign-in, name a test that signs in under **Follow this tes
 
 With an [AI key](ai.md), **Draft journeys with AI** writes longer tests from what the runner saw. Trace leaves out any that
 name a button or page that isn't there. A draft becomes a test case only when you add it.
+
+## Tests in your code
+
+Do you already have tests in a git project? Trace finds them, runs them on your own computer, and shows them like any other
+run: live screens, videos, the map and why one failed. Nothing in your code changes.
+
+1. Open **Tests in your code**. Under **Connect your computer**, say which folder holds your git projects, and paste the command
+   in a terminal.
+2. Tick one project or several, and choose **Add**. The runner reads their tests. None runs yet.
+3. Tick the tests you want, or none for all of them, and choose **Run**. One run can hold tests of several projects.
+
+![Choosing git projects from a folder on this computer](../images/guide/code-projects.webp)
+
+![The tests in two git projects, with their last results](../images/guide/code-tests.webp)
+
+![Playwright tests from a git project while they run](../images/guide/code-run.webp)
+
+| Tool | Listed and run | Live screens, video, map |
+| --- | --- | --- |
+| Playwright | Yes | Yes, without changing your settings |
+| Vitest, Jest | Yes | No, as they open no page. You see results and errors |
+| Cypress | Not yet: Trace says that it is there | |
+
+Good to know:
+
+- Trace uses the tools installed in the project. When one is missing it says so; run `npm install` there and read the tests again.
+- Trace never sees the code itself: only the names of tests, their files, their results, and what the browser showed.
+- **Only you** can choose from the projects on your computer. After you add one, everyone who can manage test runs in this Trace
+  project can run its tests **on your computer**, as you. They can't change what a test does.
+- Each test becomes a test case the first time it runs, in a folder named after its project and file. One that CI already reports
+  under the same name keeps its test case.
+- Each run reads the code again first, so it takes what is in the folder now, saved or committed.
+- Tests wait when your computer is off, and start when the runner is back.
+- No tests in the code yet? [Explore the app](#explore-an-app) and let Trace draft the first ones.
 
 ## Test suites
 
@@ -143,7 +177,8 @@ It prints the failures and exits with 1 unless every test passed.
 | --- | --- |
 | Permissions | Manage test runs for suites, schedules, environments and exploring. Manage test cases to accept drafts, healed names and pictures. Execute tests for the runner's token |
 | Code | `apps/api/src/test-automation`, `apps/api/src/browser`, `apps/web/src/autotests`, `apps/runner` |
-| Tables | `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `step_heals`, `test_pictures`, `browser_runners` |
+| Code on your computer | The runner starts only the project's own `playwright test`, `vitest run` and `jest`, in the folders given with `--projects`, without the Trace token. Playwright's trace, kept in a folder of the runner's own, gives the screens, the map and the video. The newest runner with a name takes the work |
+| Tables | `runner_folders`, `code_projects`, `code_tests`, `test_suites`, `test_suite_cases`, `suite_schedules`, `test_environments`, `app_explorations`, `exploration_drafts`, `step_heals`, `test_pictures`, `browser_runners` |
 | CLI | `trace suites WEB`, `trace suite-run WEB Smoke --wait` |
 | Runner | Update it with Trace: an older one isn't given API steps, values, explorations, pictures to compare, or tests that start signed in |
 | Comparing | [pixelmatch](https://github.com/mapbox/pixelmatch), open source, inside the runner. Pictures stay in your database |

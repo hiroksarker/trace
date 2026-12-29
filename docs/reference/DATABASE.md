@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 124 of them, made by the 75 files in [`db/migrations`](../../db/migrations), up to
-`20261229204935_live_screens.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 127 of them, made by the 76 files in [`db/migrations`](../../db/migrations), up to
+`20261229211047_tests_in_your_code.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -450,7 +450,7 @@ Exploratory sessions.
 
 Cases waiting for, or claimed by, a browser runner.
 
-**id** `uuid` · workspace_id `uuid` → [workspaces](#workspaces) · run_id `uuid` → [test_runs](#test_runs) · test_case_id `uuid` → [test_cases](#test_cases) · plan `jsonb` · status `text` · *claimed_by* `text` · *claimed_at* `timestamptz` · *finished_at* `timestamptz` · created_at `timestamptz` · needs `smallint`
+**id** `uuid` · workspace_id `uuid` → [workspaces](#workspaces) · run_id `uuid` → [test_runs](#test_runs) · test_case_id `uuid` → [test_cases](#test_cases) · plan `jsonb` · status `text` · *claimed_by* `text` · *claimed_at* `timestamptz` · *finished_at* `timestamptz` · created_at `timestamptz` · needs `smallint` · *code_project_id* `uuid` → [code_projects](#code_projects) · *code* `jsonb`
 
 ### result_shots
 
@@ -469,6 +469,24 @@ Videos from browser runs, the newest of each test.
 What each test in a browser run did, and on which page, for the map of the run.
 
 **result_id** `uuid` → [test_results](#test_results) · **seq** `integer` · step `integer` · kind `text` · path `text` · *target* `text` · *box* `real[]` · created_at `timestamptz`
+
+### runner_folders
+
+The git projects each runner has on its computer. Only its owner may choose from them.
+
+**workspace_id** `uuid` → [workspaces](#workspaces) · **user_id** `uuid` → [users](#users) · **runner** `text` · session `text` · projects `jsonb` · seen_at `timestamptz`
+
+### code_projects
+
+Git projects whose own tests a project runs, on the computer of the person who chose them.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · user_id `uuid` → [users](#users) · runner `text` · path `text` · name `text` · branch `text` · commit_sha `text` · tools `jsonb` · status `text` · problems `jsonb` · *read_at* `timestamptz` · created_by `text` · created_at `timestamptz`
+
+### code_tests
+
+The tests in their code, when it was last read.
+
+**id** `uuid` · code_project_id `uuid` → [code_projects](#code_projects) · key `text` · *ci_key* `text` · tool `text` · dir `text` · file `text` · *line* `integer` · titles `jsonb` · variant `text` · position `integer` · *test_case_id* `uuid` → [test_cases](#test_cases)
 
 ### live_screens
 

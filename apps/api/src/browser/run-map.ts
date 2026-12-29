@@ -21,6 +21,8 @@ export interface MapTest {
   steps: number;
   /** False for a test that only calls an API. */
   web: boolean;
+  /** For a test in someone's code: what runs it. */
+  tool: string | null;
   /** Its newest screenshot. */
   shot: string | null;
   /** The result, which its video and its live screen go by. */

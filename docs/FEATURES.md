@@ -353,6 +353,8 @@ pictures, see the [guide](guide/README.md).
   with parts that always change left out. A page that looks different fails its test and waits, side
   by side or with a slider, for someone to approve the new look or call it a bug. The comparing is
   done by pixelmatch inside your own runner, so no picture leaves your server.
+- **Tests in your code:** choose one or more git projects on your own computer; Trace lists their Playwright, Vitest and Jest
+  tests, runs the ones you tick, and shows Playwright tests with live screens, videos and the map, without a change to your code.
 - **Test screens:** watch every test of a run at once, each on its own live screen, and play all their videos afterwards.
 - **Test map:** watch a run live on a map of your app: a picture of every page the tests open, the lines between
   them, what was clicked and typed, where each test is now and the page where one failed.

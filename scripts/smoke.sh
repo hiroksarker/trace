@@ -870,6 +870,34 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   call POST /v1/runner/jobs/$LJ/result '{"status":"passed","steps":[]}' >/dev/null
   expect "it is gone when the test is over" "$(status GET /v1/live-screens/$LT) $(screen @/tmp/smoke-screen.jpg)" "404 409"
   run_queue
+  # Tests in people's own code: a runner names the git projects it has, and only its owner can choose them.
+  CR=/v1/runner/code; ME="\"runner\":\"laptop-$n\",\"session\":\"start-one-$n\""
+  call POST $CR/projects "{$ME,\"first\":true,\"projects\":[{\"path\":\"/code/shop-web\",\"name\":\"shop-web\",\"branch\":\"main\",\"tools\":[{\"tool\":\"playwright\",\"dir\":\"\"}]},{\"path\":\"/code/kitchen\",\"name\":\"kitchen\",\"branch\":\"main\",\"tools\":[{\"tool\":\"vitest\",\"dir\":\"\"}]}]}" >/dev/null
+  PICK="{\"projects\":[{\"runner\":\"laptop-$n\",\"path\":\"/code/shop-web\"},{\"runner\":\"laptop-$n\",\"path\":\"/code/kitchen\"}]}"
+  expect "nobody else sees or chooses what is on your computer" "$(TOKEN=$DEV_TOKEN call GET $T/code-projects | jq '.runners | length') $(TOKEN=$DEV_TOKEN status POST $T/code-projects "$PICK") $(TOKEN=$VIEWER_TOKEN status POST $T/code-projects "$PICK")" "0 400 403"
+  expect "its owner chooses two git projects at once" "$(call POST $T/code-projects "$PICK" | jq -c '[.projects[] | .name, .status, .path]')" '["kitchen","waiting","/code/kitchen","shop-web","waiting","/code/shop-web"]'
+  expect "the others see them without the folder" "$(TOKEN=$DEV_TOKEN call GET $T/code-projects | jq -c '[.projects[].path]')" '[null,null]'
+  READ=$(call POST $CR/claim "{$ME}")
+  for name in shop-web kitchen; do
+    CP=$(echo "$READ" | jq -r --arg p "/code/$name" '.read[] | select(.path == $p) | .id'); tool=$([ $name = kitchen ] && echo vitest || echo playwright)
+    call POST $CR/$CP/tests "{\"problems\":[],\"tests\":[{\"key\":\"$name/a.spec.ts > Cart > one\",\"tool\":\"$tool\",\"dir\":\"\",\"file\":\"a.spec.ts\",\"line\":3,\"titles\":[\"Cart\",\"one\"],\"variant\":\"\"},{\"key\":\"$name/a.spec.ts > two\",\"tool\":\"$tool\",\"dir\":\"\",\"file\":\"a.spec.ts\",\"line\":9,\"titles\":[\"two\"],\"variant\":\"\"}]}" >/dev/null
+  done
+  CODE=$(call GET $T/code-tests)
+  expect "the tests of both are listed" "$(echo "$CODE" | jq -c '[.[] | .titles | join(" > ")]')" '["Cart > one","two","Cart > one","two"]'
+  CRUN=$(call POST $T/code-runs "{\"ids\":$(echo "$CODE" | jq -c '[.[].id]')}" | jq -r .run)
+  expect "one run holds the tests of both, each a test case under its file" "$(call GET /v1/runs/$CRUN | jq -c '[.name, (.results | length), ([.results[].feature] | unique)]')" '["Tests in kitchen, shop-web",4,["kitchen > a.spec.ts","shop-web > a.spec.ts"]]'
+  expect "a runner without the code gets none of them" "$(curl -fsS -X POST "$API/v1/runner/claim" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS" -H 'x-trace-runner: 4' -H 'content-type: application/json' -d '{"runner":"by-hand"}' | jq -r .job) $(TOKEN=$DEV_TOKEN status POST $CR/claim "{$ME}")" "null 409"
+  CJOBS=$(call POST $CR/claim "{$ME}" | jq -c .run)
+  expect "the runner gets one project's tests at a time" "$(echo "$CJOBS" | jq -c '[.project.path, (.jobs | length)]')" '["/code/kitchen",2]'
+  J1=$(echo "$CJOBS" | jq -r '.jobs[0].id'); J2=$(echo "$CJOBS" | jq -r '.jobs[1].id')
+  call POST /v1/runner/jobs/$J1/start '{}' >/dev/null
+  call POST /v1/runner/jobs/$J1/steps '{"steps":[{"index":1,"action":"Go to /cart"},{"index":2,"action":"See \"Total\""}]}' >/dev/null
+  expect "its steps show while it runs" "$(call GET /v1/runs/$CRUN/map | jq -c '[.tests[] | select(.status == "running") | .tool, .doing[].text]')" '["vitest","Go to /cart","See \"Total\""]'
+  call POST /v1/runner/jobs/$J1/result '{"status":"failed","message":"No total","steps":[{"index":1,"status":"passed"},{"index":2,"status":"failed","note":"No total"}]}' >/dev/null
+  call POST /v1/runner/jobs/$J2/start '{}' >/dev/null
+  expect "a runner that starts anew says so for the test it left, and goes on with the rest" "$(call POST $CR/projects "{\"runner\":\"laptop-$n\",\"session\":\"start-two-$n\",\"first\":true,\"projects\":[]}" | jq .kept) $(call POST $CR/claim "{\"runner\":\"laptop-$n\",\"session\":\"start-two-$n\"}" | jq -r .run.project.path) $(status POST $CR/claim "{$ME}") $(call GET /v1/runs/$CRUN | jq -cS .summary)" '0 /code/shop-web 409 {"blocked":1,"failed":1,"untested":2}'
+  CP=$(call GET $T/code-projects | jq -r '.projects[] | select(.name == "shop-web") | .id')
+  expect "taking a git project out ends the runs that wait for it, and keeps the results" "$(call DELETE $T/code-projects/$CP | jq '.projects | length') $(call GET /v1/runs/$CRUN | jq -cS '[.summary, .completed_at != null]')" '1 [{"blocked":3,"failed":1},true]'
   # Signing in once for a suite, and the steps that need more than a click.
   KT() { call POST $T/cases "{\"title\":\"$1\",\"tags\":[\"kitchen-$n\"],\"steps\":$2}" | jq -r .ref; }
   KT "Mark an order ready" '[{"action":"Go to \"/kitchen\"; click \"Mark ready\" in the row with \"Noor\"","expected":"See \"Noor'"'"'s order is ready\"; not see \"Pepperoni\""}]' >/dev/null

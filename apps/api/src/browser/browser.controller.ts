@@ -103,7 +103,7 @@ export class StepReportDto {
 }
 
 export class JobReportDto {
-  @IsIn(['passed', 'failed', 'blocked']) status!: 'passed' | 'failed' | 'blocked';
+  @IsIn(['passed', 'failed', 'blocked', 'skipped']) status!: 'passed' | 'failed' | 'blocked' | 'skipped';
   @IsOptional() @IsString() @Length(0, 4000) message?: string;
   @IsOptional() @IsInt() @Min(0) durationMs?: number;
   @IsArray() @ArrayMaxSize(1000) @ValidateNested({ each: true }) @Type(() => StepReportDto) steps!: StepReportDto[];
