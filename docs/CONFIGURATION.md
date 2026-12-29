@@ -89,6 +89,7 @@ webhook address (`/v1/hooks/github/<workspace id>`) and a secret to paste into G
 | `CHROMIUM_PATH` | The browser to drive; the runner looks in the usual places without it. |
 | `RUNNER_STEP_TIMEOUT` | How long a step may wait, in ms. Default `5000`. |
 | `RUNNER_IDLE_MS` | How often an idle runner asks for work, in ms. Default `3000`. |
+| `RUNNER_VIDEO` | `off` records no video of browser tests. Default `on`. |
 
 Start it with `docker compose --profile runner up -d`, or `runner.enabled=true` in Helm.
 

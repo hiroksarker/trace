@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 120 of them, made by the 71 files in [`db/migrations`](../../db/migrations), up to
-`20261229172931_test_pictures.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 121 of them, made by the 72 files in [`db/migrations`](../../db/migrations), up to
+`20261229181306_result_videos.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -457,6 +457,12 @@ Cases waiting for, or claimed by, a browser runner.
 Screenshots from browser runs.
 
 **id** `uuid` · result_id `uuid` → [test_results](#test_results) · step `integer` · mime `text` · data `bytea` · created_at `timestamptz`
+
+### result_videos
+
+Videos from browser runs, the newest of each test.
+
+**result_id** `uuid` → [test_results](#test_results) · mime `text` · data `bytea` · created_at `timestamptz`
 
 ### browser_runners
 

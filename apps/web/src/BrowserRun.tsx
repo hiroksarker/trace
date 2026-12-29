@@ -1,6 +1,7 @@
 import { tr } from './i18n';
 import { PictureDialog } from './PictureCompare';
-import { StepPlayer } from './StepPlayer';
+import { SinceLastTime, StepProblems, useFailures, WhyItFailed } from './RunFailures';
+import { StepPlayer, VideoPlayer } from './StepPlayer';
 import { useEffect, useState } from 'react';
 import type { Api, BrowserPlan, RunDetail, StepEvidence } from './api';
 import { Icon } from './icons';
@@ -173,7 +174,7 @@ export function Shot({ api, id, alt, onZoom }: { api: Api; id: string; alt: stri
 const STATUS_ICON: Record<StepEvidence['status'], string> = { passed: 'check', failed: 'close', skipped: 'arrow' };
 
 /** Each case of a browser run, step by step, with what the runner saw. */
-export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
+export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDetail; onOpenRun?: (ref: string) => void }) {
   // Until someone picks a case, show the first failure (or the first case), even as results arrive.
   const [picked, setOpenCase] = useState<string | null>(null);
   const openCase = picked ?? run.results.find((r) => r.status === 'failed')?.caseRef ?? run.results.find((r) => r.evidence?.length)?.caseRef ?? '';
@@ -181,6 +182,9 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
   const [picture, setPicture] = useState('');
   const [playing, setPlaying] = useState('');
   const played = run.results.find((r) => r.caseRef === playing);
+  const found = useFailures(api, run);
+  const why = new Map(found?.failures.map((f) => [f.caseRef, f]));
+  const close = () => setPlaying('');
   const waiting = run.results.filter((r) => r.status === 'untested').length;
   return (
     <div className="browser-results">
@@ -188,11 +192,13 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
         Ran against <code>{run.base_url}</code>
         {waiting ? ` · ${waiting} waiting for a runner` : ''}
       </p>
+      {found && <SinceLastTime found={found} />}
       {run.results.map((r) => (
         <article key={r.caseRef} className={`bcase ${r.status}`}>
           <button className="bcase-head" onClick={() => setOpenCase(openCase === r.caseRef ? '' : r.caseRef)}>
             <span className={`pill ${r.status}`}>{r.status}</span>
             <span className="mono">{r.caseRef}</span> {r.title}
+            {why.get(r.caseRef)?.change === 'new' && <span className="run-change new">Newly failed</span>}
             <span className="spacer" />
             <span className="meta">
               {r.evidence?.length ? `${r.evidence.length} steps` : ''}
@@ -203,8 +209,9 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
           {r.message && r.status !== 'passed' && <div className="message mono">{r.message}</div>}
           {openCase === r.caseRef && !!r.evidence?.length && (
             <>
-            {r.evidence.some((x) => x.shot) && (
-              <button className="play-steps" onClick={() => setPlaying(r.caseRef)}><Icon name="play" /> Play the steps</button>
+            {why.has(r.caseRef) && <WhyItFailed f={why.get(r.caseRef)!} onOpenRun={onOpenRun} />}
+            {(found?.videos[r.caseRef] || r.evidence.some((x) => x.shot)) && (
+              <button className="play-steps" onClick={() => setPlaying(r.caseRef)}><Icon name="play" /> {found?.videos[r.caseRef] ? 'Watch the video' : 'Play the steps'}</button>
             )}
             <ol className="bsteps">
               {r.evidence.map((s) => (
@@ -232,6 +239,7 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
                       </button>
                     ))}
                     {s.note && <div className="note">{s.note}</div>}
+                    {s.problems && <StepProblems list={s.problems} />}
                   </div>
                   {s.ms != null && <span className="meta ms">{(s.ms / 1000).toFixed(1)}s</span>}
                   {s.shot ? <Shot api={api} id={s.shot} alt={`Step ${s.step}`} onZoom={setZoom} /> : r.evidence!.some((x) => x.shot) && <span className="shot empty" />}
@@ -243,7 +251,9 @@ export function BrowserResults({ api, run }: { api: Api; run: RunDetail }) {
         </article>
       ))}
       {picture && <PictureDialog api={api} projectKey={run.ref.split('-RUN-')[0]} id={picture} onClose={() => setPicture('')} />}
-      {played?.evidence && <StepPlayer api={api} title={played.title} steps={played.evidence} onClose={() => setPlaying('')} />}
+      {played?.evidence && (found?.videos[playing]
+        ? <VideoPlayer api={api} id={found.videos[playing]} title={played.title} steps={played.evidence} onClose={close} />
+        : <StepPlayer api={api} title={played.title} steps={played.evidence} onClose={close} />)}
       {zoom && (
         <div className="modal-back" onClick={() => setZoom('')}>
           <img className="zoomed" src={zoom} alt="Screenshot" />

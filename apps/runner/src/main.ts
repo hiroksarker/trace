@@ -12,6 +12,7 @@ import { existsSync, statSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { chromium, type Browser } from 'playwright-core';
 import { runCase, type Pictures, type PlannedStep } from './execute.js';
+import { Recording } from './video.js';
 import { explore } from './explore.js';
 
 const api = (process.env.TRACE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -20,6 +21,7 @@ const workspace = process.env.TRACE_WORKSPACE ?? '';
 const name = process.env.RUNNER_NAME ?? hostname();
 const once = process.argv.includes('--once');
 const headed = process.argv.includes('--headed');
+const video = process.env.RUNNER_VIDEO !== 'off';
 const idle = Number(process.env.RUNNER_IDLE_MS ?? 3000);
 
 if (!token || !workspace) {
@@ -96,13 +98,23 @@ interface Exploration {
   secrets: string[];
 }
 
+const SIZE = { width: 1280, height: 800 };
+/** Steps that need no page have nothing to film. */
+const API_STEPS = new Set(['request', 'header', 'status', 'json', 'body', 'notBody', 'faster', 'save']);
+
 async function work(browser: Browser, job: Job) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({ viewport: SIZE });
   const page = await context.newPage();
+  // A test counts without its video, so nothing about one ever fails it.
+  const without = (e: Error) => (console.error(`${job.caseRef}: no video: ${e.message.split('\n')[0]}`), null);
+  const seen = job.steps.some((s) => s.actions.some((a) => !API_STEPS.has(a.do)));
+  const film = video && seen ? await Recording.start(page, SIZE.width, SIZE.height).catch(without) : null;
   try {
     const outcome = await runCase(page, job.baseUrl, job.steps, async (index, jpeg) => {
       await call('POST', `/runner/jobs/${job.id}/shots/${index}`, jpeg, 'image/jpeg');
-    }, { variables: job.variables, secrets: job.secrets, heal: job.heal, pictures: picturesOf(job.id) });
+    }, { variables: job.variables, secrets: job.secrets, heal: job.heal, pictures: picturesOf(job.id), since: film?.started });
+    const webm = await film?.finish(browser, SIZE.width, SIZE.height).catch(without);
+    if (webm) await call('POST', `/runner/jobs/${job.id}/video`, webm, 'video/webm').catch(without);
     await call('POST', `/runner/jobs/${job.id}/result`, { ...outcome, runner: name });
     console.log(`${job.runRef} ${job.caseRef} ${outcome.status}${outcome.message ? `: ${outcome.message}` : ''}`);
   } catch (e) {

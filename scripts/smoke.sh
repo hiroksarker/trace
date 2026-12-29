@@ -876,6 +876,25 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   expect "a change called a bug keeps failing, and isn't asked again" "$(look) $(picture .status)" "failed changed passed bug"
   curl -fsS -o /dev/null -X POST "$SHOP/restyle"
   expect "once the page is right again, it is over" "$(look) $(picture '[.status, .latestVersion] | join(" ")')" "passed same passed same "
+  # Why it failed: a video, what went on behind the page, and what is different from the time before.
+  B1=$(call POST $T/cases "{\"title\":\"Order it\",\"tags\":[\"why-$n\"],\"steps\":[{\"action\":\"Go to \\\"/cart\\\"\",\"expected\":\"\"},{\"action\":\"Click \\\"Place order\\\"\",\"expected\":\"See \\\"Order placed\\\"\"}]}" | jq -r .ref)
+  BS=$(call POST $T/suites "{\"name\":\"Why\",\"tag\":\"why-$n\",\"environmentId\":\"$TE\"}" | jq -r .id)
+  why() { BR=$(call POST $T/suites/$BS/run '{}' | jq -r .run); run_queue; WHY=$(call GET /v1/runs/$BR/failures); }
+  why; FIRST=$BR
+  expect "a run that passed has no failures, and a video" "$(echo "$WHY" | jq -r --arg c "$B1" '[(.failures | length), .prompt, (.videos[$c] | length)] | map(tostring) | join(" ")')" "0 null 36"
+  curl -fsS -o /dev/null -X POST "$SHOP/break"
+  why
+  expect "a new failure says what the server answered, and where it last passed" "$(echo "$WHY" | jq -r '.failures[0] | [.change, .cause, .confidence, .lastPassed, (.reason | test("POST /order answered 500"))] | join(" ")')" "new product_bug high $FIRST true"
+  expect "the fix prompt has the failed step and the request" "$(echo "$WHY" | jq -r '.prompt | [test("\\[failed\\] Click \"Place order\""), test("Request: POST /order answered 500")] | join(" ")')" "true true"
+  VIDEO=$(echo "$WHY" | jq -r --arg c "$B1" '.videos[$c]')
+  expect "the video can be watched by members only" "$(curl -s -o /dev/null -w '%{content_type}' "$API/v1/videos/$VIDEO" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS") $(TOKEN='' status GET /v1/videos/$VIDEO)" "video/webm 401"
+  why
+  expect "the second failure in a row is not a new one" "$(echo "$WHY" | jq -r '.failures[0] | [.change, .times] | join(" ")')" "still 2"
+  curl -fsS -o /dev/null -X POST "$SHOP/break"
+  why
+  expect "what passes again is listed as fixed" "$(echo "$WHY" | jq -r '[(.failures | length), .fixed[0].caseRef] | join(" ")')" "0 $B1"
+  why; why
+  expect "only the newest five videos of a test are kept" "$(call GET /v1/runs/$FIRST/failures | jq -r '.videos | length')" 0
   TH=$(call POST $T/suite-schedules "{\"suiteId\":\"$TS\",\"every\":\"week\",\"weekdays\":[1,3],\"atTime\":\"02:00\",\"timezone\":\"Asia/Dhaka\"}")
   expect "a schedule knows its next run" "$(echo "$TH" | jq -r '.nextRunAt[11:16]')" "20:00"
   expect "a paused schedule has none" "$(call POST $T/suite-schedules/$(echo "$TH" | jq -r .id)/pause | jq -r '[.enabled, .nextRunAt] | join(" ")')" "false "

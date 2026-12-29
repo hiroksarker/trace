@@ -49,6 +49,10 @@ const DONE = page('Order placed', `<p class="ok">Order placed</p><p>Your pizza i
 let restyled = false;
 const cart = () => (restyled ? CART.replace('<button>Place order</button>', '<button style="background:#15803d">Pay now</button>').replace('</h1>', '</h1><p class="ok">Free delivery today</p>') : CART);
 
+/** POST /break makes placing an order fail on the server, and works again after a second one. */
+let broken = false;
+const SORRY = page('Error', '<h1>Something went wrong</h1><p>Your order was not placed.</p>');
+
 const orders = new Map();
 let nextOrder = 1;
 
@@ -102,7 +106,8 @@ createServer((req, res) => {
     });
     return;
   }
-  if (req.method === 'POST' && url.pathname === '/order') return html(200, DONE);
+  if (req.method === 'POST' && url.pathname === '/order') return broken ? html(500, SORRY) : html(200, DONE);
+  if (req.method === 'POST' && url.pathname === '/break') return (broken = !broken), html(200, page('Changed', ''));
   if (url.pathname === '/' || url.pathname === '/login') return html(200, LOGIN);
   if (url.pathname === '/menu') return html(200, MENU(url.searchParams.get('who')));
   if (url.pathname === '/cart') return html(200, cart());

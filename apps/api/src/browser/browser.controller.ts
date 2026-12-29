@@ -5,6 +5,7 @@ import {
   ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min, ValidateNested,
 } from 'class-validator';
 import { Ctx, type RequestContext } from '../common/context.js';
+import { FailuresService } from './failures.service.js';
 import { PicturesService } from './pictures.service.js';
 import { BrowserService, MAX_BROWSER_CASES } from './browser.service.js';
 
@@ -46,6 +47,13 @@ export class LookDto {
   @IsNumber() @Min(0) @Max(1) changed!: number;
 }
 
+export class ProblemDto {
+  @IsIn(['script', 'console', 'request']) kind!: 'script' | 'console' | 'request';
+  @IsString() @Length(1, 500) text!: string;
+  /** What a request answered. */
+  @IsOptional() @IsInt() @Min(100) @Max(999) status?: number;
+}
+
 export class PictureNameDto {
   @IsString() @Length(1, 300) name!: string;
 }
@@ -71,6 +79,10 @@ export class StepReportDto {
   @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => HealedDto) healed?: HealedDto[];
   /** Pages compared with their approved pictures. */
   @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => LookDto) looks?: LookDto[];
+  /** Script errors, console errors and failed requests during the step. */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => ProblemDto) problems?: ProblemDto[];
+  /** When the step began, in ms from the start of the video. */
+  @IsOptional() @IsInt() @Min(0) at?: number;
 }
 
 export class JobReportDto {
@@ -91,6 +103,7 @@ export class BrowserController {
   constructor(
     private readonly browser: BrowserService,
     private readonly pictures: PicturesService,
+    private readonly failures: FailuresService,
   ) {}
 
   /** Plans the cases and queues the readable ones for a runner. dryRun shows the plan only. */
@@ -204,6 +217,26 @@ export class BrowserController {
   @Delete('projects/:key/pictures/:id')
   removePicture(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.pictures.remove(ctx, key, id);
+  }
+
+  /** A video of the whole test, as WebM. The newest five of each test are kept. */
+  @Post('runner/jobs/:id/video')
+  addVideo(@Ctx() ctx: RequestContext, @Param('id') id: string, @Req() req: { body: Buffer }) {
+    return this.browser.addVideo(ctx, id, req.body);
+  }
+
+  /** The video of a result, by the result's id. */
+  @Get('videos/:id')
+  async video(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Res({ passthrough: true }) res: { set(h: Record<string, string>): void }) {
+    const data = await this.browser.video(ctx, id);
+    res.set({ 'cache-control': 'private, max-age=86400' });
+    return new StreamableFile(data, { type: 'video/webm' });
+  }
+
+  /** What failed in a browser run and why, what failed or was fixed since the time before, and a prompt for a coding agent. */
+  @Get('runs/:ref/failures')
+  runFailures(@Ctx() ctx: RequestContext, @Param('ref') ref: string) {
+    return this.failures.ofRun(ctx, ref);
   }
 
   @Post('runner/jobs/:id/result')

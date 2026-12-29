@@ -299,7 +299,7 @@ export function Runs({
                 onOpenPlan={setSelected}
                 canManage={canAdd}
               />
-              {run.source === 'browser' && <BrowserResults key={run.ref} api={api} run={run} />}
+              {run.source === 'browser' && <BrowserResults key={run.ref} api={api} run={run} onOpenRun={setSelected} />}
               {failed.length > 0 && (
                 <div className="triage-box">
                   <h4>Failure triage</h4>

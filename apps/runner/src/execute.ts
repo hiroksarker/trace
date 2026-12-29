@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Locator, Page } from 'playwright-core';
 import { asText, at, put, putJson, send, type Answer } from './api.js';
 import { sameThing } from './names.js';
+import { listen, type Problem } from './problems.js';
 import { compare, steadyPicture, type Area } from './visual.js';
 
 /** The actions Trace sends; the same shapes as apps/api/src/browser/steps.ts. */
@@ -71,6 +72,8 @@ export interface RunOptions {
   /** Look for a renamed button or field when the name in the step isn't there. */
   heal?: boolean;
   pictures?: Pictures;
+  /** When the video began, to find a step in it. */
+  since?: number;
 }
 
 /** One case being followed. */
@@ -123,6 +126,10 @@ export interface StepOutcome {
   info?: string;
   healed?: Healed[];
   looks?: Look[];
+  /** What went wrong behind the page during the step. */
+  problems?: Problem[];
+  /** When it began, in ms from the start of the video. */
+  at?: number;
 }
 
 export interface CaseOutcome {
@@ -216,7 +223,11 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       return (await find(s, a.target, ['clickable', 'text'])).click({ timeout: STEP_TIMEOUT });
     case 'fill': {
       const field = await find(s, a.target, ['field']);
-      if (s.usesSecret(a.value)) s.covered.push(field);
+      if (s.usesSecret(a.value)) {
+        s.covered.push(field);
+        // Dots instead of letters, before it is typed: a video can't be covered afterwards.
+        await field.evaluate((e: any) => e.style.setProperty('-webkit-text-security', 'disc', 'important'));
+      }
       return field.fill(s.text(a.value), { timeout: STEP_TIMEOUT });
     }
     case 'select': {
@@ -367,6 +378,7 @@ export async function runCase(
 ): Promise<CaseOutcome> {
   const started = Date.now();
   const s = new Session(page, baseUrl, options);
+  const heard = listen(page, baseUrl, s.safe);
   const out: StepOutcome[] = [];
   let failure: string | null = null;
   let stopped = false;
@@ -381,14 +393,18 @@ export async function runCase(
     s.looks = [];
     s.step = step.index;
     const answers: string[] = [];
-    const done = (status: 'passed' | 'failed', note?: string) =>
+    const done = (status: 'passed' | 'failed', note?: string) => {
+      const problems = heard.take();
       out.push({
         index: step.index, status, ms: Date.now() - t,
         ...(note ? { note } : {}),
         ...(answers.length ? { info: s.safe(answers.join('\n')) } : {}),
         ...(s.healed.length ? { healed: s.healed } : {}),
         ...(s.looks.length ? { looks: s.looks } : {}),
+        ...(problems.length ? { problems } : {}),
+        ...(options.since ? { at: Math.max(0, t - options.since) } : {}),
       });
+    };
     try {
       for (const a of step.actions) {
         await act(s, a);

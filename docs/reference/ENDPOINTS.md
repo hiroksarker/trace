@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 425 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 428 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -232,6 +232,9 @@ them, with examples.
 | POST | `/v1/projects/:key/pictures/:id/approve` | `manage_tests` | The page should look like this from now on. | Body: `version` |
 | POST | `/v1/projects/:key/pictures/:id/bug` | `manage_tests` | The change is a mistake in the app: the approved picture stays, and the test goes on failing until the page matches it. | Body: `version` |
 | DELETE | `/v1/projects/:key/pictures/:id` | `manage_tests` | Remove picture |  |
+| POST | `/v1/runner/jobs/:id/video` | member | A video of the whole test, as WebM. The newest five of each test are kept. |  |
+| GET | `/v1/videos/:id` | viewer | The video of a result, by the result's id. |  |
+| GET | `/v1/runs/:ref/failures` | `browse` | What failed in a browser run and why, what failed or was fixed since the time before, and a prompt for a coding agent. |  |
 | POST | `/v1/runner/jobs/:id/result` | member | Report: result | Body: `status`, `message?`, `durationMs?`, `steps`, `runner?` |
 | GET | `/v1/shots/:id` | viewer | Image: shots |  |
 

@@ -53,16 +53,31 @@ Start as many as you like. Each takes one case at a time and two never take the 
 
 ## Watch a run
 
-![A run playing step by step](../images/guide/play-steps.webp)
+![A video of a test, at the step that failed](../images/guide/play-steps.webp)
 
-Open a test in the run and choose **Play the steps**. It shows the screenshots one after another. Use the arrow keys to go
-step by step.
+Open a test in the run and choose **Watch the video**. It starts just before the step that failed. The marks under it are
+the steps: choose one, or use the arrow keys, to jump. Trace keeps the videos of the last five runs of each test. For an
+older run, **Play the steps** shows its screenshots one after another.
+
+Values marked secret show as dots when they are typed.
+
+## Find out why a test failed
+
+![A failed test: the likely cause, what the server answered and the button that copies a fix prompt](../images/guide/why-it-failed.webp)
+
+- **Newly failed** means the test passed the time before, against the same address. The top of the run also counts what is
+  still failing and what is fixed.
+- **Likely cause** says whether to look at the app, the test or the environment, and why Trace thinks so. It comes from
+  rules, so it needs no AI key. Check it before you act on it.
+- Under the failed step are the **requests that failed** and the **errors the page wrote** while the step ran.
+- **Copy fix prompt** copies the steps, the errors and the likely cause. Paste it into the coding agent that has your code.
+  At the top of the run you can copy one for every failure together.
 
 ## Why it's there and what makes it easy
 
 - **A tester who doesn't code can automate a check**, and anyone can read it.
 - **One case, two uses.** The same words work for a person and for the browser.
-- **A picture of every step** shows what went wrong without running it again.
+- **A video and a picture of every step** show what went wrong without running it again.
 
 ## Technical notes
 
@@ -71,6 +86,8 @@ step by step.
 | Permissions | Manage test runs |
 | Reading steps | `apps/api/src/browser/steps.ts`: a list of patterns with unit tests. Add a phrase there |
 | Runner | `apps/runner` (Node, `playwright-core`), and `POST /v1/runner/claim` |
-| Tables | `browser_jobs`, `result_shots` |
+| Tables | `browser_jobs`, `result_shots`, `result_videos` |
+| Videos | Chromium records and encodes them itself, so the runner needs no other program. `RUNNER_VIDEO=off` turns them off |
+| Private data | A failed request is kept without what follows the `?` in its address, and without its body |
 | CLI | `trace browser-run SHOP --url https://staging.example.com --tag smoke --dry-run` |
 | Settings | [Browser runner](../CONFIGURATION.md#browser-runner) |

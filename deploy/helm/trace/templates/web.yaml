@@ -14,7 +14,7 @@ limit_req_zone $binary_remote_addr zone=web_signin:10m rate=30r/m;
 # Security headers for the app's own pages; styles allow inline because the rich-text editor injects a
 # <style> tag. Adjust connect-src if the API is served from another origin.
 map $sent_http_content_type $trace_csp {
-  default "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+  default "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
 }
 
 server {

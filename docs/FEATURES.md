@@ -353,7 +353,10 @@ pictures, see the [guide](guide/README.md).
   with parts that always change left out. A page that looks different fails its test and waits, side
   by side or with a slider, for someone to approve the new look or call it a bug. The comparing is
   done by pixelmatch inside your own runner, so no picture leaves your server.
-- **Play a run:** watch a test's screenshots one after another.
+- **Watch a run:** a video of each browser test, with its steps to jump to, starting at the failure.
+- **Why it failed:** the likely cause of each failure from rules (no AI key), with the requests that failed
+  and the errors the page wrote during that step. A run says what is newly failed, still failing and
+  fixed since the time before. One button copies a prompt with all of it for a coding agent.
 - **Explore an app:** a runner walks through your app without pressing anything, reports broken
   links, script errors and failed requests, and drafts tests. Your own model can add journeys;
   any that name something the runner didn't see are left out, and a person accepts each one.

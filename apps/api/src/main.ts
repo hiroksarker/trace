@@ -20,6 +20,8 @@ app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
 app.useBodyParser('text', { type: ['text/csv', 'text/plain'], limit: '25mb' });
 // Browser runners send each step's screenshot as the body.
 app.useBodyParser('raw', { type: ['image/jpeg', 'image/png'], limit: '5mb' });
+// And a video of the whole test.
+app.useBodyParser('raw', { type: 'video/webm', limit: '25mb' });
 // Files attached to a ticket, up to 25 MB.
 app.useBodyParser('raw', { type: 'application/octet-stream', limit: '25mb' });
 // Behind a proxy, set TRUST_PROXY (for example 1, or loopback) so the audit log records the client's address.

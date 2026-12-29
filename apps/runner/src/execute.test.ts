@@ -7,6 +7,7 @@ import { runCase, type PlannedStep } from './execute.js';
 import { explore, follow, shape } from './explore.js';
 import { putJson } from './api.js';
 import { areasOf } from './visual.js';
+import { Recording } from './video.js';
 
 const PAGE = `<!doctype html><title>Shop - Sign in</title>
 <form onsubmit="event.preventDefault(); location.href='/menu?u=' + encodeURIComponent(document.querySelector('#email').value)">
@@ -22,6 +23,8 @@ const SHOP = `<!doctype html><title>Shop</title><h1>Shop</h1><a href="/">Sign in
 <a href="/gone">Old page</a> <a href="/logout">Log out</a> <a href="/orders/1/delete">Delete</a> <a href="/list.pdf">List</a> <a href="https://example.com/">Elsewhere</a>
 <script>fetch('/api/none')</script>`;
 
+const BROKEN = `<!doctype html><title>Broken</title><body style="margin:0;background:#fff7ed"><input id="key" aria-label="Key"><button onclick="document.body.style.background='red'; fetch('/api/pay?card=4111', { method: 'POST' }); console.error('Payment failed for s3cret'); nothing()">Pay</button>`;
+
 let color = 'green';
 const CART = () => `<!doctype html><title>Cart</title><h1>Cart</h1><p>Now: ${Math.random()}</p><button style="background:${color}">Pay</button>`;
 
@@ -33,6 +36,7 @@ const server = createServer((req, res) => {
   if (req.url === '/') return res.end(PAGE);
   if (req.url?.startsWith('/menu')) return res.end(MENU);
   if (req.url === '/cart') return res.end(CART());
+  if (req.url === '/broken') return res.end(BROKEN);
   if (req.url === '/shop') return res.end(SHOP);
   if (/^\/orders\/\d$/.test(req.url ?? '')) return res.end('<!doctype html><title>Order</title><h1>Order</h1>');
   visited.push(`${req.method} ${req.url}`);
@@ -238,4 +242,55 @@ test('changed pixels near each other are one area', () => {
   const mask = Buffer.alloc(200 * 100 * 4);
   for (const [x, y] of [[5, 5], [30, 6], [150, 90]]) mask[(y * 200 + x) * 4 + 3] = 255;
   assert.deepEqual(areasOf(mask, 200, 100), [{ x: 0, y: 0, width: 32, height: 16 }, { x: 144, y: 80, width: 16, height: 16 }]);
+});
+
+test('a failure says what went wrong behind the page, without secrets or what is after the ?', async () => {
+  const page = await browser.newPage();
+  const out = await runCase(page, base, [
+    step(1, [{ do: 'goto', url: '/broken' }]),
+    step(2, [{ do: 'click', target: 'Pay' }, { do: 'see', text: 'Paid' }]),
+  ], async () => {}, { variables: { key: 's3cret' }, secrets: ['key'] });
+  await page.close();
+  assert.equal(out.status, 'failed');
+  assert.equal(out.steps[0].problems, undefined);
+  assert.deepEqual([...(out.steps[1].problems ?? [])].sort((a, b) => a.kind.localeCompare(b.kind)), [
+    { kind: 'console', text: 'Payment failed for •••' },
+    { kind: 'request', text: 'POST /api/pay answered 404', status: 404 },
+    { kind: 'script', text: 'nothing is not defined' },
+  ]);
+});
+
+test('a video plays, jumps to a moment, and hides a secret that is typed', async () => {
+  const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
+  const film = await Recording.start(page, 640, 400);
+  const out = await runCase(page, base, [
+    step(1, [{ do: 'goto', url: '/broken' }, { do: 'fill', target: 'Key', value: '{{key}}' }, { do: 'wait', ms: 1200 }]),
+    step(2, [{ do: 'click', target: 'Pay' }, { do: 'wait', ms: 1200 }]),
+  ], async () => {}, { variables: { key: 's3cret' }, secrets: ['key'], since: film.started });
+  assert.equal(await page.locator('#key').evaluate((e: any) => (globalThis as any).getComputedStyle(e).webkitTextSecurity), 'disc');
+  const video = await film.finish(browser, 640, 400);
+  await page.close();
+  assert.ok(video && video.length < 200_000, `${video?.length} bytes`);
+  const viewer = await browser.newPage();
+  await viewer.goto(base);
+  const seen = await viewer.evaluate(async ({ data, times }) => {
+    const d = (globalThis as any).document;
+    const v = d.createElement('video');
+    const ready = new Promise((ok, no) => ((v.onloadeddata = ok), (v.onerror = () => no(new Error(v.error.message)))));
+    v.src = `data:video/webm;base64,${data}`;
+    await ready;
+    const c = Object.assign(d.createElement('canvas'), { width: 640, height: 400 }).getContext('2d');
+    const colours = [];
+    for (const t of times) {
+      await new Promise((ok) => ((v.onseeked = ok), (v.currentTime = t)));
+      c.drawImage(v, 0, 0);
+      const [r, g] = c.getImageData(320, 300, 1, 1).data;
+      colours.push(r > 200 && g < 80 ? 'red' : r > 250 && g > 240 && g < 252 ? 'cream' : `${r} ${g}`);
+    }
+    return { colours, seconds: v.duration, width: v.videoWidth };
+  }, { data: video.toString('base64'), times: [out.steps[1].at! / 1000 + 0.8, out.steps[1].at! / 1000 - 0.4] });
+  await viewer.close();
+  assert.deepEqual(seen.colours, ['red', 'cream']);
+  assert.equal(seen.width, 640);
+  assert.ok(seen.seconds > 2.4 && seen.seconds < 8, `${seen.seconds} s`);
 });

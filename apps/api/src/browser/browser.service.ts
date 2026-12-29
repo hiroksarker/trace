@@ -13,6 +13,9 @@ import { PHRASES, planCase, resolveUrl, runnerNeeded, VARIABLE, variablesNeeded,
 
 export const MAX_BROWSER_CASES = 200;
 const MAX_BROWSER_STEPS = 200;
+/** Videos kept for each test, the newest ones. */
+const KEEP_VIDEOS = 5;
+const WEBM = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
 /** A claimed job with no report for this long goes back in the queue. */
 const STALE = "interval '10 minutes'";
 
@@ -48,12 +51,22 @@ export interface Look {
   changed: number;
 }
 
+/** What went wrong behind the page during a step. */
+export interface Problem {
+  kind: 'script' | 'console' | 'request';
+  text: string;
+  status?: number;
+}
+
 export interface StepReport {
   index: number;
   /** What an API call answered, for a step that has no picture. */
   info?: string;
   healed?: Healed[];
   looks?: Look[];
+  problems?: Problem[];
+  /** When it began, in ms from the start of the video. */
+  at?: number;
   status: 'passed' | 'failed' | 'skipped';
   note?: string;
   ms?: number;
@@ -370,6 +383,25 @@ export class BrowserService {
     return { id: rows[0].id };
   }
 
+  /** The video of a running job. Older ones of the same test make room for it. */
+  async addVideo(ctx: RequestContext, id: string, data: Buffer) {
+    const job = await this.runningJob(ctx, id);
+    if (!Buffer.isBuffer(data) || !data.subarray(0, 4).equals(WEBM)) throw new BadRequestException('send the video as WebM');
+    await this.db.tx(async (tx) => {
+      await tx.query(
+        `INSERT INTO result_videos (result_id, mime, data) VALUES ($1, 'video/webm', $2)
+         ON CONFLICT (result_id) DO UPDATE SET data = excluded.data, created_at = now()`,
+        [job.result_id, data],
+      );
+      await tx.query(
+        `DELETE FROM result_videos WHERE result_id IN (
+           SELECT v.result_id FROM result_videos v JOIN test_results r ON r.id = v.result_id
+           WHERE r.test_case_id = $1 ORDER BY v.created_at DESC OFFSET $2)`,
+        [job.test_case_id, KEEP_VIDEOS],
+      );
+    });
+  }
+
   /** The runner's verdict: the result, with each step's outcome and screenshot as evidence. */
   async report(ctx: RequestContext, id: string, dto: JobReport, runner: string) {
     const job = await this.runningJob(ctx, id);
@@ -387,6 +419,8 @@ export class BrowserService {
         ...(r?.info ? { info: r.info.slice(0, 1000) } : {}),
         ...(r?.healed?.length ? { healed: r.healed } : {}),
         ...(r?.looks?.length ? { looks: r.looks } : {}),
+        ...(r?.problems?.length ? { problems: r.problems } : {}),
+        ...(r?.at !== undefined ? { at: r.at } : {}),
       };
     });
     const outcome = await this.db.tx(async (tx) => {
@@ -483,5 +517,16 @@ export class BrowserService {
     );
     if (!rows[0]) throw new NotFoundException('screenshot not found');
     return rows[0] as { mime: string; data: Buffer };
+  }
+
+  async video(ctx: RequestContext, id: string) {
+    const { rows } = await this.db.query<{ data: Buffer }>(
+      `SELECT v.data FROM result_videos v JOIN test_results res ON res.id = v.result_id
+       JOIN test_runs r ON r.id = res.run_id JOIN projects p ON p.id = r.project_id
+       WHERE v.result_id = $1 AND p.workspace_id = $2 AND 'browse' = ANY(project_permissions(p.id, $3))`,
+      [id, ctx.workspaceId, ctx.userId],
+    );
+    if (!rows[0]) throw new NotFoundException('video not found');
+    return rows[0].data;
   }
 }
