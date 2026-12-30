@@ -108,6 +108,7 @@ export const LEFT_BEHIND: Record<string, string> = {
   confluence_links: 'the connection stays here',
   confluence_syncs: 'the connection stays here',
   import_syncs: 'the connection stays here',
+  jira_links: 'the connection stays here; the links themselves are copied',
   ai_calls: "this Trace's own AI use",
   ai_drafts: 'suggestions nobody has decided on yet, and old ones',
   plan_drafts: 'suggestions nobody has decided on yet, and old ones',

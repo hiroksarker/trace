@@ -75,7 +75,7 @@ export function batchJql(jql: string, cursor: string | null): string {
 }
 
 /** What a sync reads. Raise it when Trace starts reading more: the next sync then reads every issue once more. */
-const SYNC_VERSION = 2; // 2: story points and earlier sprints
+const SYNC_VERSION = 3; // 2: story points and earlier sprints. 3: people, comments, links and rich text
 
 /** The workspace's Jira Cloud connection, and imports straight from it. */
 @Injectable()

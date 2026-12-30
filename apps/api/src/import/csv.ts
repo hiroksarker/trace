@@ -1,3 +1,5 @@
+import type { JiraExtras } from './jira-extras.js';
+
 /**
  * Parses CSV as Jira and TestRail export it (RFC 4180): quoted fields may hold
  * commas, doubled quotes and line breaks. Returns rows of raw cells.
@@ -50,6 +52,8 @@ export interface CsvRecord {
   has(name: string): boolean;
   /** Sprints it was in before its latest, when the source gives their state and dates (Jira's API does). */
   pastSprints?: { name: string; state: string; start: string; end: string }[];
+  /** People, comments and links, which only Jira's API gives. */
+  extras?: JiraExtras;
 }
 
 export function records(text: string): { headers: string[]; rows: CsvRecord[] } {

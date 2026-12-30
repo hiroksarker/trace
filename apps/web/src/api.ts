@@ -47,9 +47,12 @@ export interface WorkItem {
   /** Backlog order, smallest first. */
   rank?: number;
   assignee_id?: string | null;
+  assignee?: string | null;
   /** Who raised it, and who tests it. */
   reporter_id?: string | null;
+  reporter?: string | null;
   qa_assignee_id?: string | null;
+  qa_assignee?: string | null;
   /** The epic above it, on backlog items. */
   epic?: { ref: string; title: string } | null;
   updated_at?: string;
@@ -138,6 +141,8 @@ export interface BacklogPage {
 
 export interface BacklogFacets {
   assignees: string[];
+  /** The assignees who aren't members, such as people whose tickets were copied from Jira. */
+  former?: { id: string; name: string }[];
   types: string[];
   labels: string[];
   epics: { ref: string; title: string; done: boolean }[];

@@ -11,11 +11,15 @@ import { EventsService } from '../events/events.service.js';
 import { SprintReportsService } from '../sprint-reports/sprint-reports.service.js';
 import { projectByKey, type ProjectRow } from '../projects/projects.service.js';
 import { jiraNumber, planJira, planTestRail, type Plan, type PlannedCase, type PlannedItem } from './mapping.js';
+import { jiraPeople, saveJiraComments, saveJiraLinks, type JiraPerson } from './jira-extras.js';
 import { decide, editedFields, type FieldValues, type SyncedField } from './refresh.js';
 import type { PlannedRun } from './testrail-api.js';
 import type { JiraVersion } from './jira-api.js';
 
 const MAX_ROWS = 5000;
+
+/** Raise it when an issue from Jira's API is read in more detail, so copies made before are read again. */
+const SNAPSHOT_VERSION = 3;
 
 export interface ImportReport {
   source: 'jira' | 'jira-api' | 'testrail' | 'testrail-api' | 'testrail-runs';
@@ -51,6 +55,8 @@ function jiraValues(item: PlannedItem, links: ItemLinks): FieldValues {
     parent: item.parentKey, points: item.points,
   };
 }
+
+const snapshotOf = (item: PlannedItem, values: FieldValues) => JSON.stringify(item.extras ? { ...values, v: SNAPSHOT_VERSION } : values);
 
 @Injectable()
 export class ImportService {
@@ -119,7 +125,7 @@ export class ImportService {
     await this.db.tx(async (tx) => {
       const { rows: members } = await tx.query(
         `SELECT u.id, lower(a.email) AS email, lower(u.name) AS name FROM users u JOIN accounts a ON a.id = u.account_id
-         WHERE u.workspace_id = $1`,
+         WHERE u.workspace_id = $1 AND u.deactivated_at IS NULL`,
         [ctx.workspaceId],
       );
       const memberFor = (who: string | null | undefined) =>
@@ -198,6 +204,8 @@ export class ImportService {
           !d.sourceUpdatedAt || !i.updated || new Date(i.updated) > d.sourceUpdatedAt
           // Copied before Trace read story points.
           || (i.points !== undefined && !!d.snapshot && !('points' in d.snapshot))
+          // Copied before Trace read people who aren't members, and formatting.
+          || (i.extras !== undefined && ((d.snapshot as { v?: number } | null)?.v ?? 0) < SNAPSHOT_VERSION)
         );
       });
       const touched = [...todo, ...changed];
@@ -269,12 +277,16 @@ export class ImportService {
         }
         components.set(k, id);
       }
+      const people = await jiraPeople(tx, ctx.workspaceId, plan.items.flatMap((i) => (
+        [i.extras?.assignee, i.extras?.reporter, ...(i.extras?.comments ?? []).map((c) => c.author)].filter((p): p is JiraPerson => !!p)
+      )));
       const { rows: members } = await tx.query(
         `SELECT u.id, lower(a.email) AS email, lower(u.name) AS name FROM users u JOIN accounts a ON a.id = u.account_id
          WHERE u.workspace_id = $1`,
         [ctx.workspaceId],
       );
-      const memberFor = (who: string | null) => {
+      const memberFor = (who: string | null, person?: JiraPerson | null) => {
+        if (person) return people.idOf(person);
         if (!who) return null;
         const w = who.toLowerCase();
         return members.find((m) => m.email === w || m.name === w)?.id ?? null;
@@ -290,8 +302,8 @@ export class ImportService {
       const linksFor = (item: PlannedItem): ItemLinks => ({
         releaseId: item.release ? releases.ids.get(item.release)! : null,
         sprintId: item.sprint ? sprints.ids.get(item.sprint)! : null,
-        assigneeId: memberFor(item.assignee),
-        reporterId: memberFor(item.reporter ?? null),
+        assigneeId: memberFor(item.assignee, item.extras?.assignee),
+        reporterId: memberFor(item.reporter ?? null, item.extras?.reporter),
         stateId: item.state ? (states.get(`${item.state.toLowerCase()}|${item.status}`) ?? null) : null,
         componentIds: (item.components ?? []).map((c) => components.get(c.toLowerCase())!),
         itemTypeId: item.issueType ? (issueTypes.get(item.issueType.name.toLowerCase()) ?? null) : null,
@@ -299,7 +311,7 @@ export class ImportService {
       for (const item of todo) {
         const created = await this.insertItem(tx, ctx, project, item, linksFor(item), own(item));
         if (created.number === own(item)) kept++;
-        if (item.assignee && !memberFor(item.assignee)) unmatched.add(item.assignee);
+        if (item.assignee && !memberFor(item.assignee, item.extras?.assignee)) unmatched.add(item.assignee);
         ids.set(item.externalKey, created);
       }
       // Parents last, once every item exists. A parent that isn't here yet is remembered,
@@ -327,6 +339,17 @@ export class ImportService {
         if (r.applied.length) updated++;
         if (r.kept.length) keptOn.push(`${formatRef('item', project.key, r.number)} (${r.kept.join(', ')})`);
         if (item.assignee && !links.assigneeId) unmatched.add(item.assignee);
+      }
+      for (const i of plan.items) {
+        if (i.extras?.comments) await saveJiraComments(tx, ids.get(i.externalKey)!.id, i.extras.comments, people.idOf);
+      }
+      await saveJiraLinks(tx, project.id, plan.items.flatMap((i) => (i.extras?.links ? [{ key: i.externalKey, links: i.extras.links }] : [])), ctx.actor);
+      const restricted = plan.items.filter((i) => i.extras?.restricted).map((i) => i.externalKey);
+      if (restricted.length) {
+        warnings.push(`left out comments that only some people may see in Jira, on ${restricted.slice(0, 10).join(', ')}${restricted.length > 10 ? ', …' : ''}`);
+      }
+      if (people.added.length) {
+        warnings.push(`kept the names of ${people.added.length} people who aren't members here: ${people.added.slice(0, 10).join(', ')}${people.added.length > 10 ? ', …' : ''}. They can't sign in unless you add them`);
       }
       await this.linkPastSprints(tx, project.id, plan.items, ids);
       const linkedLate = await this.linkWaitingParents(tx, project.id);
@@ -416,6 +439,26 @@ export class ImportService {
    */
   async sprintsMoved(ctx: RequestContext, key: string) {
     const project = await projectByKey(this.db, ctx.workspaceId, key);
+    // Jira moves subtasks to a new sprint with their parent without marking them as updated, so a later
+    // sync never reads them. They follow the parent here, unless someone changed either sprint in Trace.
+    await this.db.query(
+      `WITH moved AS (
+         SELECT w.id, parent.sprint_id
+         FROM work_items w
+         JOIN item_types t ON t.id = w.item_type_id AND t.subtask
+         JOIN external_refs e ON e.project_id = $1 AND e.source = 'jira' AND e.entity_id = w.id
+         JOIN work_items parent ON parent.id = w.parent_id
+         JOIN external_refs pe ON pe.project_id = $1 AND pe.source = 'jira' AND pe.entity_id = parent.id
+         WHERE w.project_id = $1 AND w.sprint_id IS DISTINCT FROM parent.sprint_id
+           AND e.snapshot ? 'sprint' AND (e.snapshot ->> 'sprint') IS NOT DISTINCT FROM w.sprint_id::text
+           AND pe.snapshot ? 'sprint' AND (pe.snapshot ->> 'sprint') IS NOT DISTINCT FROM parent.sprint_id::text
+       ), items AS (
+         UPDATE work_items w SET sprint_id = m.sprint_id FROM moved m WHERE w.id = m.id
+       )
+       UPDATE external_refs e SET snapshot = jsonb_set(e.snapshot, '{sprint}', COALESCE(to_jsonb(m.sprint_id::text), 'null'::jsonb))
+       FROM moved m WHERE e.project_id = $1 AND e.source = 'jira' AND e.entity_id = m.id`,
+      [project.id],
+    );
     await this.db.query(
       `UPDATE sprints s SET start_scope = COALESCE((
          SELECT jsonb_agg(jsonb_build_object('ref', $2::text || '-' || w.number, 'title', w.title, 'points', w.story_points) ORDER BY w.number)
@@ -591,7 +634,7 @@ export class ImportService {
    */
   private async refreshItem(
     tx: pg.PoolClient, ctx: RequestContext, project: ProjectRow, item: PlannedItem,
-    ref: { id: string; snapshot: Partial<FieldValues> | null }, links: ItemLinks,
+    ref: { id: string; snapshot: Partial<FieldValues> | null; sourceUpdatedAt: Date | null }, links: ItemLinks,
     ids: Map<string, { id: string; number: number }>,
   ): Promise<{ number: number; applied: SyncedField[]; kept: SyncedField[] }> {
     const jira = jiraValues(item, links);
@@ -638,6 +681,8 @@ export class ImportService {
         [project.id, item.externalKey, item.parentKey && !parent ? item.parentKey : null],
       );
     }
+    // Only filled in when it was empty: copied before Trace kept people who aren't members.
+    if (links.reporterId) await tx.query('UPDATE work_items SET reporter_id = $2 WHERE id = $1 AND reporter_id IS NULL', [ref.id, links.reporterId]);
     if (apply.includes('components')) await setItemComponents(tx, ref.id, links.componentIds ?? []);
     if (apply.length) {
       const keys = Object.keys(cols);
@@ -651,7 +696,8 @@ export class ImportService {
         priority: item.priority, severity: item.severity ?? null, assignee: item.assignee, release: item.release, sprint: item.sprint,
         labels: jira.labels, components: item.components ?? [], parent: item.parentKey, points: item.points ?? null,
       };
-      await recordHistory(tx, {
+      // Read again only because Trace reads more now: nothing happened in Jira, so nobody is told.
+      if (!item.updated || !ref.sourceUpdatedAt || new Date(item.updated) > ref.sourceUpdatedAt) await recordHistory(tx, {
         projectId: project.id, entityType: 'work_item', entityId: ref.id, actor: ctx.actor, action: 'synced',
         changes: {
           source: 'jira', key: item.externalKey,
@@ -663,7 +709,7 @@ export class ImportService {
     await tx.query(
       `UPDATE external_refs SET snapshot = $3, source_updated_at = COALESCE($4::timestamptz, source_updated_at)
        WHERE project_id = $1 AND source = 'jira' AND external_key = $2`,
-      [project.id, item.externalKey, JSON.stringify(jira), item.updated ?? null],
+      [project.id, item.externalKey, snapshotOf(item, jira), item.updated ?? null],
     );
     return { number: now.number, applied: apply, kept };
   }
@@ -711,7 +757,7 @@ export class ImportService {
     await tx.query(
       `INSERT INTO external_refs (project_id, source, external_key, entity_type, entity_id, snapshot, source_updated_at)
        VALUES ($1, 'jira', $2, 'work_item', $3, $4, $5)`,
-      [project.id, item.externalKey, id, JSON.stringify(jiraValues(item, links)), item.updated ?? null],
+      [project.id, item.externalKey, id, snapshotOf(item, jiraValues(item, links)), item.updated ?? null],
     );
     await recordHistory(tx, {
       projectId: project.id, entityType: 'work_item', entityId: id, actor: ctx.actor, action: 'imported',

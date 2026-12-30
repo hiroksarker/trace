@@ -89,6 +89,24 @@ for (let i = 1; i <= 240; i++) {
   });
 }
 
+// A subtask is always in its parent's sprint.
+for (const i of issues) if (i.fields.issuetype.subtask) i.fields.customfield_10020 = issues.find((p) => p.key === i.fields.parent.key).fields.customfield_10020;
+
+// Comments and links. FJ-1009 has more comments than a search gives, and one only admins may see.
+for (const i of issues) i.fields.comment = { comments: [], maxResults: 20, total: 0, startAt: 0 };
+const byKey = (key) => issues.find((i) => i.key === key).fields;
+const said = (id, who, text, more = {}) => ({
+  id: String(id), author: { accountId: `acc-${who.displayName.split(' ')[0].toLowerCase()}`, ...who },
+  body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'See ' }, { type: 'text', text, marks: [{ type: 'link', attrs: { href: 'https://example.com/spec' } }] }] }] },
+  created: `2026-12-0${1 + (id % 9)}T10:00:00.000+0000`, updated: `2026-12-0${1 + (id % 9)}T10:00:00.000+0000`, ...more,
+});
+byKey('FJ-1010').comment.comments = [said(30001, PEOPLE[2], 'the spec'), said(30002, PEOPLE[3], 'this answer', { parentId: 30001 }), said(30003, PEOPLE[1], 'the secret', { visibility: { type: 'role', value: 'Administrators' } })];
+byKey('FJ-1009').comment.comments = Array.from({ length: 25 }, (_, n) => said(31000 + n, PEOPLE[1 + (n % 3)], `note ${n + 1}`));
+for (const i of issues) i.fields.comment.total = i.fields.comment.comments.length;
+const BLOCKS = { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' };
+byKey('FJ-1010').issuelinks = [{ id: '40001', type: BLOCKS, outwardIssue: { key: 'FJ-1200' } }];
+byKey('FJ-1200').issuelinks = [{ id: '40001', type: BLOCKS, inwardIssue: { key: 'FJ-1010' } }];
+
 // POST /__reset puts every issue back, so the smoke test can run again.
 const pristine = JSON.stringify(issues);
 
@@ -319,6 +337,8 @@ function edit(issue, fields) {
     if (k === 'status') issue.fields.status = { name: v.name, statusCategory: { name: STATUS_CATEGORY[v.name] ?? 'In Progress' } };
     else if (k === 'description' && typeof v === 'string') issue.fields.description = doc(v);
     else issue.fields[k] = v;
+    // Subtasks move along, and Jira doesn't mark them as updated.
+    if (k === 'customfield_10020') for (const i of issues) if (i.fields.issuetype.subtask && i.fields.parent?.key === issue.key) i.fields[k] = v;
   }
   issue.fields.updated = new Date().toISOString().replace('Z', '+0000');
 }
@@ -396,6 +416,12 @@ createServer((req, res) => {
     wiki = confluenceSeed();
     return void res.writeHead(204).end();
   }
+  const talk = /^\/rest\/api\/3\/issue\/([\w-]+)\/comment$/.exec(url.pathname);
+  if (talk) {
+    const all = issues.find((i) => i.key === talk[1])?.fields.comment?.comments ?? [];
+    const start = Number(url.searchParams.get('startAt') ?? 0);
+    return send(res, 200, { comments: all.slice(start, start + 10), startAt: start, maxResults: 10, total: all.length });
+  }
   const one = /^\/rest\/api\/3\/issue\/([\w-]+)$/.exec(url.pathname);
   if (one && req.method === 'PUT') {
     const issue = issues.find((i) => i.key === one[1]);
@@ -440,7 +466,9 @@ createServer((req, res) => {
     const start = Number(url.searchParams.get('nextPageToken') ?? 0);
     const page = list.slice(start, start + max);
     const next = start + max < list.length ? String(start + max) : undefined;
-    return void setTimeout(() => send(res, 200, { issues: page, ...(next ? { nextPageToken: next } : { isLast: true }) }), DELAY_MS);
+    // As Jira does, at most 20 comments each.
+    const page20 = page.map((i) => (i.fields.comment ? { ...i, fields: { ...i.fields, comment: { ...i.fields.comment, comments: i.fields.comment.comments.slice(0, 20) } } } : i));
+    return void setTimeout(() => send(res, 200, { issues: page20, ...(next ? { nextPageToken: next } : { isLast: true }) }), DELAY_MS);
   }
   send(res, 404, { errorMessages: ['not found'] });
 }).listen(PORT, () => console.log(`fake Jira on http://localhost:${PORT}`));

@@ -207,6 +207,13 @@ if curl -fs -o /dev/null -u qa@example.com:fake-jira-token "$JIRA_SITE/rest/api/
   expect "a status counts under the category Jira gives it, not the one its name suggests" "$(echo "$JUAT" | jq -c '[.[] | select(.state == "Ready for UAT") | [.status, .category]] | unique')" '[["in_review","todo"]]'
   expect "a release's progress adds up as in Jira" "$(echo "$JITEMS" | jq -c '[(map(select(.category == "todo")) | length), (map(select(.category == "in_progress")) | length), (map(select(.category == "done")) | length)]')" "$(echo "$JREL" | jq -c '.progress | [.todo, .inProgress, .done]')"
 
+  JM=$(call POST "/v1/projects/FS/import/jira-api?dryRun=true" '{"jql":"project = FJ","limit":240}' | jq -c .mapping)
+  J9=$(echo "$JM" | jq -r '.["FJ-1009"]'); J10=$(echo "$JM" | jq -r '.["FJ-1010"]'); J200=$(echo "$JM" | jq -r '.["FJ-1200"]')
+  expect "someone who isn't a member keeps their name on a ticket, and can't be picked for new ones" "$(call GET /v1/items/$J10 | jq -r .assignee) $(call GET /v1/members | jq '[.[] | select(.name == "Raj Patel")] | length')" "Raj Patel 0"
+  expect "Jira's comments come with their authors, links and replies, without restricted ones" "$(call GET /v1/items/$J10/activity | jq -r '[.comments[] | "\(.author):\(.body):\(.parent_id != null)"] | join(",")')" "Raj Patel:See [the spec](https://example.com/spec):false,Mia Chen:See [this answer](https://example.com/spec):true"
+  expect "every comment of a long talk comes" "$(call GET /v1/items/$J9/activity | jq '.comments | length')" 25
+  expect "Jira's links are made once both tickets are here" "$(call GET /v1/items/$J200 | jq -r '[.issue_links[] | "\(.label) \(.ref)"] | join(",")')" "is blocked by $J10"
+
   # Keeping the copy up to date: Jira's changes come in, edits made in Trace stay.
   JMAP=$(call POST "/v1/projects/FS/import/jira-api?dryRun=true" '{"jql":"project = FJ AND key > FJ-1030 ORDER BY key ASC","limit":3}' | jq -c .mapping)
   JR1=$(echo "$JMAP" | jq -r '.["FJ-1031"]'); JR2=$(echo "$JMAP" | jq -r '.["FJ-1032"]'); JR3=$(echo "$JMAP" | jq -r '.["FJ-1033"]')
@@ -227,6 +234,12 @@ if curl -fs -o /dev/null -u qa@example.com:fake-jira-token "$JIRA_SITE/rest/api/
   call POST /v1/projects/FS/import/jira-api/sync '{"jql":"project = FJ"}' >/dev/null
   for _ in $(seq 1 60); do [ "$(call GET /v1/projects/FS/import/jira-api/sync | jq -r .status)" = running ] || break; sleep 0.5; done
   expect "a sync right after changes nothing and reports nothing kept" "$(call GET /v1/projects/FS/import/jira-api/sync | jq -r '[.created, .updated, ([.warnings[] | select(startswith("kept"))] | length)] | join(" ")')" "0 0 0"
+  JIRA PUT /rest/api/3/issue/FJ-1010 '{"fields":{"customfield_10020":[{"name":"Sprint 92","state":"future"}]}}'
+  JSUB=$(call GET /v1/items/$J10 | jq -r '.subtasks[0].ref')
+  JWAS=$(call GET /v1/items/$JSUB | jq -r .sprint_id)
+  call POST /v1/projects/FS/import/jira-api/sync '{"jql":"project = FJ"}' >/dev/null
+  for _ in $(seq 1 60); do [ "$(call GET /v1/projects/FS/import/jira-api/sync | jq -r .status)" = running ] || break; sleep 0.5; done
+  expect "a subtask moves to its parent's new sprint, though Jira doesn't say it changed" "$(call GET /v1/items/$JSUB | jq -r --arg was "$JWAS" --arg new "$(call GET /v1/items/$J10 | jq -r .sprint_id)" '[.sprint_id != $was, .sprint_id == $new] | join(" ")')" "true true"
   JIRA POST /__reset >/dev/null
   # The create form, per issue type, and a copy of Jira's.
   call POST /v1/projects "{\"key\":\"CF\",\"name\":\"Create form\",\"access\":\"open\"}" >/dev/null
