@@ -9,6 +9,7 @@ import { FailuresService } from './failures.service.js';
 import { MOVE_KINDS, type MoveKind } from './run-map.js';
 import { RunMapService } from './run-map.service.js';
 import { PicturesService } from './pictures.service.js';
+import { runnerVersion } from './runner-version.js';
 import { BrowserService, MAX_BROWSER_CASES } from './browser.service.js';
 
 export class StartBrowserRunDto {
@@ -31,10 +32,18 @@ export class VariableDto {
   @IsOptional() @IsBoolean() secret?: boolean;
 }
 
+export class LoginDto {
+  @IsString() @Length(1, 200) user!: string;
+  /** Leave it out to keep the one saved. Kept encrypted, and never shown again. */
+  @IsOptional() @IsString() @Length(1, 1000) password?: string;
+}
+
 export class EnvironmentDto {
   @IsString() @Length(1, 60) @Matches(/\S/) name!: string;
   @IsUrl({ require_tld: false, protocols: ['http', 'https'], require_protocol: true }) baseUrl!: string;
   @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => VariableDto) variables?: VariableDto[];
+  /** For a site that makes the browser ask before it opens. Null takes it away. */
+  @IsOptional() @ValidateNested() @Type(() => LoginDto) login?: LoginDto | null;
 }
 
 export class HealedDto {
@@ -109,9 +118,6 @@ export class JobReportDto {
   @IsArray() @ArrayMaxSize(1000) @ValidateNested({ each: true }) @Type(() => StepReportDto) steps!: StepReportDto[];
   @IsOptional() @IsString() @Length(1, 60) runner?: string;
 }
-
-/** What a runner can do, from its `x-trace-runner` header. One from before the header is 1. */
-export const runnerVersion = (header?: string) => (/^[1-9]$/.test(header ?? '') ? Number(header) : 1);
 
 const flag = (v?: string) => (v === undefined ? undefined : v === 'true');
 

@@ -20,9 +20,14 @@ export interface VariableInput {
   value?: string;
   secret?: boolean;
 }
+/** What the browser is asked for before the site opens (HTTP authentication). */
+export interface Login { user: string; sealed: string }
+
 export interface EnvironmentInput {
   name: string;
   baseUrl: string;
+  /** Left out: as it was. Null: none. Without a password: the one saved. */
+  login?: { user: string; password?: string } | null;
   variables?: VariableInput[];
 }
 interface EnvironmentRow {
@@ -30,6 +35,7 @@ interface EnvironmentRow {
   name: string;
   base_url: string;
   variables: Variable[];
+  login: Login | null;
   updated_by: string;
   updated_at: string;
 }
@@ -55,9 +61,31 @@ export function sealVariables(input: VariableInput[], before: Variable[], seal: 
   });
 }
 
+/** The login ready to save: the password sealed, or kept when it isn't sent. */
+export function sealLogin(input: EnvironmentInput['login'], before: Login | null, seal: (plain: string) => string, moved = false): Login | null {
+  // Otherwise anyone who may change the address could have the saved password sent to a server of their own.
+  if (before && moved && input !== null && !input?.password) throw new Error("the address is another site now: write the password the browser asks for again, or take the login away");
+  if (input === undefined) return before;
+  if (!input) return null;
+  const user = input.user.trim();
+  if (!user || user.includes(':')) throw new Error("the browser's login needs a user, without a colon");
+  if (input.password) return { user, sealed: seal(input.password) };
+  if (!before) throw new Error("the browser's login needs a password");
+  return { user, sealed: before.sealed };
+}
+
+/** The login for a runner, and the site it is for: no other address gets it. */
+export function openLogin(login: Login | null | undefined, site: string): { login?: { site: string; username: string; password: string } } {
+  if (!login) return {};
+  const box = SecretBox.fromEnv();
+  if (!box) throw new ServiceUnavailableException('secrets need TRACE_SECRET_KEY to be set on the server');
+  return { login: { site, username: login.user, password: box.open(login.sealed) } };
+}
+
 /** An environment as people see it: a secret says only that it is set. */
 const present = (e: EnvironmentRow) => ({
   id: e.id, name: e.name, baseUrl: e.base_url, updatedBy: e.updated_by, updatedAt: e.updated_at,
+  login: e.login ? { user: e.login.user } : null,
   variables: e.variables.map((v) => (v.sealed ? { name: v.name, secret: true, value: null } : { name: v.name, secret: false, value: v.value ?? '' })),
 });
 
@@ -83,27 +111,30 @@ export async function saveEnvironment(db: DbService, ctx: RequestContext, key: s
   return db.tx(async (tx) => {
     const old = id ? await environmentOf(tx, project.id, id) : null;
     const box = SecretBox.fromEnv();
+    const seal = (plain: string) => {
+      if (!box) throw new ServiceUnavailableException('secrets need TRACE_SECRET_KEY to be set on the server');
+      return box.seal(plain);
+    };
     let variables: Variable[];
+    let login: Login | null;
     try {
-      variables = sealVariables(dto.variables ?? [], old?.variables ?? [], (plain) => {
-        if (!box) throw new ServiceUnavailableException('secrets need TRACE_SECRET_KEY to be set on the server');
-        return box.seal(plain);
-      });
+      variables = sealVariables(dto.variables ?? [], old?.variables ?? [], seal);
+      login = sealLogin(dto.login, old?.login ?? null, seal, !!old && new URL(old.base_url).host !== new URL(dto.baseUrl.trim()).host);
     } catch (e) {
       throw e instanceof ServiceUnavailableException ? e : new BadRequestException((e as Error).message);
     }
-    const values = [dto.name.trim(), dto.baseUrl.trim(), JSON.stringify(variables), ctx.actor];
+    const values = [dto.name.trim(), dto.baseUrl.trim(), JSON.stringify(variables), ctx.actor, login && JSON.stringify(login)];
     try {
       const { rows } = old
         ? await tx.query<EnvironmentRow>(
-            'UPDATE test_environments SET name = $2, base_url = $3, variables = $4, updated_by = $5, updated_at = now() WHERE id = $1 RETURNING *', [old.id, ...values],
+            'UPDATE test_environments SET name = $2, base_url = $3, variables = $4, updated_by = $5, login = $6, updated_at = now() WHERE id = $1 RETURNING *', [old.id, ...values],
           )
         : await tx.query<EnvironmentRow>(
-            'INSERT INTO test_environments (project_id, name, base_url, variables, created_by, updated_by) VALUES ($1, $2, $3, $4, $5, $5) RETURNING *', [project.id, ...values],
+            'INSERT INTO test_environments (project_id, name, base_url, variables, created_by, updated_by, login) VALUES ($1, $2, $3, $4, $5, $5, $6) RETURNING *', [project.id, ...values],
           );
       await recordHistory(tx, {
         projectId: project.id, entityType: 'test_environment', entityId: rows[0].id, actor: ctx.actor, action: old ? 'updated' : 'created',
-        changes: { name: rows[0].name, baseUrl: rows[0].base_url, variables: variables.map((v) => v.name) },
+        changes: { name: rows[0].name, baseUrl: rows[0].base_url, variables: variables.map((v) => v.name), login: login?.user ?? null },
       });
       return present(rows[0]);
     } catch (err) {

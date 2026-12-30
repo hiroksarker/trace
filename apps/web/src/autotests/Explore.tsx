@@ -10,7 +10,7 @@ const busyNow = (s?: string) => s === 'queued' || s === 'running';
 
 /** A runner walks through an app; Trace works out which tests each part of it can have, and a person picks the ones to keep. */
 export function Explore({ api, projectKey, canRun, canWrite, site, onOpenRun, onView }: {
-  api: Api; projectKey: string; canRun: boolean; canWrite: boolean; /** The address to start with, from a page that knows it. */ site?: string; onOpenRun: (ref: string) => void; onView: (view: string) => void;
+  api: Api; projectKey: string; canRun: boolean; canWrite: boolean; /** The address to start with, from a page that knows it. */ site?: string; onOpenRun: (ref: string) => void; onView: (view: string, params?: Record<string, string>) => void;
 }) {
   const [list, setList] = useState<ExplorationRow[] | null>(null);
   const [environments, setEnvironments] = useState<TestEnvironment[]>([]);
@@ -78,7 +78,10 @@ export function Explore({ api, projectKey, canRun, canWrite, site, onOpenRun, on
         </section>
       )}
       {!form && x?.status === 'running' && <SiteMap api={api} x={x} open="" onOpen={() => {}} traced={[]} />}
-      {!form && x?.status === 'failed' && <p className="auto-banner bad"><Icon name="warn" /> <span><b>The runner couldn’t explore this app.</b> {x.error}</span></p>}
+      {!form && x?.status === 'failed' && <p className="auto-banner bad"><Icon name="warn" /> <span><b>The runner couldn’t explore this app.</b> {x.error}
+        {canRun && /ERR_INVALID_AUTH|asks the browser for a user/.test(x.error ?? '') && (
+          <> <button className="link" onClick={() => onView('environments', x.environmentId ? { edit: x.environmentId } : { site: x.baseUrl })}>Add the login</button></>
+        )}</span></p>}
       {!form && x?.status === 'done' && <Found key={x.id} api={api} projectKey={projectKey} x={x} suites={suites} ai={!!ai?.configured} canWrite={canWrite} canRun={canRun} onOpenRun={onOpenRun} onChanged={load} />}
     </div>
   );

@@ -7,9 +7,11 @@ import { errorOf } from './shared';
 type Row = { name: string; value: string; secret: boolean; /** A secret already saved, whose value isn't known here. */ kept: boolean };
 
 /** Where the app under test runs, with the values tests use, so the same tests work on every environment. */
-export function Environments({ api, projectKey, canManage }: { api: Api; projectKey: string; canManage: boolean }) {
+export function Environments({ api, projectKey, canManage, site, edit }: {
+  api: Api; projectKey: string; canManage: boolean; /** Start with a new one for this address. */ site?: string; /** Start with this one open. */ edit?: string;
+}) {
   const [list, setList] = useState<TestEnvironment[] | null>(null);
-  const [editing, setEditing] = useState('');
+  const [editing, setEditing] = useState(canManage ? edit ?? (site ? 'new' : '') : '');
   const [removing, setRemoving] = useState('');
   const [error, setError] = useState('');
   const load = useCallback(() => api.environments(projectKey).then(setList, (e) => setError(errorOf(e))), [api, projectKey]);
@@ -23,7 +25,7 @@ export function Environments({ api, projectKey, canManage }: { api: Api; project
         {canManage && list.length > 0 && <button className="primary" onClick={() => setEditing('new')}><Icon name="plus" /> Add environment</button>}
       </div>
       {error && <p className="error">{error}</p>}
-      {editing === 'new' && <Form api={api} projectKey={projectKey} onSaved={saved} onCancel={() => setEditing('')} />}
+      {editing === 'new' && <Form api={api} projectKey={projectKey} site={site} onSaved={saved} onCancel={() => setEditing('')} />}
       {!list.length && editing !== 'new' && (
         <div className="empty-state">
           <h3>No environments yet</h3>
@@ -55,6 +57,7 @@ export function Environments({ api, projectKey, canManage }: { api: Api; project
                 <button className="ghost" onClick={() => setRemoving('')}>Keep it</button>
               </div>
             )}
+            {e.login && <p className="meta"><Icon name="key" /> {tr(`The browser signs in to this site as ${e.login.user}`)}</p>}
             {e.variables.length > 0 && (
               <dl className="auto-vars">
                 {e.variables.map((v) => (
@@ -72,9 +75,11 @@ export function Environments({ api, projectKey, canManage }: { api: Api; project
   );
 }
 
-function Form({ api, projectKey, old, onSaved, onCancel }: { api: Api; projectKey: string; old?: TestEnvironment; onSaved: () => void; onCancel: () => void }) {
+function Form({ api, projectKey, old, site, onSaved, onCancel }: { api: Api; projectKey: string; old?: TestEnvironment; site?: string; onSaved: () => void; onCancel: () => void }) {
   const [name, setName] = useState(old?.name ?? '');
-  const [baseUrl, setBaseUrl] = useState(old?.baseUrl ?? '');
+  const [baseUrl, setBaseUrl] = useState(old?.baseUrl ?? site ?? '');
+  const [user, setUser] = useState(old?.login?.user ?? '');
+  const [pass, setPass] = useState('');
   const [rows, setRows] = useState<Row[]>(() =>
     old ? old.variables.map((v) => ({ name: v.name, value: v.value ?? '', secret: v.secret, kept: v.secret })) : [
       { name: 'user', value: '', secret: false, kept: false }, { name: 'password', value: '', secret: true, kept: false },
@@ -93,7 +98,7 @@ function Form({ api, projectKey, old, onSaved, onCancel }: { api: Api; projectKe
         setError('');
         try {
           await api.saveEnvironment(projectKey, {
-            name: name.trim(), baseUrl: baseUrl.trim(),
+            name: name.trim(), baseUrl: baseUrl.trim(), login: user.trim() ? { user: user.trim(), ...(pass ? { password: pass } : {}) } : null,
             variables: filled.map((r) => ({ name: r.name.trim(), secret: r.secret, ...(r.secret && r.kept && !r.value ? {} : { value: r.value }) })),
           }, old?.id);
           onSaved();
@@ -108,6 +113,17 @@ function Form({ api, projectKey, old, onSaved, onCancel }: { api: Api; projectKe
         <label>Name<input value={name} required maxLength={60} autoFocus placeholder="Staging" onChange={(e) => setName(e.target.value)} /></label>
         <label>App address<input value={baseUrl} required type="url" placeholder="https://staging.example.com" onChange={(e) => setBaseUrl(e.target.value)} /></label>
       </div>
+      <fieldset className="auto-var-edit">
+        <legend>Login the browser asks for (optional)</legend>
+        <p className="meta">Some sites, often staging, open a small window of the browser that wants a user and a password before you see any page. Write them here. A sign-in form on a page of your app is not this: use the values below for that.</p>
+        <div className="auto-fields">
+          <label>User<input value={user} maxLength={200} pattern="[^:]*" title={tr('Without a colon')} autoComplete="off" onChange={(e) => setUser(e.target.value)} /></label>
+          <label>Password<input
+            type="password" value={pass} maxLength={1000} required={!!user.trim() && !old?.login} autoComplete="new-password"
+            placeholder={old?.login ? tr('Saved. Type to replace it') : ''} onChange={(e) => setPass(e.target.value)}
+          /></label>
+        </div>
+      </fieldset>
       <fieldset className="auto-var-edit">
         <legend>Values for tests</legend>
         {rows.map((r, i) => (

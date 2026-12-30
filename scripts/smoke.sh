@@ -881,6 +881,20 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   call POST /v1/runner/jobs/$LJ/result '{"status":"passed","steps":[]}' >/dev/null
   expect "it is gone when the test is over" "$(status GET /v1/live-screens/$LT) $(screen @/tmp/smoke-screen.jpg)" "404 409"
   run_queue
+  # A site that makes the browser ask: the login is kept sealed, and only a runner that can answer gets it.
+  GE=$(call POST $T/environments "{\"name\":\"Behind a login\",\"baseUrl\":\"$SHOP\",\"variables\":[],\"login\":{\"user\":\"gate\",\"password\":\"keep-out\"}}")
+  GID=$(echo "$GE" | jq -r .id)
+  expect "the browser's login is never sent back, and stays when the environment is saved without it" "$(echo "$GE" | jq -c .login) $(call PUT $T/environments/$GID "{\"name\":\"Behind a login\",\"baseUrl\":\"$SHOP\"}" | jq -c .login)" '{"user":"gate"} {"user":"gate"}'
+  GC=$(call POST $T/cases '{"title":"The front page opens","steps":[{"action":"Go to \"/\"","expected":"See \"Slice\""}]}' | jq -r .ref)
+  expect "a test for a site behind a login is queued" "$(call POST $T/browser-runs "{\"environmentId\":\"$GID\",\"caseRefs\":[\"$GC\"]}" | jq -r .runnable)" 1
+  asks() { curl -fsS -X POST "$API/v1/runner/claim" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS" -H "x-trace-runner: $1" -H 'content-type: application/json' -d '{"runner":"by-hand"}'; }
+  expect "a runner that can't answer it isn't given the test" "$(asks 4 | jq -r .job)" null
+  GJ=$(asks 5)
+  expect "one that can gets the login and the site it is for" "$(echo "$GJ" | jq -c .job.login)" "{\"site\":\"$SHOP\",\"username\":\"gate\",\"password\":\"keep-out\"}"
+  call POST /v1/runner/jobs/$(echo "$GJ" | jq -r .job.id)/result '{"status":"passed","steps":[]}' >/dev/null
+  GX=$(call POST $T/explorations "{\"environmentId\":\"$GID\"}" | jq -r .id)
+  curl -fsS -X POST "$API/v1/runner/explorations/claim" -H "authorization: Bearer $TOKEN" -H "x-trace-workspace: $WS" -H 'x-trace-runner: 4' -H 'content-type: application/json' -d '{"runner":"by-hand"}' >/dev/null
+  expect "an older runner says it has to be updated instead of failing to open the app" "$(call GET $T/explorations/$GX | jq -r '[.status, (.error | contains("too old"))] | join(" ")')" "failed true"
   # Tests in people's own code: a runner names the git projects it has, and only its owner can choose them.
   CR=/v1/runner/code; ME="\"runner\":\"laptop-$n\",\"session\":\"start-one-$n\""
   call POST $CR/projects "{$ME,\"first\":true,\"projects\":[{\"path\":\"/code/shop-web\",\"name\":\"shop-web\",\"branch\":\"main\",\"tools\":[{\"tool\":\"playwright\",\"dir\":\"\"}]},{\"path\":\"/code/kitchen\",\"name\":\"kitchen\",\"branch\":\"main\",\"tools\":[{\"tool\":\"vitest\",\"dir\":\"\"}]}]}" >/dev/null

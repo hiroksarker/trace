@@ -76,6 +76,13 @@ const exploring = async () => {
   const runner = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'runner', 'dist', 'main.js');
   spawn(process.execPath, [runner, '--once'], { stdio: 'ignore', env: { ...process.env, TRACE_URL: URL_, TRACE_TOKEN: owner.token, TRACE_WORKSPACE: owner.workspace, RUNNER_NAME: 'qa-laptop', RUNNER_SLOW: '400' } });
 };
+/** An exploration that stopped at a site that asks the browser for a login, as a runner reports it. */
+const lockedOut = async () => {
+  const runner = { runner: 'qa-laptop' };
+  const { id } = await api('/projects/SHOP/explorations', 'POST', { baseUrl: 'https://uat.example.com', maxPages: 25 });
+  await api('/runner/explorations/claim', 'POST', runner);
+  await api(`/runner/explorations/${id}/result`, 'POST', { pages: [], problems: [], error: 'uat.example.com asks the browser for a user and a password before it opens. Add them to the environment, under "Login the browser asks for", or check the ones that are there.' });
+};
 const see = (t) => async (p) => p.getByText(t).first().waitFor();
 /** Scrolls to a heading or text, near the top of the picture. */
 const to = (t) => async (p) => p.getByText(t).first().evaluate((e) => {
@@ -221,6 +228,8 @@ const SHOTS = {
   'test-screens-live': { steps: [tests, running('Everything', '', 'Screens'), async (p) => p.locator('.wall-tile.running:has(img)').nth(2).waitFor({ timeout: 60_000 }), wait(500)], size: { width: 1536, height: 1000 } },
   'test-watch': { steps: [tests, running('Everything', 'A coupon lowers the total', 'Screens'), async (p) => p.locator('.wall-tile.running', { hasText: 'A coupon lowers the total' }).click()], size: { width: 1536, height: 780 } },
   'test-screens': { steps: [tests, side('Automated tests'), button(/Everything on Staging/), view('Screens'), async (p) => p.getByRole('button', { name: 'Full screen' }).click(), async (p) => p.getByRole('button', { name: 'Play all videos' }).click(), wait(2500)], size: { width: 1536, height: 940 } },
+  'explore-login': { steps: [tests, lockedOut, side('Explore an app'), async (p) => p.getByRole('button', { name: 'Add the login' }).waitFor()], size: { width: 1536, height: 560 } },
+  'environment-login': { steps: [tests, side('Environments'), button('Add environment'), async (p) => { await p.getByLabel('Name', { exact: true }).first().fill('UAT'); await p.getByLabel('App address').fill('https://uat.example.com'); await p.getByLabel('User', { exact: true }).fill('ann'); await p.getByLabel('Password', { exact: true }).fill('made-up'); }], size: { width: 1536, height: 860 } },
   environments: { steps: [tests, side('Environments')], size: { width: 1536, height: 700 } },
   'api-run': { steps: [tests, side('Automated tests'), button(/Orders API on Staging/), to(/^Ran against/)], size: { width: 1536, height: 1100 } },
   'test-cases': { steps: [tests, side('Test cases')] },

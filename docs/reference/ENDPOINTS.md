@@ -217,8 +217,8 @@ them, with examples.
 | --- | --- | --- | --- | --- |
 | POST | `/v1/projects/:key/browser-runs` | `manage_runs` | Plans the cases and queues the readable ones for a runner. dryRun shows the plan only. | Query: `dryRun?`, `ai?`<br>Body: `name?`, `baseUrl?`, `environmentId?`, `heal?`, `caseRefs?`, `tag?` |
 | GET | `/v1/projects/:key/environments` | `browse` | Where the project's apps run, with the values tests use. A secret only says that it is set. |  |
-| POST | `/v1/projects/:key/environments` | `manage_runs` | Add environment | Body: `name`, `baseUrl`, `variables?` |
-| PUT | `/v1/projects/:key/environments/:id` | `manage_runs` | Change environment | Body: `name`, `baseUrl`, `variables?` |
+| POST | `/v1/projects/:key/environments` | `manage_runs` | Add environment | Body: `name`, `baseUrl`, `variables?`, `login?` |
+| PUT | `/v1/projects/:key/environments/:id` | `manage_runs` | Change environment | Body: `name`, `baseUrl`, `variables?`, `login?` |
 | DELETE | `/v1/projects/:key/environments/:id` | `manage_runs` | Delete environment |  |
 | GET | `/v1/runs/:ref/browser-queue` | `browse` | Queue: browser queue |  |
 | POST | `/v1/runner/claim` | member | Claim: claim | Body: `runner?` |

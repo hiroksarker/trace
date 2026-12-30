@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core';
 import { namesOf, STEP_TIMEOUT } from './execute.js';
+import { open } from './site-login.js';
 
 /**
  * Walks through an app the way a new tester would: opens a page, notes what is on it, and follows its links.
@@ -311,7 +312,7 @@ export async function explore(
   /** Told of each page as it is seen, with a picture of the whole of it. */
   onPage: (seen: SeenPage, jpeg: Buffer | null) => Promise<void> = async () => {},
 ): Promise<{ pages: SeenPage[]; problems: Problem[]; left: number }> {
-  const start = new URL(startPath, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
+  let start = new URL(startPath, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
   const queue: Way[] = [{ url: start }];
   const known = new Set([shape(start)]);
   const seenIn = new Map<string, number>();
@@ -346,7 +347,7 @@ export async function explore(
     const { url, from, by } = queue.splice(Math.max(fresh(), 0), 1)[0];
     here = where(url);
     try {
-      const res = await page.goto(url.toString(), { waitUntil: 'load', timeout: STEP_TIMEOUT * 3 });
+      const res = await open(page, url, STEP_TIMEOUT * 3);
       const status = res?.status() ?? 200;
       if (status >= 400) {
         note({ path: here, kind: 'broken', message: `answered ${status}`, ...(from ? { from } : {}) });
@@ -357,6 +358,8 @@ export async function explore(
       await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
       // A page that sent us to another site isn't part of this app.
       const landed = new URL(page.url());
+      // One that goes from http to https is the same app.
+      if (!pages.length && start.protocol === 'http:' && landed.protocol === 'https:' && landed.hostname === start.hostname) start = landed;
       if (landed.origin !== start.origin) {
         if (!pages.length) throw new Error(`${here} sent the browser to ${landed.origin}, which is another site`);
         continue;

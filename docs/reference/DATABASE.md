@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 130 of them, made by the 78 files in [`db/migrations`](../../db/migrations), up to
-`20261230051253_test_plan_from_the_code.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 130 of them, made by the 79 files in [`db/migrations`](../../db/migrations), up to
+`20261230054838_login_a_browser_asks_for.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -522,7 +522,7 @@ Runners that asked for work, and when they last did.
 
 Where an app under test runs, with its values. Secrets are encrypted.
 
-**id** `uuid` · project_id `uuid` → [projects](#projects) · name `text` · base_url `text` · variables `jsonb` · created_by `text` · updated_by `text` · created_at `timestamptz` · updated_at `timestamptz`
+**id** `uuid` · project_id `uuid` → [projects](#projects) · name `text` · base_url `text` · variables `jsonb` · created_by `text` · updated_by `text` · created_at `timestamptz` · updated_at `timestamptz` · *login* `jsonb`
 
 ### test_suites
 

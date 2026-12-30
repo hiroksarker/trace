@@ -5,6 +5,7 @@ import { sampleFile } from './files.js';
 import { Trail, type Watcher } from './moves.js';
 import { sameThing } from './names.js';
 import { listen, type Problem } from './problems.js';
+import { AskedForLogin, open } from './site-login.js';
 import { compare, steadyPicture, type Area } from './visual.js';
 
 /** The actions Trace sends; the same shapes as apps/api/src/browser/steps.ts. */
@@ -326,7 +327,9 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
   switch (a.do) {
     case 'goto': {
       const url = s.url(a.url);
-      const res = await page.goto(url.toString(), { waitUntil: 'load', timeout: STEP_TIMEOUT * 3 });
+      const res = await open(page, url, STEP_TIMEOUT * 3).catch((e: Error) => {
+        throw e instanceof AskedForLogin ? new StepFailure(e.message) : e;
+      });
       await note('open');
       if (res && res.status() >= 400) throw new StepFailure(`${url.pathname} answered ${res.status()}`);
       return;

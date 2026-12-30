@@ -8,8 +8,9 @@ import { DbService, type Queryable } from '../db/db.service.js';
 import { EventsService } from '../events/events.service.js';
 import { projectByKey } from '../projects/projects.service.js';
 import { stepsForEveryRow } from '../testing/case-data.js';
-import { deleteEnvironment, environmentOf, type EnvironmentInput, listEnvironments, openVariables, saveEnvironment, type Variable } from './environments.js';
+import { deleteEnvironment, environmentOf, type EnvironmentInput, listEnvironments, openLogin, openVariables, saveEnvironment, type Variable } from './environments.js';
 import { firstSteps } from './first-steps.js';
+import { ANSWERS_LOGIN } from './runner-version.js';
 import { PHRASES, planCase, resolveUrl, runnerNeeded, VARIABLE, variablesNeeded, type BrowserAction, type CaseStep, type Plan, nameThem } from './steps.js';
 
 export const MAX_BROWSER_CASES = 200;
@@ -289,7 +290,7 @@ export class BrowserService {
         await tx.query('INSERT INTO test_results (run_id, test_case_id) VALUES ($1, $2)', [runId, caseId]);
         await tx.query(
           'INSERT INTO browser_jobs (workspace_id, run_id, test_case_id, plan, needs) VALUES ($1, $2, $3, $4, $5)',
-          [ctx.workspaceId, runId, caseId, JSON.stringify(p.plan.steps), first && first.id !== caseId ? SIGNS_IN : runnerNeeded(p.plan.steps)],
+          [ctx.workspaceId, runId, caseId, JSON.stringify(p.plan.steps), environment?.login ? ANSWERS_LOGIN : first && first.id !== caseId ? SIGNS_IN : runnerNeeded(p.plan.steps)],
         );
       }
       if (!summary.runnable) await tx.query('UPDATE test_runs SET completed_at = now() WHERE id = $1', [runId]);
@@ -347,7 +348,7 @@ export class BrowserService {
     const { rows } = await this.db.query(
       `SELECT j.id, j.plan, j.status, r.base_url, r.number AS run_number, r.name AS run_name, r.heal, p.key, f.number AS first_number,
               CASE WHEN r.first_case_id IS DISTINCT FROM j.test_case_id THEN r.first_steps ELSE '[]' END AS first_steps,
-              c.number AS case_number, c.title, e.variables
+              c.number AS case_number, c.title, e.variables, e.login, e.base_url AS site
        FROM browser_jobs j JOIN test_runs r ON r.id = j.run_id JOIN projects p ON p.id = r.project_id
        JOIN test_cases c ON c.id = j.test_case_id LEFT JOIN test_environments e ON e.id = r.environment_id
        LEFT JOIN test_cases f ON f.id = r.first_case_id
@@ -369,6 +370,7 @@ export class BrowserService {
       baseUrl: j.base_url,
       steps: j.plan as { index: number; action: string; expected: string; actions: BrowserAction[]; always?: true }[],
       ...(version >= 2 ? { variables: values, secrets, heal: j.heal as boolean } : {}),
+      ...openLogin(j.login, j.site),
       // Followed once in each run; the runner keeps the sign-in to itself.
       ...(j.first_steps.length ? { first: { caseRef: j.first_number ? formatRef('case', j.key, j.first_number) : 'the first test', steps: j.first_steps as Plan['steps'] } } : {}),
     };

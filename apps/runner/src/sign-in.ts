@@ -16,10 +16,10 @@ export class SignedIn {
   private readonly runs = new Map<string, Promise<State>>();
 
   /** Rejects when signing in didn't work: then it isn't tried again for each test, which could lock the account. */
-  state(browser: Browser, run: string, baseUrl: string, first: First, options: RunOptions, viewport: { width: number; height: number }): Promise<State> {
+  state(browser: Browser, run: string, baseUrl: string, first: First, options: RunOptions, context: BrowserContextOptions): Promise<State> {
     let kept = this.runs.get(run);
     if (!kept) {
-      kept = this.signIn(browser, baseUrl, first, options, viewport);
+      kept = this.signIn(browser, baseUrl, first, options, context);
       kept.catch(() => {});
       this.runs.set(run, kept);
       // Tests of a few runs can go on side by side.
@@ -28,15 +28,15 @@ export class SignedIn {
     return kept;
   }
 
-  private async signIn(browser: Browser, baseUrl: string, first: First, options: RunOptions, viewport: { width: number; height: number }): Promise<State> {
-    const context = await browser.newContext({ viewport });
+  private async signIn(browser: Browser, baseUrl: string, first: First, options: RunOptions, context: BrowserContextOptions): Promise<State> {
+    const tab = await browser.newContext(context);
     try {
-      const page = await context.newPage();
+      const page = await tab.newPage();
       const out = await runCase(page, baseUrl, first.steps, async () => {}, { variables: options.variables, secrets: options.secrets, heal: options.heal });
       if (out.status !== 'passed') throw new Error(`Signing in with ${first.caseRef} didn't work, so this test was not run. ${out.message}`);
-      return await context.storageState({ indexedDB: true });
+      return await tab.storageState({ indexedDB: true });
     } finally {
-      await context.close();
+      await tab.close();
     }
   }
 }
