@@ -490,6 +490,17 @@ export type Permission =
 
 /** True when the open project lets the caller do this; true before the project has loaded its permissions. */
 /** A part of Trace that a workspace can turn on and off. */
+/** A file the browser needs to turn speech into text. */
+export interface SpeechFile { name: string; bytes: number; sha256: string }
+export interface SpeechLanguage {
+  /** The usual code, such as "bn". */
+  id: string;
+  /** What the model calls it. */
+  code: string;
+  model: SpeechFile;
+}
+export interface SpeechSetup { vad: SpeechFile; languages: SpeechLanguage[] }
+
 export interface FeatureSwitch {
   id: string;
   name: string;
@@ -2651,6 +2662,15 @@ export class Api {
   me = () => this.call<Me>('/me');
   /** The parts of Trace this workspace can turn on and off. */
   featureSwitches = () => this.call<FeatureSwitch[]>('/features');
+  speech = () => this.call<SpeechSetup>('/speech');
+  /** A speech file as it arrives, so the page can show how far it is. The page keeps it; see src/speech. */
+  speechFile = async (name: string) => {
+    const res = await fetch(`/v1/speech/files/${encodeURIComponent(name)}`, {
+      headers: { authorization: `Bearer ${this.token}`, ...(this.workspaceId ? { 'x-trace-workspace': this.workspaceId } : {}) },
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message ?? tr('The voice files couldn’t be downloaded. Try again in a minute.'));
+    return res;
+  };
   setFeature = (id: string, on: boolean) => this.call<FeatureSwitch[]>(`/features/${id}`, { method: 'PUT', body: JSON.stringify({ on }) });
   projects = () => this.call<{ id: string; key: string; name: string }[]>('/projects');
   createProject = (body: { key: string; name: string; access: 'open' | 'private' }) =>

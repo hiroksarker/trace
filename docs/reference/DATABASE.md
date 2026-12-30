@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 130 of them, made by the 79 files in [`db/migrations`](../../db/migrations), up to
-`20261230054838_login_a_browser_asks_for.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 131 of them, made by the 80 files in [`db/migrations`](../../db/migrations), up to
+`20261230101815_jira_comments_and_links.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -284,7 +284,7 @@ What the model proposed for the plan, and what a person decided.
 
 Comments and replies.
 
-**id** `uuid` · work_item_id `uuid` → [work_items](#work_items) · *parent_id* `uuid` → [item_comments](#item_comments) · *author_id* `uuid` → [users](#users) · actor `text` · body `text` · created_at `timestamptz` · *edited_at* `timestamptz` · *deleted_at* `timestamptz`
+**id** `uuid` · work_item_id `uuid` → [work_items](#work_items) · *parent_id* `uuid` → [item_comments](#item_comments) · *author_id* `uuid` → [users](#users) · actor `text` · body `text` · created_at `timestamptz` · *edited_at* `timestamptz` · *deleted_at* `timestamptz` · *external_id* `text`
 
 ### item_comment_reactions
 
@@ -715,6 +715,12 @@ Commits that name no ticket.
 Which imported record became which Trace record, and its last seen values.
 
 **project_id** `uuid` → [projects](#projects) · **source** `text` · **external_key** `text` · entity_type `text` · entity_id `uuid` · imported_at `timestamptz` · *parent_key* `text` · *source_updated_at* `timestamptz` · *snapshot* `jsonb`
+
+### jira_links
+
+Links between tickets as Jira has them, made here once both tickets have arrived.
+
+**project_id** `uuid` → [projects](#projects) · **external_id** `text` · source_key `text` · target_key `text` · link_type `text` · *link_id* `uuid` → [work_item_links](#work_item_links) · applied `boolean`
 
 ### jira_settings
 

@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-[Guide index](README.md) · Before: [Working offline](offline.md) · Next: [Tickets](tickets.md)
+[Guide index](README.md) · Before: [Working offline](offline.md) · Next: [Voice typing](voice-typing.md)
 
 Everything you can do from the keyboard, on one page. On a Mac, use <kbd>⌘</kbd> where this page says <kbd>Ctrl</kbd>.
 
@@ -40,6 +40,7 @@ Single letters work when you are not typing in a field.
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>H</kbd> | Highlight |
 | <kbd>Ctrl</kbd> <kbd>Z</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> | Undo, redo |
 | <kbd>Ctrl</kbd> <kbd>S</kbd> | Saves the page |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd> | Starts and stops [voice typing](voice-typing.md), in any text box, when it is turned on |
 
 Markdown works as you type:
 

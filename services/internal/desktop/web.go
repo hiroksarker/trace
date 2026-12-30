@@ -145,7 +145,7 @@ func pageHeaders(w http.ResponseWriter) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(self), geolocation=()")
 }
 
 func (s *site) serve(w http.ResponseWriter, r *http.Request) {
@@ -159,7 +159,13 @@ func (s *site) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	default:
-		pageHeaders(w)
+		if strings.HasPrefix(p, "/assets/") {
+			// As nginx does. A worker follows the policy its own file came with, and voice typing's runs WebAssembly,
+			// which the page's policy refuses.
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+		} else {
+			pageHeaders(w)
+		}
 		serveFile(w, r, s.dir, p)
 	}
 }

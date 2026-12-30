@@ -66,6 +66,13 @@ func TestWeb(t *testing.T) {
 	want("localhost:8420", "/../../etc/passwd", 200, "the app")
 	want("localhost:8420", "/assets/a.js", 200, "code")
 	want("localhost:8420", "/assets/b.js", 404, "")
+	// The page keeps its policy and may ask for the microphone. A file has no policy, or voice typing's worker can't start.
+	if p := get("localhost:8420", "/").Header(); p.Get("Content-Security-Policy") != csp || !strings.Contains(p.Get("Permissions-Policy"), "microphone=(self)") {
+		t.Errorf("the page's headers: %v", p)
+	}
+	if a := get("localhost:8420", "/assets/a.js").Header(); a.Get("Content-Security-Policy") != "" || a.Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("a file's headers: %v", a)
+	}
 	want("localhost:8420", "/v1/me", 200, "api /v1/me for 192.0.2.1") // the caller, not what it claims
 	want("evil.example", "/v1/me", 421, "")
 	last := 0

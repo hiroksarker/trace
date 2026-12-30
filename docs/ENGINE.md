@@ -89,7 +89,7 @@ refuses its routes, for the CLI and agents too. **Nothing is deleted**, and turn
 log records who did it.
 
 Its services stay loaded, so work another feature relies on goes on: a sprint that closes still keeps its report. Today
-the project plan, sprint reports and AI quality can be turned off. To make another one optional, first make sure nothing
+the project plan, sprint reports, AI quality and voice typing can be turned off. To make another one optional, first make sure nothing
 else imports it; a test checks.
 
 ## Small and major changes

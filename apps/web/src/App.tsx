@@ -18,6 +18,7 @@ import './board/rows.css';
 import { acceptInvite, activeSprints, Api, can, forgotPassword, linkOwner, login, needsCode, passwordEmail, ssoExchange, ssoProviders, STATUSES, type Me, type Project, type Component, type Status, type WorkflowState, type WorkItem, type Board as BoardDef, type BoardState, type WipReport, type FeatureSwitch } from './api';
 
 // Every other page is in a *.pages.tsx file, found by engine/pages.
+const VoiceTyping = lazy(() => import('./speech/VoiceTyping').then((m) => ({ default: m.VoiceTyping })));
 const StoryPanel = lazy(() => import('./StoryPanel').then((m) => ({ default: m.StoryPanel })));
 const TwoStep = lazy(() => import('./account/TwoStep').then((m) => ({ default: m.TwoStep })));
 const BoardSettings = lazy(() => import('./BoardSettings').then((m) => ({ default: m.BoardSettings })));
@@ -891,6 +892,7 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
     >
       {error && <p className="error">{error}</p>}
 
+      {features.some((f) => f.id === 'speech' && f.on) && <Suspense fallback={null}><VoiceTyping api={api} /></Suspense>}
       <Suspense fallback={<p className="meta">Loading…</p>}>
       {renderPage()}
       {/* Their own boundary, so the page behind stays while the panel's code arrives. */}

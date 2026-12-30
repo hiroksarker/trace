@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 455 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 457 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -579,6 +579,15 @@ them, with examples.
 | --- | --- | --- | --- | --- |
 | GET | `/v1/roadmap` | viewer | Get: roadmap | Query: `projects?`, `completed?` |
 | GET | `/v1/roadmap/epics/:ref/children` | `browse` | Children: children |  |
+
+## speech/speech
+
+[`apps/api/src/speech/speech.controller.ts`](../../apps/api/src/speech/speech.controller.ts)
+
+| Method | Path | Needs | Does | Takes |
+| --- | --- | --- | --- | --- |
+| GET | `/v1/speech` | viewer | The languages people can speak, and the files the browser needs for each. |  |
+| GET | `/v1/speech/files/:name` | viewer | One of those files. The first time anyone asks for it, Trace downloads and checks it. |  |
 
 ## sprint-reports/sprint-reports
 

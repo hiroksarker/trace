@@ -338,6 +338,7 @@ and deployment.
 | [The core engine](docs/ENGINE.md) | How to add a feature or update Trace with little impact on the rest |
 | [Offline and online](docs/guide/offline-and-online.md) | Which way to work without internet, and how your computer and the team's Trace fit together |
 | [Working offline](docs/guide/offline.md) | The team's Trace in a browser, without a connection |
+| [Voice typing](docs/guide/voice-typing.md) | Speak instead of typing, on your own device |
 | [Copy a project to another Trace](docs/guide/copy-a-project.md) | From your Mac to the team's Trace |
 | [Trace as a Mac app](docs/MAC-APP.md) | The DMG: install, where the data is, and how to build it |
 | [Installing Trace](docs/INSTALL.md) | A fresh install with one script, teammates, updates, backups, troubleshooting |

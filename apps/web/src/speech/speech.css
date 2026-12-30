@@ -1,0 +1,27 @@
+.speech-mic, .speech-bubble { position: fixed; z-index: 1100; }
+.speech-mic {
+  width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  color: var(--ink-3); background: var(--surface); border: 1px solid var(--line);
+}
+.speech-mic:hover { color: var(--ink); background: var(--surface-2); }
+.speech-mic.on { color: #ffffff; background: #c9372c; border-color: #c9372c; }
+.speech-stop { width: 9px; height: 9px; border-radius: 2px; background: currentColor; }
+.speech-bubble {
+  width: min(340px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px 14px; font-size: 14px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(27, 31, 36, 0.16);
+}
+.speech-bubble p { margin: 6px 0 0; }
+.speech-bubble form { display: grid; gap: 10px; justify-items: start; }
+.speech-bubble form p { margin: 0; }
+.speech-bubble label { display: grid; gap: 6px; width: 100%; font-weight: 600; }
+.speech-bubble .error { margin: 0 0 10px; }
+.speech-bubble progress { display: block; width: 100%; margin-top: 8px; accent-color: currentColor; }
+.speech-head { display: flex; align-items: center; gap: 8px; }
+.speech-head .link { margin-left: auto; font-size: 13px; }
+/* The newest words stay in sight when a long sentence is still open. */
+.speech-open { max-height: 6em; overflow: hidden; display: flex; flex-direction: column-reverse; }
+.speech-meter { --loud: 0; display: inline-flex; align-items: center; gap: 2px; height: 16px; color: #c9372c; }
+.speech-meter i { width: 3px; height: calc(3px + 13px * var(--loud)); border-radius: 2px; background: currentColor; transition: height 0.1s; }
+.speech-meter i:nth-child(odd) { height: calc(3px + 8px * var(--loud)); }
+@media (prefers-reduced-motion: reduce) { .speech-meter i { transition: none; } }
+@media print { .speech { display: none; } }

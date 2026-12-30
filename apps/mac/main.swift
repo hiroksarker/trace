@@ -336,6 +336,13 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate
         completionHandler(panel.runModal() == .OK ? panel.urls : nil)
     }
 
+    /// Trace's own pages may ask for the microphone, for voice typing. macOS asks the person the first time.
+    func webView(_ view: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo,
+                 type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        let ours = origin.protocol == home?.scheme && origin.host == home?.host && (origin.port == 0 ? nil : origin.port) == home?.port
+        decisionHandler(ours && type == .microphone ? .grant : .deny)
+    }
+
     func webView(_ view: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ view: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
 

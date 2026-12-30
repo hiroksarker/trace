@@ -139,6 +139,11 @@ const SHOTS = {
       return r.fulfill({ response: answer, json: { ...(await answer.json()), title: 'Apply a discount code in the cart' } });
     }), async (p) => p.context().setOffline(false), async (p) => p.locator('.off-badge.ask').waitFor({ timeout: 30_000 }), offlineMenu],
   },
+  // Needs Voice typing turned on under Settings, Features. voice-typing-bangla was taken by hand: Chromium's --use-file-for-fake-audio-capture
+  // played it a sentence of the FLEURS dataset (CC BY 4.0).
+  'voice-typing': {
+    steps: [async (p) => p.keyboard.press('c'), async (p) => p.locator('#ci-title').click(), async (p) => p.locator('.speech-mic').click(), async (p) => p.locator('.speech-bubble select').selectOption('en')],
+  },
   notifications: { steps: [side(/^Notifications/)] },
   'notification-bell': { steps: [async (p) => p.locator('.topbar').getByRole('button', { name: /notification/i }).first().click()] },
   board: { steps: [work] },

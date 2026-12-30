@@ -46,6 +46,7 @@ Everything is in `~/Library/Application Support/Trace`:
 | `settings.json` | The ports, the passwords and the encryption key of this install. They can't be recreated |
 | `database-before-update` | The database as it was before the last update that changed it |
 | `tools` | Cloudflare's tunnel program, once you have used it |
+| `speech` | The files for [voice typing](guide/voice-typing.md), once you have used it |
 | `logs` | What each part has written |
 
 **Back up:** quit Trace, then copy the whole folder. The database can't be opened without `settings.json`.

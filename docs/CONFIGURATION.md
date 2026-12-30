@@ -27,6 +27,20 @@ Trace is set up for a small computer. You only need these on a big server, or fo
 | `TRACE_API_MEMORY` | Compose | The most the API may use for data, in MB. Default `512`. If an import stops and the API's log says "heap out of memory", set `1024`. With Helm, set `NODE_OPTIONS` in `api.env` and raise `api.resources`. |
 | `TRACE_DB_CACHE` | Compose | How much the bundled Postgres keeps in its own memory, such as `512MB`. Default `48MB`. Raise it when the database is several gigabytes. |
 
+## Voice typing
+
+Off until an admin turns it on under Settings, Features. The API then downloads the voice files from GitHub, one language at a time,
+when someone first speaks it. [How it works](guide/voice-typing.md).
+
+| Variable | Used by | What it does |
+| --- | --- | --- |
+| `TRACE_SPEECH_DIR` | api | The folder the voice files are kept in. Default: `trace-speech` in the system's temporary folder, so a new container downloads them again. |
+| `TRACE_SPEECH_URL` | api | Where to download them from instead of GitHub, such as a web server inside a network without internet. |
+
+**Without internet:** copy `silero_vad.onnx.gz` and the languages you need, such as `bn.tzf.gz`, from the `models` folder of
+[tinyasr](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models) to `TRACE_SPEECH_DIR` or to that web server. Trace uses a file only if it
+is exactly the one it was tested with.
+
 ## Email notifications
 
 Every notification always lands in the person's inbox inside Trace. To email them too:

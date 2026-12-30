@@ -13,6 +13,7 @@
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>For voice typing: Trace writes down what you say. Your voice stays on this Mac.</string>
   <key>NSHumanReadableCopyright</key><string>AGPL-3.0</string>
   <!-- A Trace on this Mac or the office network is often plain http. -->
   <key>NSAppTransportSecurity</key>

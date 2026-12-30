@@ -16,6 +16,8 @@ mark('AI quality'); mark('Workspace owner'); mark('No team');
 mark('Functional'); mark('Regression'); mark('Smoke'); mark('Security'); mark('Performance'); mark('Usability'); mark('Accessibility'); mark('Compatibility'); mark('Automated'); mark('Exploratory'); mark('Acceptance'); mark('functional'); mark('in progress'); mark('in review'); mark('to do'); mark('todo'); mark('backlog'); mark('story points'); mark('blocker'); mark('major'); mark('minor'); mark('trivial');
 
 mark('Evaluations of your own AI features and the gate they must pass, with what Trace’s AI used.');
+mark('Voice typing');
+mark('A microphone on text boxes: speak, and Trace writes it down. The voice never leaves the person’s device. Trace downloads about 35 MB from GitHub once for each language.');
 mark('Project plan');
 mark('The project plan, its registers and the budget.');
 mark('Sprint reports');

@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 
-/** Files a person may never need: other languages, and letters of other alphabets. They are kept once used. */
-const LATER = /-(cyrillic|cyrillic-ext|greek|greek-ext|vietnamese|latin-ext|symbols2)-|\.woff$/;
+/** Files a person may never need: other languages, letters of other alphabets and voice typing. They are kept once used. */
+const LATER = /-(cyrillic|cyrillic-ext|greek|greek-ext|vietnamese|latin-ext|symbols2)-|\/tinyasr-|\.woff$/;
 
 /** Writes sw.js, which keeps this build's files on the device so Trace opens without a connection. */
 export function offlineWorker(): Plugin {

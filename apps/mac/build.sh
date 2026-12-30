@@ -107,7 +107,7 @@ sign() {
 find "$res/postgres" -type f \( -name '*.dylib' -o -path '*/bin/*' \) | while read -r f; do sign "$f"; done
 sign --entitlements apps/mac/node.entitlements "$res/node"
 sign "$app/Contents/MacOS/trace-engine"
-sign "$app"
+sign --entitlements apps/mac/app.entitlements "$app"
 codesign --verify --deep --strict "$app"
 
 step "DMG"

@@ -139,6 +139,7 @@ func (a *app) run(ctx context.Context) error {
 		"TRACE_SECRET_KEY="+s.SecretKey,
 		"TRUST_PROXY=loopback",
 		"TRACE_DOCS_DISK_PATH="+a.data,
+		"TRACE_SPEECH_DIR="+filepath.Join(a.data, "speech"),
 		"TRACE_TUNNEL_METRICS="+control+"/hooks",
 		"TRACE_SHARE_METRICS="+control+"/share",
 		"TRACE_TUNNEL_CONTROL="+control,

@@ -20,6 +20,7 @@ Looking for a quick answer? Try [Questions and answers](../FAQ.md).
 | [Working offline](offline.md) | What works without a connection, and what happens when you are back |
 | [Offline and online](offline-and-online.md) | Browser or Mac app, how work gets from your computer to the team's Trace, and what to do when it doesn't |
 | [Keyboard shortcuts](shortcuts.md) | Every key, on one page |
+| [Voice typing](voice-typing.md) | Speak instead of typing, in about 70 languages, on your own device |
 
 ## Plan and build
 

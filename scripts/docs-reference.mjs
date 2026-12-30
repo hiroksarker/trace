@@ -352,6 +352,7 @@ const GROUPS = {
     commit_files: 'Files each pushed commit changed, for test picks.',
     unlinked_commits: 'Commits that name no ticket.',
     external_refs: 'Which imported record became which Trace record, and its last seen values.',
+    jira_links: 'Links between tickets as Jira has them, made here once both tickets have arrived.',
     jira_settings: 'The Jira connection, with an encrypted token.',
     testrail_settings: 'The TestRail connection, with an encrypted key.',
     import_syncs: 'Each run of a Jira copy, so it can carry on where it stopped.',
