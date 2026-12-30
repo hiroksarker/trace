@@ -1,10 +1,20 @@
 import { locale, tr } from './i18n';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Api, FeatureNode, Member, Milestone, ResultStatus, ResultStatusDef, RunDetail, RunTest, StatusCounts } from './api';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Api, FeatureNode, Insight, Member, Milestone, ResultStatus, ResultStatusDef, RunDetail, RunTest, StatusCounts, TestFirst } from './api';
 import { ItemSearch } from './ItemSearch';
 import { Icon } from './icons';
 import { fill, nextRow } from './tests/repeat';
+import { FolderList } from './test-insights/FolderList';
+import { ActivityTab, DefectsTab, ProgressTab, Tabs } from './test-insights/Insights';
+import { beside, filtered, flat, folders, isLeft, nextTest, RESULT_KEYS, type RunTestRow } from './test-insights/order';
+import { reason } from './test-insights/words';
 import './tests/repeat.css';
+import './test-insights/insights.css';
+
+/** Someone writing in a field, or in a dialog, isn't pressing a shortcut. */
+const pressed = (e: KeyboardEvent) =>
+  !e.metaKey && !e.ctrlKey && !e.altKey && !document.querySelector('.modal-back, .palette-back')
+  && !(e.target instanceof HTMLElement && e.target.closest('input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable]'));
 
 /** TestRail's statuses, in TestRail's order and colours. */
 export const STATUS: Record<ResultStatus, { label: string; color: string }> = {
@@ -148,6 +158,7 @@ function TestPanel({
   statuses,
   onSaved,
   onOpen,
+  onDone,
 }: {
   api: Api;
   run: RunDetail;
@@ -156,6 +167,8 @@ function TestPanel({
   statuses: ResultStatusDef[];
   onSaved: (r: RunDetail) => void;
   onOpen: (ref: string) => void;
+  /** This test has its result and the tester wants the next one. */
+  onDone: (caseRef: string, choice: StatusChoice) => void;
 }) {
   const [t, setT] = useState<RunTest | null>(null);
   const [status, setStatus] = useState<StatusChoice>('passed');
@@ -167,8 +180,12 @@ function TestPanel({
   const [dataRow, setDataRow] = useState<number | null>(null);
   const row = run.results.find((r) => r.caseRef === caseRef);
 
+  // The answer for a test the tester has left by now is dropped.
+  const current = useRef(caseRef);
+  current.current = caseRef;
   const load = (after?: number) =>
     api.runTest(run.ref, caseRef).then((next) => {
+      if (current.current !== caseRef) return;
       setT(next);
       if (after === undefined) setDataRow(next.rows.length ? (nextRow(next.rows, -1) ?? 0) : null);
       else setDataRow(nextRow(next.rows, after) ?? after);
@@ -181,36 +198,52 @@ function TestPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, run.ref, caseRef]);
 
-  if (!t) return error ? <p className="error">{error}</p> : <p className="meta">Loading {caseRef}…</p>;
-  const save = async () => {
+  const save = async (choice: StatusChoice, next: boolean) => {
     setBusy(true);
     setError('');
     try {
       const mins = Number(elapsed);
       if (dataRow !== null) {
-        const next = await api.addRowResult(run.ref, caseRef, dataRow, { status: status as ResultStatus, message: comment.trim() || undefined });
+        const more = nextRow(t!.rows, dataRow) !== null;
+        const saved = await api.addRowResult(run.ref, caseRef, dataRow, { status: choice as ResultStatus, message: comment.trim() || undefined });
         setComment('');
         setStatus('passed');
-        onSaved(next);
-        await load(dataRow);
+        onSaved(saved);
+        if (next && !more) onDone(caseRef, choice);
+        else await load(dataRow);
         return;
       }
       const updated = await api.addResult(run.ref, {
         caseRef,
-        ...choiceBody(status, statuses),
+        ...choiceBody(choice, statuses),
         message: comment.trim() || undefined,
         durationMs: elapsed.trim() && mins > 0 ? Math.round(mins * 60000) : undefined,
       });
       setComment('');
       setElapsed('');
+      setStatus('passed');
       onSaved(updated);
-      await load();
+      if (next) onDone(caseRef, choice);
+      else await load();
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  // One key gives the test on screen its result. A run by a browser runner has its own.
+  useEffect(() => {
+    if (!t || busy || run.closed || run.source === 'browser') return;
+    const key = (e: KeyboardEvent) => {
+      const choice = RESULT_KEYS[e.key.toLowerCase()];
+      if (!choice || e.repeat || !pressed(e)) return;
+      e.preventDefault();
+      void save(choice, true);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  if (!t) return error ? <p className="error">{error}</p> : <p className="meta">Loading {caseRef}…</p>;
 
   const cells = dataRow === null ? [] : (t.rows.find((r) => r.position === dataRow)?.cells ?? []);
   const own = dataRow === null ? statuses.filter((x) => x.active).map((x) => `c:${x.id}` as StatusChoice) : [];
@@ -347,7 +380,11 @@ function TestPanel({
               );
             })}
           </div>
-          <textarea placeholder="Comment: what you saw, build, data used" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} />
+          <textarea placeholder="Comment: what you saw, build, data used" value={comment} onChange={(e) => setComment(e.target.value)} rows={3}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !busy) (e.preventDefault(), void save(status, true));
+            }}
+          />
           <div className="form-row">
             {dataRow === null && (
               <label>
@@ -356,8 +393,11 @@ function TestPanel({
               </label>
             )}
             <span className="spacer" />
-            <button className="primary" disabled={busy} onClick={save}>
-              {busy ? 'Saving…' : 'Add result'}
+            <button disabled={busy} onClick={() => save(status, false)}>
+              Add result
+            </button>
+            <button className="primary" disabled={busy} title="Ctrl or ⌘ and Enter in the comment" onClick={() => save(status, true)}>
+              {busy ? 'Saving…' : 'Add and go to next'}
             </button>
           </div>
         </div>
@@ -446,6 +486,8 @@ export function TestRunView({
   onOpenPlan,
   canManage = true,
   show,
+  after,
+  me,
 }: {
   api: Api;
   run: RunDetail;
@@ -457,7 +499,21 @@ export function TestRunView({
   canManage?: boolean;
   /** What comes before the numbers, such as the screens of a browser run. */
   show?: ReactNode;
+  /** What comes after the list of tests, such as the triage of its failures. */
+  after?: ReactNode;
+  /** The reader's email, for "My tests". */
+  me?: string;
 }) {
+  const [tab, setTab] = useState<'tests' | 'activity' | 'progress' | 'defects'>('tests');
+  const [tester, setTester] = useState('');
+  const [text, setText] = useState('');
+  const [order, setOrder] = useState<'folder' | 'first'>('folder');
+  const [first, setFirst] = useState<TestFirst[] | null>(null);
+  const [shut, setShut] = useState<Set<string>>(new Set());
+  const [insight, setInsight] = useState<Insight | null>(null);
+  /** The result just given with a key, which can be taken back. */
+  const [said, setSaid] = useState<{ caseRef: string; choice: StatusChoice; before: StatusChoice; last: boolean } | null>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState('');
   const [filter, setFilter] = useState<ResultStatus | ''>('');
   const [error, setError] = useState('');
@@ -473,21 +529,68 @@ export function TestRunView({
     setPicked('');
     setChosen(new Set());
     setEditing(false);
+    setTab('tests');
+    setTester('');
+    setText('');
+    setShut(new Set());
+    setSaid(null);
+    setInsight(null);
+    setFirst(null);
   }, [run.ref]);
+  useEffect(() => {
+    if (tab === 'tests') return;
+    let here = true;
+    api.runInsight(run.ref).then((i) => here && setInsight(i), (e) => here && setError(e.message));
+    return () => void (here = false);
+  }, [api, run, tab]);
+  useEffect(() => {
+    if (order !== 'first') return;
+    let here = true;
+    api.testFirst(run.ref).then((f) => here && setFirst(f), (e) => here && setError(e.message));
+    return () => void (here = false);
+  }, [api, run, order]);
   useEffect(() => {
     api.members().then(setMembers, () => setMembers([]));
     api.resultStatuses(key).then(setStatuses, () => setStatuses([]));
   }, [api, key]);
 
-  const shownRows = useMemo(() => run.results.filter((r) => !filter || r.status === filter), [run, filter]);
-  const groups = useMemo(() => {
-    const m = new Map<string, RunDetail['results']>();
-    for (const r of shownRows) {
-      const f = r.feature || tr('(No feature)');
-      m.set(f, [...(m.get(f) ?? []), r]);
-    }
-    return [...m];
-  }, [shownRows]);
+  const reasons = useMemo(() => new Map(first?.map((f) => [f.caseRef, f])), [first]);
+  const shownRows = useMemo(() => {
+    const rows = filtered(run.results, { status: filter, tester, text });
+    if (order !== 'first') return rows;
+    const by = new Map(rows.filter(isLeft).map((r) => [r.caseRef, r]));
+    return (first ?? []).flatMap((f) => by.get(f.caseRef) ?? []);
+  }, [run, filter, tester, text, order, first]);
+  const tree = useMemo(() => folders(run.results, shownRows, tr('(No feature)')), [run, shownRows]);
+  /** The tests from top to bottom as they are on screen. */
+  const inOrder = order === 'first' ? shownRows : flat(tree, shut);
+  const myId = members.find((m) => m.email === me)?.id;
+  const testers = [...new Map(run.results.filter((r) => r.assigned_to).map((r) => [r.assigned_to!, r.assignee ?? ''])).entries()]
+    .filter(([id]) => id !== myId).sort((x, y) => x[1].localeCompare(y[1]));
+
+  const choiceOf = (r: RunTestRow): StatusChoice => (r.custom_status_id ? `c:${r.custom_status_id}` : (r.status as ResultStatus));
+  const done = (caseRef: string, choice: StatusChoice) => {
+    const before = run.results.find((r) => r.caseRef === caseRef);
+    const next = nextTest(inOrder, caseRef);
+    setSaid(before ? { caseRef, choice, before: choiceOf(before), last: !next } : null);
+    if (next) setPicked(next);
+  };
+  useEffect(() => {
+    if (tab !== 'tests') return;
+    const key = (e: KeyboardEvent) => {
+      const step = e.key === 'j' || (picked && e.key === 'ArrowDown') ? 1 : e.key === 'k' || (picked && e.key === 'ArrowUp') ? -1 : 0;
+      if (!step || !pressed(e)) return;
+      const to = beside(inOrder, picked, step);
+      if (!to) return;
+      e.preventDefault();
+      setPicked(to);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  useEffect(() => {
+    if (picked) list.current?.querySelector('tr.selected')?.scrollIntoView({ block: 'nearest' });
+  }, [picked]);
 
   const act = async (name: string, fn: () => Promise<RunDetail | void>) => {
     setBusy(name);
@@ -530,6 +633,56 @@ export function TestRunView({
       setError((e as Error).message);
     }
   };
+
+  const table = (rows: RunTestRow[]) => (
+    <table className="results compact run-table">
+      <tbody>
+        {rows.map((r) => {
+          const choice = choiceOf(r);
+          const look = choiceLook(choice, statuses);
+          return (
+            <tr key={r.caseRef} className={picked === r.caseRef ? 'selected' : ''} onClick={() => setPicked(r.caseRef)}>
+              {editable && (
+                <td className="pick" onClick={(e) => e.stopPropagation()}>
+                  <input type="checkbox" checked={chosen.has(r.caseRef)} onChange={() => toggle(r.caseRef)} aria-label={`Select ${r.caseRef}`} />
+                </td>
+              )}
+              <td className="mono id">{r.caseRef}</td>
+              <td>
+                {r.title}
+                {r.rows && <span className="badge rows-badge" title="Rows of test data tested">{r.rows.done}/{r.rows.total} rows</span>}
+                {r.defect && <span className="badge bug-badge">{r.defect}</span>}
+                {order === 'first' && <Why f={reasons.get(r.caseRef)} />}
+                {r.status === 'failed' && r.message && <div className="message mono">{r.message.split('\n')[0]}</div>}
+              </td>
+              <td className="status-cell" onClick={(e) => e.stopPropagation()}>
+                {!editable ? (
+                  <StatusPill status={r.status} custom={customOf(r.custom_status_id, statuses)} />
+                ) : (
+                  <select
+                    className={`status-select s-${r.status}`}
+                    value={choice}
+                    style={{ background: look.color }}
+                    aria-label={`Status of ${r.caseRef}`}
+                    onChange={(e) => quick(r.caseRef, e.target.value as StatusChoice)}
+                  >
+                    {choices.map((c) => (
+                      <option key={c} value={c}>
+                        {choiceLook(c, statuses).label}
+                      </option>
+                    ))}
+                    {r.status === 'skipped' && !r.custom_status_id && <option value="skipped">Skipped</option>}
+                    {r.custom_status_id && !choices.includes(choice) && <option value={choice}>{look.label}</option>}
+                  </select>
+                )}
+                {r.assignee && <div className="assignee-cell" title={`Assigned to ${r.assignee}`}>{r.assignee}</div>}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
 
   return (
     <div className="testrail-run">
@@ -621,6 +774,22 @@ export function TestRunView({
       {show}
       <RunStats run={run} statuses={statuses} />
       {error && <p className="error">{error}</p>}
+      <Tabs
+        label="Views of this run" tab={tab} onTab={(t) => (setTab(t), setError(''))}
+        tabs={[
+          { id: 'tests', label: tr('Tests'), count: run.results.length },
+          { id: 'activity', label: tr('Activity') },
+          { id: 'progress', label: tr('Progress') },
+          { id: 'defects', label: tr('Defects'), count: insight?.defects.length ?? new Set(run.results.flatMap((r) => r.defect ?? [])).size },
+        ]}
+      />
+      {tab !== 'tests' && !insight && !error && <p className="meta">Loading…</p>}
+      {tab === 'activity' && insight && <ActivityTab i={insight} onPick={(r) => (setTab('tests'), setFilter(''), setTester(''), setText(''), setOrder('folder'), setShut(new Set()), setPicked(r.caseRef))} />}
+      {tab === 'progress' && insight && <ProgressTab i={insight} />}
+      {tab === 'defects' && insight && (
+        <DefectsTab defects={insight.defects} onOpen={onOpen} empty={tr('No bugs filed from this run. A failed test files one with its steps and message filled in.')} />
+      )}
+      {tab === 'tests' && <>
       <div className="run-filter">
         <span className="meta">Show:</span>
         {(['', 'failed', 'blocked', 'retest', 'untested', 'passed'] as const).map((s) => (
@@ -629,6 +798,19 @@ export function TestRunView({
             {s ? ` (${run.summary[s] ?? 0})` : ` (${run.results.length})`}
           </button>
         ))}
+      </div>
+      <div className="run-filter second">
+        <input type="search" value={text} placeholder="Find a test" aria-label="Find a test" onChange={(e) => setText(e.target.value)} />
+        <select value={tester} aria-label="Assigned to" onChange={(e) => setTester(e.target.value)}>
+          <option value="">Everyone's tests</option>
+          {myId && <option value={myId}>{`My tests (${run.results.filter((r) => r.assigned_to === myId).length})`}</option>}
+          {testers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          <option value="-">Assigned to nobody</option>
+        </select>
+        <div className="ti-switch" role="radiogroup" aria-label="Order">
+          <button role="radio" aria-checked={order === 'folder'} onClick={() => setOrder('folder')}>By folder</button>
+          <button role="radio" aria-checked={order === 'first'} title="Tests without a result, the likeliest to fail first" onClick={() => setOrder('first')}>Test first</button>
+        </div>
         <span className="spacer" />
         {editable && members.length > 0 && !chosen.size && (
           <select
@@ -721,8 +903,21 @@ export function TestRunView({
           </button>
         </div>
       )}
+      {editable && (
+        <p className="ti-keys meta">
+          {said ? (
+            <span role="status">
+              <span className="mono">{said.caseRef}</span>: {choiceLook(said.choice, statuses).label}.{' '}
+              {said.last && <>No tests left here. </>}
+              <button className="link" onClick={() => void quick(said.caseRef, said.before).then(() => (setPicked(said.caseRef), setSaid(null)))}>Undo</button>
+            </span>
+          ) : (
+            <>With a test open: <kbd>P</kbd> passed, <kbd>F</kbd> failed, <kbd>B</kbd> blocked, <kbd>R</kbd> retest, and on to the next. <kbd>J</kbd> and <kbd>K</kbd> move down and up.</>
+          )}
+        </p>
+      )}
       <div className={`run-body ${picked ? 'with-test' : ''}`}>
-        <div className="run-tests">
+        <div className="run-tests" ref={list}>
           {editable && shownRows.length > 0 && (
             <label className="select-all">
               <input
@@ -733,60 +928,17 @@ export function TestRunView({
               Select all {filter ? STATUS[filter].label.toLowerCase() : ''} ({shownRows.length})
             </label>
           )}
-          {groups.map(([feature, rows]) => (
-            <div key={feature} className="case-group">
-              <h4>
-                <Icon name="folder" /> {feature} <span className="count">{rows.length}</span>
-              </h4>
-              <table className="results compact run-table">
-                <tbody>
-                  {rows.map((r) => {
-                    const choice: StatusChoice = r.custom_status_id ? `c:${r.custom_status_id}` : (r.status as ResultStatus);
-                    const look = choiceLook(choice, statuses);
-                    return (
-                      <tr key={r.caseRef} className={picked === r.caseRef ? 'selected' : ''} onClick={() => setPicked(r.caseRef)}>
-                        {editable && (
-                          <td className="pick" onClick={(e) => e.stopPropagation()}>
-                            <input type="checkbox" checked={chosen.has(r.caseRef)} onChange={() => toggle(r.caseRef)} aria-label={`Select ${r.caseRef}`} />
-                          </td>
-                        )}
-                        <td className="mono id">{r.caseRef}</td>
-                        <td>
-                          {r.title}
-                          {r.rows && <span className="badge rows-badge" title="Rows of test data tested">{r.rows.done}/{r.rows.total} rows</span>}
-                          {r.defect && <span className="badge bug-badge">{r.defect}</span>}
-                          {r.status === 'failed' && r.message && <div className="message mono">{r.message.split('\n')[0]}</div>}
-                        </td>
-                        <td className="status-cell" onClick={(e) => e.stopPropagation()}>
-                          {!editable ? (
-                            <StatusPill status={r.status} custom={customOf(r.custom_status_id, statuses)} />
-                          ) : (
-                            <select
-                              className={`status-select s-${r.status}`}
-                              value={choice}
-                              style={{ background: look.color }}
-                              aria-label={`Status of ${r.caseRef}`}
-                              onChange={(e) => quick(r.caseRef, e.target.value as StatusChoice)}
-                            >
-                              {choices.map((c) => (
-                                <option key={c} value={c}>
-                                  {choiceLook(c, statuses).label}
-                                </option>
-                              ))}
-                              {r.status === 'skipped' && !r.custom_status_id && <option value="skipped">Skipped</option>}
-                              {r.custom_status_id && !choices.includes(choice) && <option value={choice}>{look.label}</option>}
-                            </select>
-                          )}
-                          {r.assignee && <div className="assignee-cell" title={`Assigned to ${r.assignee}`}>{r.assignee}</div>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ))}
-          {!groups.length && <p className="meta">No tests with this status.</p>}
+          {order === 'folder'
+            ? <FolderList list={tree} shut={shut} rows={table} onShut={(path) => setShut((was) => {
+                const now = new Set(was);
+                if (!now.delete(path)) now.add(path);
+                return now;
+              })} />
+            : first && shownRows.length > 0 && table(shownRows)}
+          {order === 'first' && !first && !error && <p className="meta">Loading…</p>}
+          {!shownRows.length && (order === 'folder' || first) && (
+            <p className="meta">{order === 'first' && !run.results.some(isLeft) ? 'Every test has a result.' : 'No tests match.'}</p>
+          )}
         </div>
         {picked && (
           <TestPanel
@@ -796,13 +948,30 @@ export function TestRunView({
             members={members}
             statuses={statuses}
             onOpen={onOpen}
+            onDone={done}
             onSaved={(r) => {
+              setSaid(null);
               onRun(r);
               onListChanged();
             }}
           />
         )}
       </div>
+      {after}
+      </>}
+    </div>
+  );
+}
+
+const LEVEL = { high: tr('High'), medium: tr('Medium'), low: tr('Low') };
+
+/** Why a test is this high in the list. */
+function Why({ f }: { f?: TestFirst }) {
+  if (!f) return null;
+  return (
+    <div className="ti-why">
+      <span className={`ti-level ${f.level}`}>{LEVEL[f.level]}</span>
+      <span className="meta">{f.reasons.length ? f.reasons.map(reason).join(' · ') : 'Passed lately, nothing points to a problem'}</span>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { locale, tr } from './i18n';
 import { useEffect, useState } from 'react';
 import type { Api, Member, Milestone, RunRow, TestOverview as Overview, TestReports, TodoList } from './api';
 import { Icon } from './icons';
+import { MilestonePage } from './test-insights/MilestonePage';
 import { STATUS, StatusBar, StatusPill } from './TestRun';
 
 /**
@@ -15,7 +16,7 @@ type Nav = { api: Api; projectKey: string; onOpen: (ref: string) => void; onOpen
 const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 const when = (d: string) => new Date(d).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-function RunTable({ runs, onOpenRun, empty }: { runs: RunRow[]; onOpenRun: (run: string) => void; empty: string }) {
+export function RunTable({ runs, onOpenRun, empty }: { runs: RunRow[]; onOpenRun: (run: string) => void; empty: string }) {
   if (!runs.length) return <p className="meta">{empty}</p>;
   return (
     <table className="results tm-runs">
@@ -249,7 +250,8 @@ export function Todo({ api, projectKey, onOpenRun }: Nav) {
 }
 
 /** TestRail milestones: releases with the runs that test them and their combined progress. */
-export function Milestones({ api, projectKey, onOpenRun }: Nav) {
+export function Milestones({ api, projectKey, onOpen, onOpenRun }: Nav) {
+  const [one, setOne] = useState('');
   const [list, setList] = useState<Milestone[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -260,6 +262,7 @@ export function Milestones({ api, projectKey, onOpenRun }: Nav) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, projectKey]);
+  if (one) return <MilestonePage key={one} api={api} projectKey={projectKey} id={one} onOpen={onOpen} onOpenRun={onOpenRun} onBack={() => (setOne(''), load())} />;
   if (!list) return error ? <p className="error">{error}</p> : <p className="meta">Loading…</p>;
   const open = list.filter((m) => m.status !== 'released');
   const done = list.filter((m) => m.status === 'released');
@@ -267,7 +270,7 @@ export function Milestones({ api, projectKey, onOpenRun }: Nav) {
     <section key={m.id} className="tile tm-ms">
       <div className="tm-ms-head">
         <div>
-          <h3>{m.name}</h3>
+          <h3><button className="link" title="Its runs together, tickets, progress and report" onClick={() => setOne(m.id)}>{m.name}</button></h3>
           <div className="meta">
             {m.target_date ? `Due ${new Date(m.target_date).toLocaleDateString(locale)}` : 'No due date'}
             {m.status === 'released' ? ' · released' : ''} · {m.total - m.untested} of {m.total} tests done

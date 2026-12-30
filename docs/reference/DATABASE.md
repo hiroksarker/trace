@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 130 of them, made by the 79 files in [`db/migrations`](../../db/migrations), up to
-`20261230054838_login_a_browser_asks_for.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 132 of them, made by the 81 files in [`db/migrations`](../../db/migrations), up to
+`20261230150307_saved_test_reports.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -284,7 +284,7 @@ What the model proposed for the plan, and what a person decided.
 
 Comments and replies.
 
-**id** `uuid` · work_item_id `uuid` → [work_items](#work_items) · *parent_id* `uuid` → [item_comments](#item_comments) · *author_id* `uuid` → [users](#users) · actor `text` · body `text` · created_at `timestamptz` · *edited_at* `timestamptz` · *deleted_at* `timestamptz`
+**id** `uuid` · work_item_id `uuid` → [work_items](#work_items) · *parent_id* `uuid` → [item_comments](#item_comments) · *author_id* `uuid` → [users](#users) · actor `text` · body `text` · created_at `timestamptz` · *edited_at* `timestamptz` · *deleted_at* `timestamptz` · *external_id* `text`
 
 ### item_comment_reactions
 
@@ -445,6 +445,12 @@ A milestone's written plan and sign-off.
 Exploratory sessions.
 
 **id** `uuid` · project_id `uuid` → [projects](#projects) · *release_id* `uuid` → [releases](#releases) · *work_item_id* `uuid` → [work_items](#work_items) · kind `text` · title `text` · explore `text` · with_what `text` · discover `text` · setup `text` · ideas `jsonb` · time_box `integer` · *tester_id* `uuid` → [users](#users) · status `text` · notes `text` · *started_at* `timestamptz` · *ended_at* `timestamptz` · created_by `text` · created_at `timestamptz`
+
+### test_reports
+
+Release reports people saved, with their numbers as they were that day.
+
+**id** `uuid` · project_id `uuid` → [projects](#projects) · owner_id `uuid` → [users](#users) · name `text` · note `text` · shared `boolean` · scope `jsonb` · data `jsonb` · made_at `timestamptz` · created_at `timestamptz`
 
 ### browser_jobs
 
@@ -733,6 +739,12 @@ The TestRail connection, with an encrypted key.
 Each run of a Jira copy, so it can carry on where it stopped.
 
 **id** `uuid` · workspace_id `uuid` → [workspaces](#workspaces) · project_id `uuid` → [projects](#projects) · source `text` · query `text` · *cursor* `text` · *total* `integer` · fetched `integer` · created `integer` · skipped `integer` · warnings `jsonb` · status `text` · *error* `text` · started_by `text` · started_at `timestamptz` · updated_at `timestamptz` · *finished_at* `timestamptz` · *after_key* `text` · *since* `timestamptz` · updated `integer` · version `integer`
+
+### jira_links
+
+Links between tickets from Jira, kept until both tickets are here.
+
+**project_id** `uuid` → [projects](#projects) · **external_id** `text` · source_key `text` · target_key `text` · link_type `text` · *link_id* `uuid` → [work_item_links](#work_item_links) · applied `boolean`
 
 ### project_copy_targets
 

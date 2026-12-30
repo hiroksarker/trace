@@ -1798,6 +1798,98 @@ export interface CharterList {
   kinds: { kind: string; title: string }[];
 }
 
+/** What a run, or every run of a milestone, adds up to. Worked out by fixed rules, in the reader's time zone. */
+export interface Insight {
+  runs: (StatusCounts & { ref: string; name: string; source: string; open: boolean; created_at: string; rerunOf: string | null })[];
+  counts: StatusCounts;
+  /** Results a later rerun took the place of. */
+  replaced: number;
+  due: string | null;
+  progress: {
+    /** Tests left at the end of each day. The first point is the start. */
+    points: { day: string; left: number }[];
+    startedOn: string;
+    left: number;
+    done: number;
+    perDay: number | null;
+    idleDays: number;
+    forecast: {
+      state: 'empty' | 'not_started' | 'closed' | 'done' | 'stalled' | 'late' | 'on_track' | 'unknown';
+      date: string | null;
+      daysNeeded: number | null;
+    };
+    effort: { ms: number; known: number; of: number };
+  };
+  custom: { name: string; color: string; count: number }[];
+  activity: { days: ActivityDay[]; total: number; recent: RecentResult[] };
+  defects: TestDefect[];
+  testers: { people: { name: string; results: number; failed: number; assigned: number; left: number }[]; unassigned: number };
+  sections: ({ section: string } & StatusCounts)[];
+  attention: Record<'failed' | 'blocked' | 'left', { total: number; list: AttentionTest[] }>;
+}
+export type ActivityDay = { day: string } & Record<'passed' | 'failed' | 'blocked' | 'retest' | 'skipped', number>;
+export interface RecentResult {
+  caseRef: string; title: string; status: ResultStatus; at: string; by: string; run: string;
+  row: string | null; custom: { name: string; color: string } | null; message: string | null;
+}
+export interface TestDefect {
+  ref: string; title: string; open: boolean; state: string; severity: string | null; assignee: string | null; release: string | null;
+  created_at: string; caseRef: string; caseTitle: string; feature: string; run: string; runName: string;
+}
+export interface AttentionTest {
+  ref: string; title: string; feature: string; run: string; status: ResultStatus; message: string | null;
+  by: string | null; assignee: string | null; custom: { name: string; color: string } | null;
+}
+export interface MilestoneTickets {
+  total: number; passing: number; failing: number; notTested: number; noTests: number;
+  list: {
+    ref: string; title: string; type: string; status: string; state: string; cases: number; passed: number; failed: number;
+    result: 'failing' | 'no_tests' | 'not_tested' | 'passing';
+  }[];
+}
+export interface MilestoneInsight extends Insight {
+  milestone: { id: string; name: string; status: string; due: string | null };
+  tickets: MilestoneTickets;
+}
+export type TestFirstReason =
+  | { kind: 'fixed' | 'open_bug'; ref: string }
+  | { kind: 'failed_last' | 'never' }
+  | { kind: 'failures'; failed: number; of: number }
+  | { kind: 'flaky'; flips: number }
+  | { kind: 'stale'; days: number }
+  | { kind: 'priority'; priority: string };
+/** A test that still needs a result, the likeliest to fail first. */
+export interface TestFirst { caseRef: string; score: number; level: 'high' | 'medium' | 'low'; reasons: TestFirstReason[] }
+
+export interface ReleaseReportData extends Omit<Insight, 'activity'> {
+  project: { key: string; name: string };
+  milestone: { id: string; name: string; status: string; due: string | null } | null;
+  madeAt: string;
+  activity: { days: ActivityDay[]; total: number };
+  tickets: MilestoneTickets | null;
+}
+export type ReportScope = { milestone: string; runs?: undefined } | { runs: string[]; milestone?: undefined };
+export interface SavedReportRow {
+  id: string; name: string; note: string; shared: boolean; owner: string; mine: boolean; made_at: string; created_at: string;
+  counts: StatusCounts; milestone: string | null; runs: number;
+}
+export interface SavedReport extends Omit<SavedReportRow, 'counts' | 'milestone' | 'runs'> { data: ReleaseReportData }
+export interface DefectsReport {
+  days: number; open: number; closed: number; severity: Record<'critical' | 'major' | 'minor' | 'none', number>;
+  sections: { section: string; open: number; closed: number }[]; list: TestDefect[];
+}
+export interface TestersReport {
+  days: number; unassigned: number;
+  people: { name: string; results: number; passed: number; failed: number; ms: number; days: number; bugs: number; left: number; runs: number }[];
+}
+export interface FailingReport {
+  days: number;
+  cases: {
+    ref: string; title: string; feature: string; runs: number; failed: number; flips: number; last_failed: string;
+    message: string | null; run: string; last: ('passed' | 'failed')[]; bugs: string[];
+  }[];
+}
+
 export interface TestReports {
   byFeature: ({ feature: string } & StatusCounts)[];
   coverage: { items: number; tested: number; untested: { ref: string; type: string; title: string; status: string }[] };
@@ -2591,6 +2683,9 @@ export type PlanDraft = { id: string; area: PlanArea; model: string; created_by:
   | { kind: 'case'; payload: { title: string; preconditions: string; steps: { action: string; expected: string }[]; risk: string | null; item: string | null; priority: string; why: string } }
 );
 
+/** The reader's time zone, for days that start at their midnight. */
+const zone = () => encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+
 export class Api {
   constructor(
     private readonly token: string,
@@ -3055,6 +3150,23 @@ export class Api {
     this.call<ComparisonReport>(`/projects/${key}/reports/comparison${runs?.length ? `?runs=${encodeURIComponent(runs.join(','))}` : ''}`);
   distributionReport = (key: string) => this.call<DistributionReport>(`/projects/${key}/reports/distribution`);
   activityReport = (key: string, days = 14) => this.call<ActivityReport>(`/projects/${key}/reports/activity?days=${days}`);
+  runInsight = (ref: string) => this.call<Insight>(`/runs/${ref}/insight?tz=${zone()}`);
+  testFirst = (ref: string) => this.call<TestFirst[]>(`/runs/${ref}/test-first`);
+  milestoneInsight = (key: string, id: string) => this.call<MilestoneInsight>(`/projects/${key}/milestones/${id}/insight?tz=${zone()}`);
+  defectsReport = (key: string, days: number) => this.call<DefectsReport>(`/projects/${key}/reports/defects?days=${days}`);
+  testersReport = (key: string, days: number) => this.call<TestersReport>(`/projects/${key}/reports/testers?days=${days}`);
+  failingReport = (key: string, days: number) => this.call<FailingReport>(`/projects/${key}/reports/failing?days=${days}`);
+  releaseReport = (key: string, scope: ReportScope) =>
+    this.call<ReleaseReportData>(`/projects/${key}/release-report?${scope.milestone ? `milestone=${scope.milestone}` : `runs=${scope.runs!.join(',')}`}&tz=${zone()}`);
+  savedReports = (key: string) => this.call<SavedReportRow[]>(`/projects/${key}/saved-reports`);
+  savedReport = (key: string, id: string) => this.call<SavedReport>(`/projects/${key}/saved-reports/${id}`);
+  saveReport = (key: string, body: ReportScope & { name: string; note?: string; shared?: boolean }) =>
+    this.call<SavedReport>(`/projects/${key}/saved-reports`, { method: 'POST', body: JSON.stringify({ ...body, tz: decodeURIComponent(zone()) }) });
+  updateReport = (key: string, id: string, body: { name?: string; note?: string; shared?: boolean }) =>
+    this.call<SavedReport>(`/projects/${key}/saved-reports/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+  refreshReport = (key: string, id: string) =>
+    this.call<SavedReport>(`/projects/${key}/saved-reports/${id}/refresh?tz=${zone()}`, { method: 'POST' });
+  deleteReport = (key: string, id: string) => this.call<{ id: string }>(`/projects/${key}/saved-reports/${id}`, { method: 'DELETE' });
   /** Downloads a CSV the API makes: the case repository or one run's results. */
   csv = async (path: string) => {
     const res = await fetch(`/v1${path}`, {

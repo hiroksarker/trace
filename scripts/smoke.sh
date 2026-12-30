@@ -1083,6 +1083,15 @@ expect "a result takes the test off the todo list" "$(TOKEN=$DEV_TOKEN call GET 
 expect "tests can be unassigned" "$(call POST /v1/runs/$TMRUN/assign "{\"userId\":null,\"caseRefs\":[\"$QC1\"]}" | jq -r ".results[] | select(.caseRef == \"$QC1\") | .assignee")" null
 expect "only workspace members can be assigned" "$(status POST /v1/runs/$TMRUN/assign '{"userId":"00000000-0000-4000-8000-000000000000"}')" 400
 expect "the milestone adds up its runs" "$(call GET /v1/projects/$KEY/milestones | jq -r '.[] | select(.name == "TM '$n'") | [.openRuns, .total, .passed, .runs[0].ref] | join(" ")')" "1 3 1 $TMRUN"
+expect "a run says how far it is and when it will be done" "$(call GET "/v1/runs/$TMRUN/insight?tz=Asia/Dhaka" | jq -r '[.counts.total, .progress.done, .progress.left, .progress.forecast.state, .activity.total] | join(" ")')" "3 1 2 on_track 1"
+expect "a run lists what to test first, with reasons" "$(call GET /v1/runs/$TMRUN/test-first | jq -r '[length, .[0].caseRef, ([.[0].reasons[].kind] | length > 0)] | join(" ")')" "2 $QC1 true"
+expect "a milestone adds up like a run" "$(call GET /v1/projects/$KEY/milestones/$MS/insight | jq -r '[.milestone.name, .milestone.due, .counts.total, .testers.unassigned] | join(" ")')" "TM $n 2030-01-31 3 1"
+REPORT=$(call POST /v1/projects/$KEY/saved-reports "{\"name\":\"Go or no-go\",\"note\":\"Build 7\",\"milestone\":\"$MS\"}" | jq -r .id)
+expect "a saved report is private until its owner shares it" "$(TOKEN=$DEV_TOKEN status GET /v1/projects/$KEY/saved-reports/$REPORT)" 404
+call PATCH /v1/projects/$KEY/saved-reports/$REPORT '{"shared":true}' >/dev/null
+expect "a shared report can be read but not changed by others" "$(TOKEN=$DEV_TOKEN status GET /v1/projects/$KEY/saved-reports/$REPORT) $(TOKEN=$DEV_TOKEN status DELETE /v1/projects/$KEY/saved-reports/$REPORT)" "200 403"
+expect "a release report needs a milestone or runs" "$(status GET /v1/projects/$KEY/release-report)" 400
+expect "the cases that fail most are listed" "$(call GET /v1/projects/$KEY/reports/failing | jq -r '.cases | length > 0')" true
 expect "the overview lists open runs and milestones" "$(call GET /v1/projects/$KEY/test-overview | jq -r '[([.openRuns[] | select(.ref == "'$TMRUN'")] | length), ([.milestones[] | select(.name == "TM '$n'")] | length), (.activity | length)] | join(" ")')" "1 1 14"
 expect "runs are split into open and completed" "$(call GET /v1/projects/$KEY/test-runs | jq -r '[([.open[] | select(.ref == "'$TMRUN'")] | length), ([.completed[] | select(.ref == "'$MRUN'")] | length)] | join(" ")')" "1 1"
 expect "traceability links the story to its tests and their latest result" "$(call GET /v1/projects/$KEY/test-reports | jq -r '.traceability[] | select(.ref == "'$ESTORY'") | [.tests[] | select(.ref == "'$QC1'") | .status] | join(" ")')" failed

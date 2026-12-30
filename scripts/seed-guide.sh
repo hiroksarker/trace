@@ -180,6 +180,47 @@ call POST "/v1/runs/$CARD_RUN/results/$CARDS/rows/0" '{"status":"passed"}' >/dev
 call POST "/v1/runs/$CARD_RUN/results/$CARDS/rows/1" '{"status":"passed"}' >/dev/null
 call POST "/v1/runs/$CARD_RUN/results/$CARDS/rows/2" '{"status":"failed","message":"The form says the number is too short"}' >/dev/null
 
+# A regression run for 2.1 that two people have worked on for a week, with bugs, one of them fixed since.
+R21=$(call GET /v1/projects/SHOP/milestones | jq -r '.[] | select(.name == "2.1") | .id')
+REG=$(call POST /v1/projects/SHOP/runs "{\"name\":\"Release 2.1 regression\",\"description\":\"Build 2.1.0-rc2 on staging\",\"scope\":\"all\",\"releaseId\":\"$R21\"}" | jq -r .ref)
+assign() { call POST "/v1/runs/$REG/assign" "{\"userId\":\"$1\",\"caseRefs\":[$2]}" >/dev/null; }
+assign "$PRIYA" '"SHOP-TC-1","SHOP-TC-2","SHOP-TC-7","SHOP-TC-8","SHOP-TC-14","SHOP-TC-15","SHOP-TC-16","SHOP-TC-19","SHOP-TC-20"'
+assign "$ME" '"SHOP-TC-3","SHOP-TC-4","SHOP-TC-5","SHOP-TC-9","SHOP-TC-18","SHOP-TC-11","SHOP-TC-12","SHOP-TC-13","SHOP-TC-17"'
+# day tester case status minutes message
+while IFS='|' read -r ago who case status mins note; do
+  case $who in priya) T=$PRIYA_T ;; *) T=$TOKEN ;; esac
+  TOKEN=$T call POST "/v1/runs/$REG/results" "{\"caseRef\":\"SHOP-TC-$case\",\"status\":\"$status\",\"durationMs\":$((mins * 60000)),\"message\":\"$note\"}" >/dev/null
+  [ "$case$status" = 5failed ] && COUPON=$(TOKEN=$T call POST "/v1/runs/$REG/results/SHOP-TC-5/defect" '{}' | jq -r .ref)
+  db -v key=SHOP -v num="${REG##*-}" -v case="$case" -v ago="$ago" <<'SQL'
+WITH r AS (SELECT t.id FROM test_runs t JOIN projects p ON p.id = t.project_id WHERE p.workspace_id = :'ws' AND p.key = :'key' AND t.number = :num),
+w AS (SELECT now() - make_interval(days => :ago::int) - make_interval(mins => (:case::int * 7) % 50) AS at)
+, h AS (UPDATE history SET at = w.at FROM r, w WHERE entity_type = 'test_run' AND entity_id = r.id AND action = 'result_recorded'
+    AND changes->>'case' = 'SHOP-TC-' || :'case' AND history.at > now() - interval '1 minute')
+UPDATE test_results SET recorded_at = w.at FROM r, w WHERE run_id = r.id
+  AND test_case_id = (SELECT c.id FROM test_cases c JOIN projects p ON p.id = c.project_id WHERE p.workspace_id = :'ws' AND p.key = :'key' AND c.number = :case);
+SQL
+done <<'RESULTS'
+6|priya|1|passed|4|
+6|priya|2|passed|3|
+6|owner|3|passed|5|
+5|priya|8|failed|6|The Pay button stays grey on iPhone SE
+5|owner|4|passed|4|
+5|owner|5|failed|5|The code takes 10% off twice
+5|owner|11|passed|8|
+4|owner|12|passed|6|
+4|priya|14|passed|4|
+2|owner|5|retest|2|Fixed in 2.1.0-rc2, test again
+2|owner|13|blocked|3|The support console is down on staging
+1|priya|15|passed|4|
+1|owner|9|passed|7|
+RESULTS
+db -v key=SHOP -v num="${REG##*-}" <<'SQL'
+UPDATE test_runs t SET created_at = now() - interval '6 days 2 hours' FROM projects p WHERE p.id = t.project_id AND p.workspace_id = :'ws' AND p.key = :'key' AND t.number = :num;
+SQL
+edit "$COUPON" "{\"severity\":\"major\",\"assigneeId\":\"$ALEX\",\"status\":\"done\"}"
+IPHONE=$(TOKEN=$PRIYA_T call POST "/v1/runs/$REG/results/SHOP-TC-8/defect" '{}' | jq -r .ref)
+edit "$IPHONE" "{\"severity\":\"critical\",\"assigneeId\":\"$SAM\"}"
+
 if [ -n "${AI_KEY:-}" ]; then
   call PUT /v1/ai/settings "{\"apiKey\":\"$AI_KEY\"}" >/dev/null
   call POST /v1/items/SHOP-6/test-drafts >/dev/null

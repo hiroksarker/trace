@@ -124,6 +124,7 @@ export const LEFT_BEHIND: Record<string, string> = {
   test_suites: 'they run against the environments here',
   test_suite_cases: 'they run against the environments here',
   suite_schedules: 'the same tests would run twice',
+  test_reports: 'their numbers are about the runs of the project they were made in',
   app_explorations: 'the tests accepted from them are copied',
   exploration_drafts: 'the tests accepted from them are copied',
   exploration_pictures: 'the tests accepted from them are copied',

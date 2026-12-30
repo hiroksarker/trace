@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserResults, BrowserRunStart } from './BrowserRun';
 import { TestPicks } from './TestPicks';
 import { AddTestPlan, PlanView } from './RunPlans';
+import { Icon } from './icons';
 import { AddTestRun, StatusBar, TestRunView } from './TestRun';
 import type { AiSettings, Api, Cause, RunDetail, RunPlan, RunRow, TriageGroup, TriageReport } from './api';
 
@@ -130,8 +131,8 @@ function RunLine({ r, selected, onPick, nested }: { r: RunRow; selected: boolean
 
 /** TestRail's "Test Runs & Results": open runs, then completed ones, and the run you pick. */
 export function Runs({
-  api, projectKey, onOpen, initialRun, canAdd = true,
-}: { api: Api; projectKey: string; onOpen: (ref: string) => void; initialRun?: string; canAdd?: boolean }) {
+  api, projectKey, onOpen, initialRun, canAdd = true, me,
+}: { me?: string; api: Api; projectKey: string; onOpen: (ref: string) => void; initialRun?: string; canAdd?: boolean }) {
   const [lists, setLists] = useState<{ open: RunRow[]; completed: RunRow[]; plans: RunPlan[] }>({ open: [], completed: [], plans: [] });
   const [addingPlan, setAddingPlan] = useState(false);
   const isPlan = (ref: string) => /-PLAN-\d+$/i.test(ref);
@@ -143,6 +144,8 @@ export function Runs({
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
+  /** The open run takes the whole page, without the list of runs beside it. */
+  const [wide, setWide] = useState(false);
 
   const loadRuns = useCallback(async () => {
     const l = await api.testRuns(projectKey);
@@ -235,6 +238,7 @@ export function Runs({
           }}
         />
       )}
+      {!wide && <>
       <BrowserRunStart
         api={api}
         projectKey={projectKey}
@@ -251,8 +255,9 @@ export function Runs({
           setSelected(ref);
         }}
       />
-      <div className="runs">
-        <section className="tile run-list">
+      </>}
+      <div className={wide ? 'runs wide' : 'runs'}>
+        <section className="tile run-list" hidden={wide}>
           <h3>
             Open <span className="count">{lists.open.length}</span>
           </h3>
@@ -291,6 +296,11 @@ export function Runs({
         </section>
 
         <section className="tile run-detail" ref={detail}>
+          {(wide || (run && !isPlan(selected))) && (
+            <button className="ti-wide link" aria-pressed={wide} onClick={() => setWide(!wide)}>
+              <Icon name={wide ? 'shrink' : 'expand'} /> {wide ? 'Show all runs' : 'Focus on this run'}
+            </button>
+          )}
           {isPlan(selected) && (
             <PlanView key={selected} api={api} planRef={selected} onOpenRun={setSelected} onListChanged={() => loadRuns().catch(() => {})} canManage={canAdd} />
           )}
@@ -305,53 +315,56 @@ export function Runs({
                 onOpenRun={setSelected}
                 onOpenPlan={setSelected}
                 canManage={canAdd}
+                me={me}
+                after={<>
+                {failed.length > 0 && (
+                  <div className="triage-box">
+                    <h4>Failure triage</h4>
+                    <div className="actions">
+                      <button disabled={!!busy} onClick={() => triage(false)}>
+                        {busy === 'rules' ? 'Grouping…' : report ? 'Triage again' : 'Group failures by cause'}
+                      </button>
+                      {ai?.configured && (
+                        <button disabled={!!busy} title={`Optional: uses your workspace's ${ai.model}`} onClick={() => triage(true)}>
+                          {busy === 'ai' ? 'Asking Claude…' : 'Review with AI (optional)'}
+                        </button>
+                      )}
+                    </div>
+                    {error && <p className="error">{error}</p>}
+                  </div>
+                )}
+
+                {report && (
+                  <>
+                    {report.summary && <p className="summary">{report.summary}</p>}
+                    <p className="meta">
+                      {report.groups.length} {report.groups.length === 1 ? 'group' : 'groups'} from {report.failed} failures ·
+                      triaged by {report.triagedBy}
+                      {report.model ? ` with ${report.model}` : ' with rules'}
+                    </p>
+                    {report.groups.map((g) => (
+                      <Group
+                        key={`${report.triagedAt}-${g.id}`}
+                        group={g}
+                        onOpen={onOpen}
+                        onFile={async (title) => {
+                          try {
+                            const { filed } = await api.fileGroup(selected, g.id, title);
+                            setReport({
+                              ...report,
+                              groups: report.groups.map((x) => (x.id === g.id ? { ...x, filedRef: filed.ref } : x)),
+                            });
+                          } catch (e) {
+                            setError((e as Error).message);
+                          }
+                        }}
+                      />
+                    ))}
+                  </>
+                )}
+                </>}
                 show={run.source === 'browser' && <BrowserResults key={run.ref} api={api} run={run} onOpenRun={setSelected} />}
               />
-              {failed.length > 0 && (
-                <div className="triage-box">
-                  <h4>Failure triage</h4>
-                  <div className="actions">
-                    <button disabled={!!busy} onClick={() => triage(false)}>
-                      {busy === 'rules' ? 'Grouping…' : report ? 'Triage again' : 'Group failures by cause'}
-                    </button>
-                    {ai?.configured && (
-                      <button disabled={!!busy} title={`Optional: uses your workspace's ${ai.model}`} onClick={() => triage(true)}>
-                        {busy === 'ai' ? 'Asking Claude…' : 'Review with AI (optional)'}
-                      </button>
-                    )}
-                  </div>
-                  {error && <p className="error">{error}</p>}
-                </div>
-              )}
-
-              {report && (
-                <>
-                  {report.summary && <p className="summary">{report.summary}</p>}
-                  <p className="meta">
-                    {report.groups.length} {report.groups.length === 1 ? 'group' : 'groups'} from {report.failed} failures ·
-                    triaged by {report.triagedBy}
-                    {report.model ? ` with ${report.model}` : ' with rules'}
-                  </p>
-                  {report.groups.map((g) => (
-                    <Group
-                      key={`${report.triagedAt}-${g.id}`}
-                      group={g}
-                      onOpen={onOpen}
-                      onFile={async (title) => {
-                        try {
-                          const { filed } = await api.fileGroup(selected, g.id, title);
-                          setReport({
-                            ...report,
-                            groups: report.groups.map((x) => (x.id === g.id ? { ...x, filedRef: filed.ref } : x)),
-                          });
-                        } catch (e) {
-                          setError((e as Error).message);
-                        }
-                      }}
-                    />
-                  ))}
-                </>
-              )}
             </>
           )}
           {!runs.length && <p className="meta">No runs yet. Start one from the CLI, the API or a CI upload.</p>}

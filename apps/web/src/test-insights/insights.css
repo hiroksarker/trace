@@ -1,0 +1,153 @@
+/* What a run or a milestone adds up to: tabs, folders, charts and the release report. */
+.ti-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 16px 0 14px; }
+.ti-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; margin-bottom: -1px; color: var(--ink-2); }
+.ti-tabs button:hover:not(:disabled) { background: none; color: var(--ink); border-bottom-color: var(--line); }
+.ti-tabs button.on, .ti-tabs button.on:hover:not(:disabled) { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+.ti-tabs .count { margin-left: 6px; font-size: 12px; }
+
+.ti-wide { float: right; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: -4px 0 6px 12px; }
+.runs.wide { grid-template-columns: minmax(0, 1fr); }
+.run-list[hidden] { display: none; }
+
+.run-filter.second { margin: 8px 0 4px; gap: 8px; }
+.run-filter.second input[type=search] { flex: 1 1 160px; max-width: 260px; min-width: 0; }
+.run-filter.second select { flex: 0 1 190px; min-width: 0; }
+.ti-switch { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--page-soft); }
+.ti-switch button { border: 0; background: none; padding: 6px 12px; border-radius: 7px; color: var(--ink-2); white-space: nowrap; }
+.ti-switch button[aria-checked=true] { background: var(--surface); color: var(--ink); box-shadow: var(--card-shadow); }
+.ti-keys { margin: 8px 0 12px; font-size: 13px; line-height: 1.9; }
+.ti-keys kbd { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); }
+
+/* folders */
+.ti-folder { margin-top: 6px; }
+.ti-folder.inner { margin-left: 18px; }
+.ti-folder-head { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 7px 6px; text-align: left; font-weight: 600; font-size: 14px; }
+.ti-folder-head:hover:not(:disabled) { background: var(--page-soft); }
+.ti-folder-head .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ti-folder-head .chev { display: inline-flex; color: var(--ink-3); transform: rotate(-90deg); transition: transform 0.12s; }
+.ti-folder-head .chev.open { transform: none; }
+.ti-folder-head .meta { font-weight: 400; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ti-folder-head .mini { flex: 0 0 72px; display: flex; gap: 1px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--untested, var(--line)); }
+.ti-folder-head .mini i { display: block; }
+.ti-folder-body > .run-table { margin-left: 18px; width: calc(100% - 18px); }
+.ti-why { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 3px; font-size: 12.5px; }
+.ti-level { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--page-soft); color: var(--ink-2); }
+.ti-level.high { background: #fbe7e5; color: #a82822; }
+.ti-level.medium { background: #fdf0d9; color: #8a5a06; }
+
+/* views */
+.ti { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+.ti > p { margin: 0; }
+.ti h4 { margin: 0 0 8px; }
+.ti-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.ti-head h4 { margin: 0; }
+.ti-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px; align-items: start; }
+.ti-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ti-figure { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 10px; background: var(--page-soft); }
+.ti-figure b { font-size: 19px; font-weight: 650; line-height: 1.25; }
+.ti-figure .note { font-size: 12.5px; color: var(--ink-2); }
+.ti-figure.good { box-shadow: inset 3px 0 0 var(--go); }
+.ti-figure.bad { box-shadow: inset 3px 0 0 var(--nogo); }
+.ti .num, .ti-report .num { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.ti tr.quiet td { color: var(--ink-3); }
+.ti-sections .bar-cell { width: 45%; }
+.ti-defects td { vertical-align: top; }
+.ti-defects .link { text-align: left; white-space: normal; padding: 0; }
+.ti-defects tr.closed td { color: var(--ink-3); }
+.ti-sev { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--page-soft); color: var(--ink-2); white-space: nowrap; }
+.ti-sev.critical { background: #fbe7e5; color: #a82822; }
+.ti-sev.major { background: #fdf0d9; color: #8a5a06; }
+
+/* charts */
+.ti-chart { position: relative; }
+.ti-chart svg { display: block; touch-action: pan-y; }
+.ti-chart .grid { stroke: var(--line-2); }
+.ti-chart .tick { font-size: 12px; fill: var(--ink-3); }
+.ti-chart .tick.strong { fill: var(--ink-2); font-weight: 600; }
+.ti-chart .value { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.ti-chart .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ti-chart .wash { fill: var(--series-1); opacity: 0.09; }
+.ti-chart .ahead { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.ti-chart .due { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ti-chart .cross { stroke: var(--ink-4); }
+.ti-chart .dot { fill: var(--series-1-text, var(--series-1)); stroke: var(--surface); stroke-width: 2; }
+.ti-chart .slot { fill: transparent; }
+.ti-chart .slot.on { fill: var(--page-soft); }
+.ti-tip { position: absolute; transform: translateX(-50%); display: grid; gap: 1px; padding: 7px 10px; border-radius: 8px; background: var(--surface); box-shadow: var(--lift); font-size: 12.5px; pointer-events: none; white-space: nowrap; z-index: 2; }
+.ti-tip span { color: var(--ink-2); }
+.ti-tip i, .ti-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+.ti-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); padding-left: 38px; }
+.ti-table { margin-top: 4px; font-size: 13px; }
+.ti-table summary { color: var(--ink-3); cursor: pointer; }
+.ti-table table { max-width: 320px; }
+
+/* activity */
+.ti-feed { list-style: none; margin: 0; padding: 0; }
+.ti-feed li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line-2); }
+.ti-feed li.day { display: block; border: 0; padding: 14px 0 2px; font-weight: 600; font-size: 13px; color: var(--ink-2); }
+.ti-feed .link { text-align: left; white-space: normal; padding: 0; }
+.ti-feed .note { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.run-table .status-cell { width: 128px; }
+
+/* milestone and reports */
+.ti-back { display: inline-block; margin: 0 0 10px; padding: 0; }
+.ti-ms .tm-ms-head { align-items: center; }
+.ti-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ti-tools button { display: inline-flex; align-items: center; gap: 6px; }
+.ti-save { margin-bottom: 12px; }
+.ti-new { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ti-new select { min-width: 180px; }
+.ti-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 2px 16px; max-height: 260px; overflow: auto; margin-top: 12px; }
+.ti-picks label { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; font-weight: 400; }
+.ti-report { max-width: 1040px; }
+.ti-report header h3 { font-size: 22px; margin: 0 0 4px; }
+.ti-report header p { margin: 0; }
+.ti-report header .prewrap { margin-top: 10px; max-width: 70ch; }
+.ti-lead { font-size: 16px; margin: 0 0 8px; }
+.ti-legend.plain { padding-left: 0; margin-top: 8px; }
+.ti-tests td { vertical-align: top; }
+.ti-tests td.st { width: 96px; }
+.ti-tests td:last-child { width: 130px; }
+.ti .note { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.ti-sev.good { background: #e3f3e9; color: #146c3d; }
+.ti-bars { display: grid; gap: 8px; }
+.ti-bars > div { display: grid; grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) 32px; gap: 12px; align-items: center; font-size: 13.5px; }
+.ti-bars .track { display: flex; gap: 2px; height: 14px; }
+.ti-bars .track i { border-radius: 3px; }
+.ti i.open { background: var(--nogo); }
+.ti i.closed { background: var(--ink-4); }
+.ti-load { min-width: 190px; white-space: nowrap; }
+.ti-load i { display: inline-block; height: 10px; border-radius: 0 4px 4px 0; background: var(--series-1); vertical-align: -1px; }
+.ti-dots { display: inline-flex; gap: 3px; align-items: center; }
+.ti-dots i { width: 9px; height: 16px; border-radius: 2px; }
+.ti-dots i.passed { height: 8px; }
+
+@media print {
+  body:has(.ti-report) :is(.topbar, .sidebar, .crumbs, .ti-tools, .ti-tabs, .ti-back, .ti-save, .report-tabs, .report-help, .tm-ms-head, .ti-table) { display: none !important; }
+  body:has(.ti-report) .content { padding: 0; }
+  body:has(.ti-report), body:has(.ti-report) .frame { background: #fff; display: block; }
+  .ti-report { max-width: none; box-shadow: none; border: 0; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .ti-report tr, .ti-chart, .ti-figures { break-inside: avoid; }
+  .ti-report h4 { break-after: avoid; }
+  .ti-report .table-scroll { overflow: visible; }
+  .ti-chart svg { width: 100%; height: auto; }
+}
+.run-table tr.selected td { background: var(--brand-soft); }
+.run-table tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+/* A long test scrolls by itself, so the list and the test stay side by side. */
+@media (min-width: 1101px) { .run-body.with-test .test-panel { max-height: calc(100vh - 88px); overflow-y: auto; } }
+@media (max-width: 1100px) {
+  .run-body.with-test { grid-template-columns: minmax(0, 1fr); }
+  .run-body.with-test .test-panel { position: static; order: -1; }
+}
+/* Beside the list of runs and an open test there is little room, and the titles need it. */
+.run-tests { container-type: inline-size; min-width: 0; }
+@container (max-width: 460px) {
+  .ti-folder.inner { margin-left: 6px; }
+  .ti-folder-body > .run-table { margin-left: 0; width: 100%; }
+  .ti-folder-head .mini { display: none; }
+  .run-table .status-cell { width: 112px; }
+  .run-table td.pick { width: 30px; padding-right: 0; }
+  .run-table td.id { width: 78px; font-size: 11px; padding-left: 4px; padding-right: 4px; }
+}
+.run-table .status-select { width: 100%; min-width: 0; }

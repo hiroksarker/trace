@@ -20,8 +20,41 @@ Click a test and record **Passed**, **Blocked**, **Retest** or **Failed**, with 
 Every result is kept, so a test that failed and then passed shows both. A failed test **files a bug** with its
 steps, message, story and release already filled in.
 
+Tests are grouped by folder, each with how far it is. Click a folder to close it. Search, or show only **My tests**,
+another person's or those nobody has. **Focus on this run** hides everything else on the page.
+
 Tick several tests to give them one result or one tester. **Rerun** starts again with every test or only those not
 passed. A closed run can't change.
+
+### Test with the keyboard
+
+With a test open, one key gives its result and opens the next test that needs one:
+
+| Key | Does |
+| --- | --- |
+| `P` `F` `B` `R` | Passed, Failed, Blocked, Retest |
+| `J` `K` or the arrows | The test below or above |
+| `Ctrl` or `⌘` and `Enter` | In the comment: saves the result with it, and goes to the next |
+
+**Undo** takes the last one back.
+
+### What to test first
+
+![Test first: a retest whose bug was fixed is at the top, with the reasons beside each test](../images/guide/run-first.webp)
+
+**Test first** puts the tests likeliest to fail at the top and says why: a bug found by it was fixed or is still open,
+it failed last time, it keeps switching, it never ran or not for a while, or its case is critical. Fixed rules decide,
+so it needs no AI and no setup.
+
+### Activity, progress and defects
+
+![Progress: 65% done, the expected end, 44 minutes of work left, and a line of tests left per day](../images/guide/run-progress.webp)
+
+- **Activity**: results per day, and each result with who gave it.
+- **Progress**: tests left per day, the expected end and the work left. The end comes from how many tests finish on a
+  day of testing, and skips the weekdays your team doesn't test. The work left comes from how long the tests took
+  before, or the case's estimate. After 3 days without results it says so instead of guessing a date.
+- **Defects**: the bugs filed from this run, open and worst first.
 
 ## Tests with rows of data
 
@@ -51,6 +84,12 @@ The tests assigned to each person that still need a result.
 ![Milestones: each release with its runs and combined progress](../images/guide/milestones.webp)
 
 Milestones are your [releases](releases.md), with every run that tests them.
+
+![One milestone: percent done, expected end, work left and its runs](../images/guide/milestone.webp)
+
+Click a milestone to see its runs together: activity, progress and defects as for one run, its tickets with whether
+their tests pass, and a [release report](reports.md#release-report). A test that was run again in a rerun counts once,
+with its newest result.
 
 ## Results from CI
 
@@ -110,8 +149,8 @@ one each counts as. Pass rates and readiness keep working.
 | | |
 | --- | --- |
 | Permissions | Manage test runs to add, assign and close; Execute tests to record results and file bugs |
-| Web | `Runs.tsx`, `TestRun.tsx`, `RunPlans.tsx`, `TestPicks.tsx`, `TestManagement.tsx` |
-| API | `apps/api/src/testing`, `triage` (`classify.ts`), `picks` (`score.ts`) |
+| Web | `Runs.tsx`, `TestRun.tsx`, `RunPlans.tsx`, `TestPicks.tsx`, `TestManagement.tsx`, `test-insights` |
+| API | `apps/api/src/testing`, `triage` (`classify.ts`), `picks` (`score.ts`), `test-insights` (`insight.ts`: forecast and test first) |
 | CI | `services/cmd/ingest`, `services/internal/junit` (Go), reports up to 50 MB |
 | Tables | `test_runs`, `test_results`, `run_plans`, `result_statuses`, `run_triage`, `commit_files` |
 | Events | `test_run.completed`, `test_run.triaged`, `test_result.failed`, `test_result.blocked`, `test_result.passed`, `defect.created` |

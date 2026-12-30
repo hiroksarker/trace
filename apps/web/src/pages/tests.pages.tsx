@@ -35,7 +35,7 @@ export default definePages(
   }),
   manage({
     id: 'runs', title: tr('Test runs & results'), icon: 'runs', order: 330,
-    render: (c) => <Runs key={c.runRef} api={c.api} projectKey={c.projectKey} onOpen={c.open} initialRun={c.runRef} canAdd={can(c.project, 'manage_runs')} />,
+    render: (c) => <Runs key={c.runRef} api={c.api} projectKey={c.projectKey} onOpen={c.open} initialRun={c.runRef} canAdd={can(c.project, 'manage_runs')} me={c.me.account.email} />,
   }),
   manage({
     id: 'cases', title: tr('Test cases'), icon: 'folder', order: 340,

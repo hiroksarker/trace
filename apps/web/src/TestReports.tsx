@@ -2,13 +2,19 @@ import { locale, tr } from './i18n';
 import { useEffect, useState } from 'react';
 import type { ActivityReport, Api, ComparisonReport, DistributionReport, ResultStatus, RunRow } from './api';
 import { ReportsOverview } from './TestManagement';
+import { Defects, Failing, Workload } from './test-insights/QualityReports';
+import { ReleaseReports } from './test-insights/SavedReports';
 import { STATUS, StatusPill } from './TestRun';
 
 type Nav = { api: Api; projectKey: string; onOpen: (ref: string) => void; onOpenRun: (run: string) => void };
 
 const REPORTS = [
   { id: 'overview', label: tr('Overview'), group: tr('Summary'), help: tr('Status by section, traceability, ticket coverage and defects.') },
+  { id: 'release', label: tr('Release report'), group: tr('Summary'), help: tr('How testing went for a milestone or chosen runs, on one page to print, share and keep.') },
   { id: 'comparison', label: tr('Comparison for cases'), group: tr('Results'), help: tr('Each case across several runs, so regressions stand out.') },
+  { id: 'failing', label: tr('Cases that fail most'), group: tr('Results'), help: tr('Where failures come back, with the last results of each case.') },
+  { id: 'defects', label: tr('Bugs found'), group: tr('Results'), help: tr('Bugs filed from failed tests: how bad, where, and which are still open.') },
+  { id: 'testers', label: tr('Tester workload'), group: tr('People'), help: tr('What each person tested, and what is still waiting for them.') },
   { id: 'distribution', label: tr('Property distribution'), group: tr('Cases'), help: tr('Cases by type, priority, status and section; tests by tester.') },
   { id: 'activity', label: tr('Activity summary'), group: tr('Cases'), help: tr('Cases written and changed, and results recorded, per day and person.') },
 ] as const;
@@ -29,6 +35,10 @@ export function Reports(nav: Nav) {
       </div>
       {tab !== 'overview' && <p className="meta report-help">{current.help}</p>}
       {tab === 'overview' && <ReportsOverview {...nav} />}
+      {tab === 'release' && <ReleaseReports {...nav} />}
+      {tab === 'failing' && <Failing {...nav} />}
+      {tab === 'defects' && <Defects {...nav} />}
+      {tab === 'testers' && <Workload {...nav} />}
       {tab === 'comparison' && <Comparison {...nav} />}
       {tab === 'distribution' && <Distribution {...nav} />}
       {tab === 'activity' && <Activity {...nav} />}

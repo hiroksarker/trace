@@ -302,6 +302,12 @@ pictures, see the [guide](guide/README.md).
   - *Runs* can be edited (name, description, milestone), rerun (every test, or only those not passed, keeping the plan,
     milestone and assignees), and exported as CSV. Pick tests to add one result to all of them, assign them, or remove them.
     The run header has TestRail's pie.
+    Tests sit in their folders with progress, can be searched and filtered by tester, and take a result with one key.
+  - *Test first* orders a run by what is likeliest to fail, with the reasons, by fixed rules and without AI.
+  - *Activity, Progress and Defects* on a run and on a whole milestone: results per day, tests left per day, the expected
+    end from the team's own pace, the work left from how long the tests took before, and the bugs they found.
+  - *Release report* for a milestone or chosen runs: print it, save it with its numbers, keep it private or share it.
+    More reports: cases that fail most, bugs found, and tester workload.
   - *Your own result statuses* (Project settings > Result statuses), such as Flaky, Expected failure, Passed with errors, N/A
     and Incomplete. Each counts as a built-in status, so pass rates, readiness and dashboards keep working.
   - *Test cases*: pick cases to move or copy them to a section, change their type or priority, or delete them. Deleted cases

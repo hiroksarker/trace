@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 455 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 468 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -661,6 +661,26 @@ them, with examples.
 | POST | `/v1/runner/explorations/:id/pages` | member | One page the runner just saw, shown while it walks on. | Body: `page` |
 | POST | `/v1/runner/explorations/:id/pictures` | member | The picture of a page the runner just saw. | Query: `path?` |
 | POST | `/v1/runner/explorations/:id/result` | member | Report: result | Body: `pages?`, `problems?`, `left?`, `error?` |
+
+## test-insights/test-insights
+
+[`apps/api/src/test-insights/test-insights.controller.ts`](../../apps/api/src/test-insights/test-insights.controller.ts)
+
+| Method | Path | Needs | Does | Takes |
+| --- | --- | --- | --- | --- |
+| GET | `/v1/runs/:ref/insight` | `browse` | A run's activity per day, progress with a forecast, defects and testers. | Query: `tz?` |
+| GET | `/v1/runs/:ref/test-first` | `browse` | The tests of a run that still need a result, the likeliest to fail first, with the reasons. |  |
+| GET | `/v1/projects/:key/milestones/:id/insight` | `browse` | The same as a run's insight, over every run of a milestone. | Query: `tz?` |
+| GET | `/v1/projects/:key/reports/defects` | `browse` | Bugs that tests found, open ones first. | Query: `tz?`, `days?` |
+| GET | `/v1/projects/:key/reports/testers` | `browse` | What each tester did, and what is still assigned to them. | Query: `tz?`, `days?` |
+| GET | `/v1/projects/:key/reports/failing` | `browse` | The cases that fail most. | Query: `tz?`, `days?` |
+| GET | `/v1/projects/:key/release-report` | `browse` | A release report as it is now, for a milestone or chosen runs. Nothing is saved. | Query: `tz?`, `milestone?`, `runs?` |
+| GET | `/v1/projects/:key/saved-reports` | `browse` | Saved reports: your own, and those shared with the project. |  |
+| POST | `/v1/projects/:key/saved-reports` | `browse` | Saves a release report with the numbers of this moment. | Body: `tz?`, `name`, `note?`, `shared?`, `milestone?`, `runs?` |
+| GET | `/v1/projects/:key/saved-reports/:id` | `browse` | Saved report |  |
+| PATCH | `/v1/projects/:key/saved-reports/:id` | `browse` | Changes a report's name, note or who sees it. Only its owner can. | Body: `name?`, `note?`, `shared?` |
+| POST | `/v1/projects/:key/saved-reports/:id/refresh` | `browse` | Takes today's numbers for a saved report. Only its owner can. | Query: `tz?` |
+| DELETE | `/v1/projects/:key/saved-reports/:id` | `browse` | Delete report |  |
 
 ## testing/testing
 
