@@ -102,7 +102,7 @@ export function CodeTests({ api, projectKey, canRun, onOpenRun, onView }: { api:
             setData(await api.removeCodeProject(projectKey, p.id));
             await load();
           })}
-          onExplore={() => onView('explore', { site: p.site ?? '' })}
+          onExplore={() => onView('explore', { site: p.site ?? '' })} onPlan={() => onView('codeplan', { code: p.id })}
         />
       ))}
     </div>
@@ -167,9 +167,9 @@ function Choose({ api, data, busy, onAdd, onClose }: { api: Api; data: CodeProje
   );
 }
 
-function Project({ p, tests, filtered, picked, canRun, busy, onPick, onRead, onRemove, onOpenRun, onExplore }: {
+function Project({ p, tests, filtered, picked, canRun, busy, onPick, onRead, onRemove, onOpenRun, onExplore, onPlan }: {
   p: CodeProject; tests: CodeTest[]; filtered: boolean; picked: Set<string>; canRun: boolean; busy: boolean;
-  onPick: (ids: string[], on: boolean) => void; onRead: () => void; onRemove: () => void; onOpenRun: (ref: string) => void; onExplore: () => void;
+  onPick: (ids: string[], on: boolean) => void; onRead: () => void; onRemove: () => void; onOpenRun: (ref: string) => void; onExplore: () => void; onPlan: () => void;
 }) {
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [sure, setSure] = useState(false);
@@ -194,6 +194,7 @@ function Project({ p, tests, filtered, picked, canRun, busy, onPick, onRead, onR
             : <span>{tr(`${p.tests} test${p.tests === 1 ? '' : 's'}`)}</span>}
           {!reading && p.readAt && <span className="meta">{tr(`Read ${when(p.readAt)}`)}</span>}
         </span>
+        <button onClick={onPlan}><Icon name="roadmap" /> {p.plan ? tr(`Test plan · ${p.planned}`) : 'Make a test plan'}</button>
         {canRun && (
           <span className="auto-actions">
             <button className="icon-btn" aria-label={tr(`Read ${p.name} again`)} title="Read the tests again" disabled={busy || reading} onClick={onRead}><Icon name="refresh" /></button>
@@ -208,8 +209,11 @@ function Project({ p, tests, filtered, picked, canRun, busy, onPick, onRead, onR
       {p.status === 'ready' && !p.tests && (
         <div className="code-none">
           <b>No tests in this code yet</b>
-          <p className="meta">Trace can look at the running app instead: it goes through every page part by part, shows which tests are possible, and drafts flows for you to accept.</p>
-          <button onClick={onExplore}><Icon name="globe" /> Analyse the app</button>
+          <p className="meta">Trace can make them. From the code it reads which pages, forms, rules and messages there are, and plans tests with a goal and steps. Or a runner walks through the running app and drafts tests from what it sees.</p>
+          <span className="auto-actions">
+            <button className="primary" onClick={onPlan}><Icon name="roadmap" /> Plan tests from the code</button>
+            <button onClick={onExplore}><Icon name="globe" /> Look at the running app</button>
+          </span>
         </div>
       )}
       {files.map((f) => {

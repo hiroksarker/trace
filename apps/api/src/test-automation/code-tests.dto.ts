@@ -28,6 +28,8 @@ export class RunnerProjectsDto {
 export class ClaimCodeDto {
   @IsString() @Length(1, 60) runner!: string;
   @IsString() @Length(8, 60) session!: string;
+  /** It can also read pages out of code, for a test plan. */
+  @IsOptional() @IsBoolean() plans?: boolean;
 }
 
 export class CodeTestDto {

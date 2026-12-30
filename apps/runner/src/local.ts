@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Browser } from 'playwright-core';
+import { mapOf } from './codemap.js';
 import { type CodeTest, listTests, type Listing, runTests, type Status } from './code.js';
 import { Live } from './live.js';
 import { Sender } from './moves.js';
@@ -14,6 +15,8 @@ type Call = <T>(method: string, path: string, body?: unknown, type?: string, wai
 interface Work {
   /** Projects whose tests Trace wants to know. */
   read: { id: string; path: string }[];
+  /** Projects whose pages it wants to know, for a test plan. */
+  plan?: { id: string; path: string }[];
   run: { id: string; ref: string; project: { id: string; path: string }; jobs: { id: string; key: string }[] } | null;
 }
 
@@ -54,10 +57,11 @@ export class LocalProjects {
   /** Does what waits. False when there was nothing. */
   async work(): Promise<boolean> {
     if (Date.now() - this.looked > 60_000) await this.tell();
-    const { read, run } = await this.call<Work>('POST', '/runner/code/claim', this.me);
+    const { read, plan = [], run } = await this.call<Work>('POST', '/runner/code/claim', { ...this.me, plans: true });
     for (const r of read) await this.read(r.id, r.path);
+    for (const p of plan) await this.plan(p.id, p.path);
     if (run) await this.run(run);
-    return read.length > 0 || !!run;
+    return read.length > 0 || plan.length > 0 || !!run;
   }
 
   private async read(id: string, path: string): Promise<Listing | null> {
@@ -72,6 +76,18 @@ export class LocalProjects {
     } catch (e) {
       await this.call('POST', `/runner/code/${id}/tests`, { error: (e as Error).message.split('\n')[0].slice(0, 500), tests: [], problems: [] });
       return null;
+    }
+  }
+
+  /** Reads what the pages of an app hold out of its code. The code itself stays here. */
+  private async plan(id: string, path: string) {
+    try {
+      if (!this.found.has(path)) throw new Error('This folder is not among the projects this runner was given');
+      const map = mapOf(path);
+      const { tests } = await this.call<{ tests: number }>('POST', `/runner/code/${id}/plan`, { map });
+      console.log(`${this.found.get(path)!.name}: ${map.pages.length} pages in the code, ${tests} tests planned`);
+    } catch (e) {
+      await this.call('POST', `/runner/code/${id}/plan`, { error: (e as Error).message.split('\n')[0].slice(0, 500) || 'The code could not be read' });
     }
   }
 

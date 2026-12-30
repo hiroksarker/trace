@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 128 of them, made by the 77 files in [`db/migrations`](../../db/migrations), up to
-`20261229213634_site_sections_and_their_tests.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 130 of them, made by the 78 files in [`db/migrations`](../../db/migrations), up to
+`20261230051253_test_plan_from_the_code.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -474,7 +474,7 @@ What each test in a browser run did, and on which page, for the map of the run.
 
 The git projects each runner has on its computer. Only its owner may choose from them.
 
-**workspace_id** `uuid` → [workspaces](#workspaces) · **user_id** `uuid` → [users](#users) · **runner** `text` · session `text` · projects `jsonb` · seen_at `timestamptz`
+**workspace_id** `uuid` → [workspaces](#workspaces) · **user_id** `uuid` → [users](#users) · **runner** `text` · session `text` · projects `jsonb` · seen_at `timestamptz` · plans `boolean`
 
 ### code_projects
 
@@ -487,6 +487,18 @@ Git projects whose own tests a project runs, on the computer of the person who c
 The tests in their code, when it was last read.
 
 **id** `uuid` · code_project_id `uuid` → [code_projects](#code_projects) · key `text` · *ci_key* `text` · tool `text` · dir `text` · file `text` · *line* `integer` · titles `jsonb` · variant `text` · position `integer` · *test_case_id* `uuid` → [test_cases](#test_cases)
+
+### code_plans
+
+What a runner read in the code of a git project: its pages, fields, rules and messages. Never the code.
+
+**code_project_id** `uuid` → [code_projects](#code_projects) · status `text` · *error* `text` · *map* `jsonb` · *base_url* `text` · *environment_id* `uuid` → [test_environments](#test_environments) · *read_at* `timestamptz` · created_by `text` · created_at `timestamptz`
+
+### code_plan_tests
+
+The tests that follow from it, by use case.
+
+**id** `uuid` · code_project_id `uuid` → [code_plans](#code_plans) · key `text` · position `integer` · use_case `text` · title `text` · goal `text` · steps `jsonb` · pages `jsonb` · priority `smallint` · ready `boolean` · edited `boolean` · left_out `boolean` · gone `boolean` · *test_case_id* `uuid` → [test_cases](#test_cases) · *case_steps* `jsonb`
 
 ### live_screens
 

@@ -1,0 +1,15 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #2b1d16; background: #fffaf3; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 14px 32px; background: #c8321f; }
+header a { color: #fff; text-decoration: none; margin-left: 20px; }
+.logo { font-size: 22px; font-weight: 700; margin: 0; }
+main { max-width: 760px; margin: 0 auto; padding: 32px; }
+h1 { font-size: 30px; }
+.cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cards li { display: grid; gap: 8px; padding: 16px; background: #fff; border: 1px solid #ecdcc8; border-radius: 10px; }
+label { display: grid; gap: 4px; margin-bottom: 14px; font-weight: 600; }
+input, textarea { font: inherit; padding: 9px 11px; border: 1px solid #cbb8a2; border-radius: 7px; }
+button, a.main { display: inline-block; font: inherit; padding: 9px 16px; border: 0; border-radius: 7px; background: #c8321f; color: #fff; cursor: pointer; text-decoration: none; margin-right: 8px; }
+button.plain { background: #f3e4d2; color: #2b1d16; }
+[role='alert'] { color: #b3200f; font-weight: 600; }
+[role='status'] { color: #1f6b3a; font-weight: 600; }
+.ask { margin-top: 20px; padding: 16px; border: 1px solid #ecdcc8; border-radius: 10px; background: #fff; }

@@ -55,7 +55,7 @@ export class CodeTestsController {
 
   @Post('runner/code/claim')
   claim(@Ctx() ctx: RequestContext, @Body() dto: ClaimCodeDto) {
-    return this.code.claim(ctx, dto.runner, dto.session);
+    return this.code.claim(ctx, dto.runner, dto.session, dto.plans);
   }
 
   @Post('runner/code/alive')

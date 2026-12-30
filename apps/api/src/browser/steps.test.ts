@@ -19,6 +19,7 @@ test('actions in plain English', () => {
   assert.deepEqual(one('Fill in "Card number" with "4242 4242"'), [{ do: 'fill', target: 'Card number', value: '4242 4242' }]);
   assert.deepEqual(one('Select "Large" from the "Size" dropdown'), [{ do: 'select', target: 'Size', value: 'Large' }]);
   assert.deepEqual(one('Check "Remember me"'), [{ do: 'check', target: 'Remember me' }]);
+  assert.deepEqual(one('Empty the "Search" field'), [{ do: 'fill', target: 'Search', value: '' }]);
   assert.deepEqual(one('Untick the "Newsletter" checkbox'), [{ do: 'uncheck', target: 'Newsletter' }]);
   assert.deepEqual(one('Press Enter'), [{ do: 'press', key: 'Enter' }]);
   assert.deepEqual(one('press "Save"'), [{ do: 'click', target: 'Save' }]);

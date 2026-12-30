@@ -309,6 +309,8 @@ const GROUPS = {
     runner_folders: 'The git projects each runner has on its computer. Only its owner may choose from them.',
     code_projects: 'Git projects whose own tests a project runs, on the computer of the person who chose them.',
     code_tests: 'The tests in their code, when it was last read.',
+    code_plans: 'What a runner read in the code of a git project: its pages, fields, rules and messages. Never the code.',
+    code_plan_tests: 'The tests that follow from it, by use case.',
     live_screens: 'What each running browser test shows right now. Gone when the test ends.',
     run_pages: 'A picture of each page a browser run opened, for its map.',
     browser_runners: 'Runners that asked for work, and when they last did.',

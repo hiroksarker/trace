@@ -194,6 +194,11 @@ const SHOTS = {
     },
   },
   'code-tests': { steps: [tests, side('Tests in your code')], size: { width: 1536, height: 820 } },
+  // Needs scripts/demo-code/ running on :4080 from the same folder, its plan made and run once with an environment, and one rule
+  // taken out of Checkout.jsx before that run, so there is a failure to show.
+  'code-plan': { steps: [tests, side('Test plan from code'), wait(1200)], size: { width: 1536, height: 1000 } },
+  'code-plan-map': { steps: [tests, side('Test plan from code'), button('Map'), wait(900), async (p) => p.mouse.move(0, 0), wait(400)], size: { width: 1536, height: 1240 } },
+  'code-plan-page': { steps: [tests, side('Test plan from code'), button('Map'), wait(600), async (p) => p.locator('.cp-page', { hasText: 'Checkout' }).click(), async (p) => p.mouse.move(0, 0), wait(700)], size: { width: 1536, height: 1000 } },
   'connect-runner': {
     // No real token in a picture.
     before: (p) => p.route('**/v1/tokens', (r) => r.fulfill({ json: { token: 'trc_this-is-made-up' } })),

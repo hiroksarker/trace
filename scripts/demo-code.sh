@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Makes two small git projects with tests of their own for the made-up shop (scripts/demo-shop.mjs on :4050), to try
-# "Tests in your code" with:
+# Makes small git projects to try "Tests in your code" and "Test plan from code" with: two with tests of their own for
+# the made-up shop (scripts/demo-shop.mjs on :4050), and a web app, slice-web, that `npm run dev` starts on :4080:
 #   scripts/demo-code.sh ~/trace-demo-code
 #   ... node apps/runner/dist/main.js --projects ~/trace-demo-code
 set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
 to=${1:?say where to make them, such as ~/trace-demo-code}
 if [ -e "$to" ]; then echo "$to is already there" >&2; exit 1; fi
 mkdir -p "$to/shop-web/e2e" "$to/kitchen/src"
@@ -79,7 +80,9 @@ describe('Prices', () => {
 });
 EOF
 
-for p in shop-web kitchen; do
+cp -R "$here/demo-code" "$to/slice-web"
+
+for p in shop-web kitchen slice-web; do
   cd "$to/$p"
   echo node_modules > .gitignore
   npm install --no-audit --no-fund --silent
@@ -87,4 +90,4 @@ for p in shop-web kitchen; do
   git add -A
   git -c user.name=Ann -c user.email=ann@example.com commit -qm 'A small made-up project'
 done
-echo "Two git projects are in $to"
+echo "Three git projects are in $to"

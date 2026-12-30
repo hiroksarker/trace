@@ -77,6 +77,7 @@ const DO: Rule[] = [
   { re: re(`(?:use|switch to|set)\\s+(?:an?\\s+|the\\s+)?screen\\s+(?:size\\s+)?(?:to\\s+|of\\s+)?(\\d{3,4})\\s*(?:x|×|by)\\s*(\\d{3,4})`), make: (m) => ({ do: 'screen', width: between(m[1], 240, 2560), height: between(m[2], 240, 1600) }) },
   { re: re(`(?:click|tap|press|hit)\\s+(?:on\\s+)?${THE}${Q}(?:\\s+(?:button|link|tab|item|menu item|icon|option))?`), make: (m) => ({ do: 'click', target: q(m, 1) }) },
   { re: re(`(?:type|enter|input)\\s+${Q}\\s+(?:in|into|in the|into the)\\s+${THE}${Q}(?:\\s+(?:field|box|input))?`), make: (m) => ({ do: 'fill', target: q(m, 5), value: q(m, 1) }) },
+  { re: re(`(?:empty|erase)\\s+${THE}${Q}(?:\\s+(?:field|box|input))?`), make: (m) => ({ do: 'fill', target: q(m, 1), value: '' }) },
   { re: re(`(?:fill(?:\\s+in)?|set)\\s+${THE}${Q}(?:\\s+(?:field|box|input))?\\s+(?:with|to)\\s+${Q}`), make: (m) => ({ do: 'fill', target: q(m, 1), value: q(m, 5) }) },
   { re: re(`(?:select|choose|pick)\\s+${Q}\\s+(?:from|in)\\s+${THE}${Q}(?:\\s+(?:dropdown|list|menu|select))?`), make: (m) => ({ do: 'select', target: q(m, 5), value: q(m, 1) }) },
   { re: re(`(?:uncheck|untick|clear)\\s+${THE}${Q}(?:\\s+(?:box|checkbox))?`), make: (m) => ({ do: 'uncheck', target: q(m, 1) }) },
