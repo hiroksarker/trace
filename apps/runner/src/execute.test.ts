@@ -13,6 +13,7 @@ import { Recording } from './video.js';
 import { sampleFile } from './files.js';
 import { Live } from './live.js';
 import { SignedIn } from './sign-in.js';
+import { credentials } from './site-login.js';
 
 const PAGE = `<!doctype html><title>Shop - Sign in</title>
 <form onsubmit="event.preventDefault(); location.href='/menu?u=' + encodeURIComponent(document.querySelector('#email').value)">
@@ -450,7 +451,7 @@ test('uploads a file made for the test, to a hidden field or through a button', 
 test('signs in once for a run, and starts each test from there', async () => {
   const signedIn = new SignedIn();
   const first = { caseRef: 'WEB-TC-1', steps: [step(1, [{ do: 'goto', url: '/enter' }, { do: 'see', text: 'Signed in' }])] };
-  const size = { width: 1280, height: 800 };
+  const size = { viewport: { width: 1280, height: 800 } };
   logins = 0;
   for (const run of ['RUN-1', 'RUN-1', 'RUN-2']) {
     const context = await browser.newContext({ storageState: await signedIn.state(browser, run, base, first, {}, size) });
@@ -483,4 +484,45 @@ test('people who look on get the newest picture, and a slow connection skips the
   await soon();
   show('five');
   assert.deepEqual(got, ['one', 'three'], 'nothing is sent once the test is over');
+});
+
+test('a site that asks the browser for a login gets it, and no other site does', async () => {
+  const right = `Basic ${Buffer.from('ann:pizza-gate').toString('base64')}`;
+  const others: (string | undefined)[] = [];
+  const listen = (answer: Parameters<typeof createServer>[1]) => {
+    const s = createServer(answer).listen(0);
+    return { s, port: (s.address() as AddressInfo).port };
+  };
+  const other = listen((req, res) => (others.push(req.headers.authorization), res.writeHead(401, { 'www-authenticate': 'Basic realm="other"' }).end()));
+  const gate = listen((req, res) => {
+    if (req.headers.authorization !== right) return res.writeHead(401, { 'www-authenticate': 'Basic realm="uat"' }).end(req.url === '/' ? '' : 'no');
+    return res.writeHead(200, { 'content-type': 'text/html' }).end(`<title>Inside</title><h1>Inside</h1><img src="http://127.0.0.1:${other.port}/x.png">`);
+  });
+  const site = `http://localhost:${gate.port}`;
+  const open = async (login?: { username: string; password: string }) => {
+    const context = await browser.newContext({ httpCredentials: await credentials(login && { site, ...login }) });
+    try {
+      const page = await context.newPage();
+      const out = await runCase(page, site, [step(1, [{ do: 'goto', url: '/' }, { do: 'see', text: 'Inside' }])], async () => {});
+      const seen = await explore(await context.newPage(), site, '/', 3).then((x) => x.pages.map((p) => p.title).join(), (e: Error) => e.message);
+      return { out, seen };
+    } finally {
+      await context.close();
+    }
+  };
+  try {
+    for (const login of [undefined, { username: 'ann', password: 'wrong' }]) {
+      const { out, seen } = await open(login);
+      assert.match(out.message ?? '', /asks the browser for a user and a password/);
+      assert.match(seen, /asks the browser for a user and a password/);
+      assert.doesNotMatch(out.message ?? '', /wrong/);
+    }
+    const { out, seen } = await open({ username: 'ann', password: 'pizza-gate' });
+    assert.equal(out.status, 'passed', out.message);
+    assert.equal(seen, 'Inside');
+    assert.ok(others.length && others.every((a) => a === undefined), 'the other server asked and got nothing');
+  } finally {
+    gate.s.close();
+    other.s.close();
+  }
 });

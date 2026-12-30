@@ -1,9 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { AiService } from '../ai/ai.service.js';
-import { environmentOf, openVariables, type Variable } from '../browser/environments.js';
+import { environmentOf, openLogin, openVariables, type Variable } from '../browser/environments.js';
 import { firstSteps } from '../browser/first-steps.js';
 import { type CaseStep, planCase, resolveUrl, VARIABLE, variablesNeeded, nameThem } from '../browser/steps.js';
+import { ANSWERS_LOGIN } from '../browser/runner-version.js';
 import type { RequestContext } from '../common/context.js';
 import { recordHistory } from '../common/history.js';
 import { formatRef, parseRef } from '../common/refs.js';
@@ -102,21 +103,26 @@ export class ExploreService {
     return this.exploration(ctx, key, id);
   }
 
-  async claim(ctx: RequestContext, runner: string) {
+  async claim(ctx: RequestContext, runner: string, version: number) {
     const x = await this.db.tx(async (tx) => {
       const { rows } = await tx.query(
-        `SELECT x.id, x.base_url, x.start_path, x.max_pages, x.first_steps, e.variables FROM app_explorations x
+        `SELECT x.id, x.base_url, x.start_path, x.max_pages, x.first_steps, e.variables, e.login, e.base_url AS site FROM app_explorations x
          JOIN projects p ON p.id = x.project_id LEFT JOIN test_environments e ON e.id = x.environment_id
          WHERE p.workspace_id = $1 AND 'execute_tests' = ANY(project_permissions(p.id, $2))
            AND (x.status = 'queued' OR (x.status = 'running' AND x.claimed_at < now() - ${STALE}))
          ORDER BY x.created_at LIMIT 1 FOR UPDATE OF x SKIP LOCKED`, [ctx.workspaceId, ctx.userId]);
+      if (rows[0]?.login && version < ANSWERS_LOGIN) {
+        await tx.query(`UPDATE app_explorations SET status = 'failed', error = $2, finished_at = now() WHERE id = $1`, [
+          rows[0].id, `The runner ${runner} is too old to answer the login this site asks the browser for. Update Trace on its computer, start it again, and explore once more.`]);
+        return null;
+      }
       if (rows[0]) await tx.query(`UPDATE app_explorations SET status = 'running', claimed_by = $2, claimed_at = now(), pages = '[]' WHERE id = $1`, [rows[0].id, runner]);
       return rows[0];
     });
     if (!x) return { exploration: null };
     const steps = planCase(x.first_steps).steps;
     const { values, secrets } = openVariables((x.variables ?? []) as Variable[], [...JSON.stringify(steps).matchAll(VARIABLE)].map((m) => m[1]));
-    return { exploration: { id: x.id, baseUrl: x.base_url, startPath: x.start_path, maxPages: x.max_pages, steps, variables: values, secrets } };
+    return { exploration: { id: x.id, baseUrl: x.base_url, startPath: x.start_path, maxPages: x.max_pages, steps, variables: values, secrets, ...openLogin(x.login, x.site) } };
   }
 
   /** Locks an exploration its runner works on. */

@@ -30,6 +30,23 @@ Anyone who can run tests can use it in a test, as with secrets in a CI tool, so 
 
 `{{random}}` is always there: a new value for each test, for names that must be unique.
 
+### A site that asks before it opens
+
+Some sites, often staging, open a small window of the browser that wants a user and a password before you see any page. Write
+them under **Login the browser asks for** in the environment, and choose that environment when you explore or run tests.
+
+![Exploring stopped at a site that asks for a login, with a button to add it](../images/guide/explore-login.webp)
+
+**Add the login** opens the environment, ready to fill in.
+
+![An environment with the login its site asks the browser for](../images/guide/environment-login.webp)
+
+- The password is stored encrypted and never shown again. The runner gives it to that site only, not to others a page loads from.
+  If you change the address to another site, Trace asks for the password again.
+- A sign-in form on a page of your app is something else. Use the values and [a test that signs in](#sign-in-once) for that.
+- It is not part of **Download as Playwright**, and not used by tests in your own code. Set `httpCredentials` there yourself.
+- The runner has to be as new as Trace. Update Trace on its computer, and start it again.
+
 ## Explore an app
 
 No tests yet? Give a runner the address. It opens every page it can reach, up to 50, and Trace shows which tests each

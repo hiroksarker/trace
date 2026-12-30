@@ -1935,6 +1935,8 @@ export interface TestEnvironment {
   id: string;
   name: string;
   baseUrl: string;
+  /** What the browser is asked for before the site opens. The password is never sent back. */
+  login: { user: string } | null;
   /** A secret's value is never sent back. */
   variables: { name: string; secret: boolean; value: string | null }[];
   updatedBy: string;
@@ -2882,7 +2884,7 @@ export class Api {
     return { token, workspace: this.workspaceId };
   };
   environments = (key: string) => this.call<TestEnvironment[]>(`/projects/${key}/environments`);
-  saveEnvironment = (key: string, body: { name: string; baseUrl: string; variables: { name: string; value?: string; secret: boolean }[] }, id?: string) =>
+  saveEnvironment = (key: string, body: { name: string; baseUrl: string; variables: { name: string; value?: string; secret: boolean }[]; login?: { user: string; password?: string } | null }, id?: string) =>
     this.call<TestEnvironment>(`/projects/${key}/environments${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
   deleteEnvironment = (key: string, id: string) => this.call(`/projects/${key}/environments/${id}`, { method: 'DELETE' });
   suites = (key: string) => this.call<TestSuite[]>(`/projects/${key}/suites`);

@@ -17,6 +17,7 @@ import { Live } from './live.js';
 import { Sender } from './moves.js';
 import { Recording } from './video.js';
 import { SignedIn, type First } from './sign-in.js';
+import { credentials, type SiteLogin } from './site-login.js';
 import { explore } from './explore.js';
 import { stopAll } from './code.js';
 import { LocalProjects } from './local.js';
@@ -61,7 +62,7 @@ function browserPath(): string | undefined {
 }
 
 /** What this runner can do; Trace gives it only cases it can follow. 2: API steps, variables and healing. 3: comparing pictures. 4: files, pop-ups, screen sizes, rows, and signing in once. */
-const VERSION = '4';
+const VERSION = '5';
 
 async function call<T>(method: string, path: string, body?: unknown, type = 'application/json', wait?: number): Promise<T> {
   const res = await fetch(`${api}/v1${path}`, {
@@ -105,6 +106,8 @@ interface Job {
   heal?: boolean;
   /** Followed once in each run, such as signing in; this test starts from there. */
   first?: First;
+  /** For a site that makes the browser ask before it opens. */
+  login?: SiteLogin;
 }
 
 /** An app to walk through, so Trace can draft tests from what is there. */
@@ -117,6 +120,7 @@ interface Exploration {
   steps: PlannedStep[];
   variables: Record<string, string>;
   secrets: string[];
+  login?: SiteLogin;
 }
 
 const SIZE = { width: 1280, height: 800 };
@@ -136,10 +140,11 @@ function pagesOf(run: string): Set<string> {
 const signedIn = new SignedIn();
 
 async function work(browser: Browser, job: Job) {
+  const httpCredentials = await credentials(job.login);
   let storageState: BrowserContextOptions['storageState'];
   if (job.first) {
     try {
-      storageState = await signedIn.state(browser, job.runRef, job.baseUrl, job.first, { variables: job.variables, secrets: job.secrets, heal: job.heal }, SIZE);
+      storageState = await signedIn.state(browser, job.runRef, job.baseUrl, job.first, { variables: job.variables, secrets: job.secrets, heal: job.heal }, { viewport: SIZE, httpCredentials });
     } catch (e) {
       const message = (e as Error).message.split('\n')[0];
       await call('POST', `/runner/jobs/${job.id}/result`, { status: 'blocked', message, steps: [], runner: name });
@@ -147,7 +152,7 @@ async function work(browser: Browser, job: Job) {
       return;
     }
   }
-  const context = await browser.newContext({ viewport: SIZE, storageState });
+  const context = await browser.newContext({ viewport: SIZE, storageState, httpCredentials });
   const page = await context.newPage();
   // A test counts without its video, so nothing about one ever fails it.
   const without = (e: Error) => (console.error(`${job.caseRef}: no video: ${e.message.split('\n')[0]}`), null);
@@ -181,7 +186,7 @@ async function work(browser: Browser, job: Job) {
 }
 
 async function walk(browser: Browser, x: Exploration) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({ viewport: SIZE, httpCredentials: await credentials(x.login) });
   const page = await context.newPage();
   let result: unknown;
   try {

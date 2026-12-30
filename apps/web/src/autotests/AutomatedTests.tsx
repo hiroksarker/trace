@@ -34,7 +34,7 @@ export function AutomatedTests({ api, projectKey, onOpenRun, onView }: { api: Ap
       {connecting ? <ConnectRunner api={api} awake={o.runners.filter((r) => r.awake).map((r) => r.name)} onClose={() => setConnecting(false)} />
         : !awake && <NoRunner waiting={o.queue.queued} known={o.runners[0]?.seenAt} onConnect={() => setConnecting(true)} />}
       {awake && o.queue.outdated > 0 && (
-        <p className="auto-banner"><Icon name="warn" /> <span>{o.queue.outdated} test{o.queue.outdated === 1 ? '' : 's'} need a newer runner than the one connected. Update the runner to run API steps and variables.</span></p>
+        <p className="auto-banner"><Icon name="warn" /> <span>{o.queue.outdated} test{o.queue.outdated === 1 ? '' : 's'} need a newer runner than the one connected. Update Trace on its computer and start it again.</span></p>
       )}
       {!o.runs.length || !o.suites ? <Start o={o} onView={onView} /> : null}
       <section className="tile">

@@ -53,6 +53,6 @@ export default definePages(
   }),
   page({
     id: 'environments', title: tr('Environments'), command: tr('Test environments'), icon: 'deploy', order: 390,
-    render: (c) => <Environments api={c.api} projectKey={c.projectKey} canManage={can(c.project, 'manage_runs')} />,
+    render: (c) => <Environments key={`${c.params.site} ${c.params.edit}`} api={c.api} projectKey={c.projectKey} canManage={can(c.project, 'manage_runs')} site={c.params.site} edit={c.params.edit} />,
   }),
 );

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { Perm } from '../access/permissions.js';
+import { runnerVersion } from '../browser/runner-version.js';
 import { Ctx, type RequestContext } from '../common/context.js';
 import { AnswerDraftDto, ClaimExplorationDto, DecideDraftsDto, ExplorationResultDto, ExploreDto, RunSuiteDto, ScheduleDto, SeenPageDto, SuiteDto } from './dto.js';
 import { ExploreService } from './explore.service.js';
@@ -159,8 +160,8 @@ export class TestAutomationController {
   }
 
   @Post('runner/explorations/claim')
-  claim(@Ctx() ctx: RequestContext, @Body() dto: ClaimExplorationDto) {
-    return this.explorer.claim(ctx, dto.runner ?? 'runner');
+  claim(@Ctx() ctx: RequestContext, @Body() dto: ClaimExplorationDto, @Headers('x-trace-runner') version?: string) {
+    return this.explorer.claim(ctx, dto.runner ?? 'runner', runnerVersion(version));
   }
 
   /** The whole of a page a runner saw, as a JPEG. */
