@@ -61,6 +61,8 @@ export class Trail {
       this.last = page;
       const box = at && (await at.evaluate(boxOf, undefined, { timeout: 500 }).catch(() => null));
       if (this.watcher.wants(page)) {
+        // An app that draws its own pages changes the address first, and still shows the page before.
+        if (kind === 'arrive') await this.page.waitForTimeout(250);
         const jpeg = await this.page.screenshot({ type: 'jpeg', quality: 60, scale: 'css', mask: this.covered, maskColor: '#9aa1ab', timeout: 3000 }).catch(() => null);
         if (jpeg) this.watcher.picture(page, jpeg);
       }

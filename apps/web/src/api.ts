@@ -2028,6 +2028,65 @@ export interface CodeProject extends Omit<FoundProject, 'path'> {
   problems: string[];
   readAt: string | null;
   tests: number;
+  /** Its runner is new enough to make a test plan from the code. */
+  canPlan: boolean;
+  /** Where its test plan stands; null when nobody asked for one. */
+  plan: 'waiting' | 'reading' | 'ready' | 'failed' | null;
+  /** Tests in that plan. */
+  planned: number;
+}
+
+/** One line of a planned test, and the line of code that says so. */
+export interface PlanStep { kind: 'do' | 'check'; text: string; at?: string }
+
+export interface PlanTest {
+  id: string;
+  useCase: string;
+  title: string;
+  goal: string;
+  steps: PlanStep[];
+  /** The pages it goes over, as routes. */
+  pages: string[];
+  priority: 1 | 2 | 3;
+  /** False while someone still has to say what the page should show at the end. */
+  ready: boolean;
+  edited: boolean;
+  leftOut: boolean;
+  /** The code no longer calls for it. */
+  gone: boolean;
+  /** Why a runner can't follow it as it is written. */
+  problem: string | null;
+  caseRef: string | null;
+  /** Someone changed the steps in the test case; those are the ones that run. */
+  caseChanged: boolean;
+  /** The last five times, newest first. The first says which line of the plan stopped it. */
+  last: { status: string; run: string; message?: string | null; line?: number | null }[];
+}
+
+/** A page as the code has it. */
+export interface PlanPage {
+  route: string;
+  name: string;
+  file: string;
+  files: string[];
+  headings: string[];
+  fields: { name: string; type: string; required?: true; at: string; rules: { value: string; says?: string; at: string }[] }[];
+  acts: { name: string; at: string; shared?: true; says: string[]; goes?: string }[];
+  links: { name: string; to: string; at: string }[];
+  signIn?: string;
+  tests: string[];
+}
+
+export interface CodePlan {
+  status: 'waiting' | 'reading' | 'ready' | 'failed';
+  error: string | null;
+  map: { app: string; framework: string; files: number; pages: PlanPage[]; notes: string[] } | null;
+  baseUrl: string | null;
+  environmentId: string | null;
+  readAt: string | null;
+  /** How pages looked when one of its tests last opened them. */
+  pictures: { id: string; path: string }[];
+  tests: PlanTest[];
 }
 
 export interface CodeProjects {
@@ -2845,6 +2904,12 @@ export class Api {
     this.call<CodeProjects>(`/projects/${key}/code-projects`, { method: 'POST', body: JSON.stringify({ projects }) });
   readCodeProject = (key: string, id: string) => this.call<CodeProjects>(`/projects/${key}/code-projects/${id}/read`, { method: 'POST' });
   removeCodeProject = (key: string, id: string) => this.call<CodeProjects>(`/projects/${key}/code-projects/${id}`, { method: 'DELETE' });
+  codePlan = (key: string, id: string) => this.call<CodePlan | null>(`/projects/${key}/code-projects/${id}/plan`);
+  makeCodePlan = (key: string, id: string) => this.call<CodePlan>(`/projects/${key}/code-projects/${id}/plan`, { method: 'POST' });
+  changePlanTest = (key: string, id: string, testId: string, body: { title?: string; goal?: string; useCase?: string; steps?: PlanStep[]; leftOut?: boolean }) =>
+    this.call<CodePlan>(`/projects/${key}/code-projects/${id}/plan/tests/${testId}`, { method: 'PATCH', body: JSON.stringify(body) });
+  runCodePlan = (key: string, id: string, body: { ids: string[]; baseUrl?: string; environmentId?: string }) =>
+    this.call<{ run: string }>(`/projects/${key}/code-projects/${id}/plan/run`, { method: 'POST', body: JSON.stringify(body) });
   codeTests = (key: string) => this.call<CodeTest[]>(`/projects/${key}/code-tests`);
   runCodeTests = (key: string, ids: string[]) => this.call<{ run: string }>(`/projects/${key}/code-runs`, { method: 'POST', body: JSON.stringify({ ids }) });
   explorations = (key: string) => this.call<ExplorationRow[]>(`/projects/${key}/explorations`);

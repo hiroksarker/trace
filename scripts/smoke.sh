@@ -908,6 +908,28 @@ if curl -fs -o /dev/null "$SHOP/login" && [ -f "$RUNNER" ]; then
   call POST /v1/runner/jobs/$J2/start '{}' >/dev/null
   expect "a runner that starts anew says so for the test it left, and goes on with the rest" "$(call POST $CR/projects "{\"runner\":\"laptop-$n\",\"session\":\"start-two-$n\",\"first\":true,\"projects\":[]}" | jq .kept) $(call POST $CR/claim "{\"runner\":\"laptop-$n\",\"session\":\"start-two-$n\"}" | jq -r .run.project.path) $(status POST $CR/claim "{$ME}") $(call GET /v1/runs/$CRUN | jq -cS .summary)" '0 /code/shop-web 409 {"blocked":1,"failed":1,"untested":2}'
   CP=$(call GET $T/code-projects | jq -r '.projects[] | select(.name == "shop-web") | .id')
+  # A test plan from the code: the runner sends what the pages hold, and the tests follow from it.
+  PL=$T/code-projects/$CP/plan; ME2="\"runner\":\"laptop-$n\",\"session\":\"start-two-$n\""
+  expect "a plan is made when someone asks, and viewers cannot" "$(call GET $PL) $(TOKEN=$VIEWER_TOKEN status POST $PL) $(call POST $PL | jq -r .status)" " 403 waiting"
+  expect "a runner that can't read pages isn't asked to" "$(call POST $CR/claim "{$ME2}" | jq -c .plan)" "[]"
+  expect "one that can is" "$(call POST $CR/claim "{$ME2,\"plans\":true}" | jq -r '.plan[].path')" "/code/shop-web"
+  PAGES='{"route":"/menu","name":"Menu","file":"src/Menu.jsx","files":[],"headings":["Menu"],"fields":[],"acts":[{"name":"Add Margherita","at":"src/Menu.jsx:4","says":["Cart (1)"],"fails":[]}],"links":[],"shows":[],"tests":[]}'
+  FORM='{"route":"/post","name":"Post","file":"src/Post.jsx","files":[],"headings":["Post"],"fields":[{"name":"Title","type":"text","at":"src/Post.jsx:2","form":1,"rules":[]}],"acts":[{"name":"Publish","at":"src/Post.jsx:3","form":1,"submit":true,"sends":"POST /posts","says":[],"fails":[]}],"links":[],"shows":[],"tests":[]}'
+  MAP() { echo "{\"map\":{\"app\":\"\",\"framework\":\"React\",\"files\":2,\"pages\":[$1],\"notes\":[]}}"; }
+  expect "nobody else sends pages for it, and they have to be pages" "$(TOKEN=$DEV_TOKEN status POST $CR/$CP/plan "$(MAP "$PAGES")") $(status POST $CR/$CP/plan '{"map":{"pages":"all"}}')" "404 400"
+  expect "each page and button gets its test" "$(call POST $CR/$CP/plan "$(MAP "$PAGES,$FORM")" | jq .tests)" 4
+  PT() { call GET $PL | jq -r ".tests[] | select(.title | contains(\"$1\")) | $2"; }
+  expect "a step names its line in the code" "$(PT 'Add Margherita' '.steps[1] | [.kind, .text, .at] | join(" ")')" 'do Click "Add Margherita" src/Menu.jsx:4'
+  P1=$(PT 'Add Margherita' .id); P2=$(PT Publish .id)
+  expect "a test whose end nobody knows can't run yet" "$(PT Publish .ready) $(status POST $PL/run "{\"ids\":[\"$P2\"],\"environmentId\":\"$TE\"}")" "false 400"
+  expect "someone says what the page must show" "$(TOKEN=$VIEWER_TOKEN status PATCH $PL/tests/$P2 '{"leftOut":true}') $(call PATCH $PL/tests/$P2 '{"steps":[{"kind":"do","text":"Go to \"/post\""},{"kind":"do","text":"Click \"Publish\""},{"kind":"check","text":"See \"Published\""}]}' | jq -r --arg id "$P2" '.tests[] | select(.id == $id) | [.ready, .edited] | join(" ")')" "403 true true"
+  PRUN=$(call POST $PL/run "{\"ids\":[\"$P1\"],\"environmentId\":\"$TE\"}" | jq -r .run); run_queue
+  expect "a planned test runs in a browser, as a test case under its use case" "$(call GET /v1/runs/$PRUN | jq -c '[.summary, .results[0].feature]')" '[{"passed":1},"shop-web > Ordering"]'
+  expect "the plan shows how it went, and the page as it looked" "$(PT 'Add Margherita' '[.last[0].status, .last[0].run, (.caseRef != null)] | join(" ")') $(call GET $PL | jq -r '.pictures[].path')" "passed $PRUN true /menu"
+  call POST $PL >/dev/null; call POST $CR/$CP/plan "$(MAP "$(echo "$FORM" | sed 's/"name":"Post"/"name":"Article"/')")" >/dev/null
+  expect "reading the code again keeps what a person wrote, and marks a test the code no longer calls for" "$(PT Publish '[.title, .gone] | join(" ")') $(PT 'Add Margherita' .gone)" "“Publish” on Post does its job false true"
+  call POST $PL >/dev/null; call POST $CR/$CP/plan '{"error":"No web app was found"}' >/dev/null
+  expect "a plan stays when the code can't be read" "$(call GET $PL | jq -r '[.status, .error, (.tests | length > 0)] | join(", ")')" "failed, No web app was found, true"
   expect "taking a git project out ends the runs that wait for it, and keeps the results" "$(call DELETE $T/code-projects/$CP | jq '.projects | length') $(call GET /v1/runs/$CRUN | jq -cS '[.summary, .completed_at != null]')" '1 [{"blocked":3,"failed":1},true]'
   # Signing in once for a suite, and the steps that need more than a click.
   KT() { call POST $T/cases "{\"title\":\"$1\",\"tags\":[\"kitchen-$n\"],\"steps\":$2}" | jq -r .ref; }

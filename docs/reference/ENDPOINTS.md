@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 450 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 455 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -595,6 +595,18 @@ them, with examples.
 | PUT | `/v1/projects/:key/sprint-reports/:id/teams/:teamId` | `manage_releases` | A team's capacity for one sprint, and its notes. | Body: `capacity?`, `notes?` |
 | POST | `/v1/projects/:key/sprint-reports/:id/rebuild` | `manage_releases` | Works a finished sprint's kept report out again, with today's teams. |  |
 
+## test-automation/code-plan
+
+[`apps/api/src/test-automation/code-plan.controller.ts`](../../apps/api/src/test-automation/code-plan.controller.ts)
+
+| Method | Path | Needs | Does | Takes |
+| --- | --- | --- | --- | --- |
+| GET | `/v1/projects/:key/code-projects/:id/plan` | `browse` | The test plan of a git project: its pages as the code has them, and the tests by use case. Null when nobody asked for one. |  |
+| POST | `/v1/projects/:key/code-projects/:id/plan` | `manage_runs` | Has the runner read the code and makes the plan, or brings it up to date. Tests a person changed stay as they are. |  |
+| PATCH | `/v1/projects/:key/code-projects/:id/plan/tests/:testId` | `manage_tests` | Changes the title, goal, use case or steps of a planned test, or leaves it out. | Body: `title?`, `goal?`, `useCase?`, `steps?`, `leftOut?` |
+| POST | `/v1/projects/:key/code-projects/:id/plan/run` | `manage_runs` | Runs planned tests in a browser. Each gets a test case the first time. | Body: `ids`, `baseUrl?`, `environmentId?` |
+| POST | `/v1/runner/code/:id/plan` | member | What a runner read in the code of a project. | Body: `map?`, `error?` |
+
 ## test-automation/code-tests
 
 [`apps/api/src/test-automation/code-tests.controller.ts`](../../apps/api/src/test-automation/code-tests.controller.ts)
@@ -608,8 +620,8 @@ them, with examples.
 | GET | `/v1/projects/:key/code-tests` | `browse` | The tests in the code, with their last results. |  |
 | POST | `/v1/projects/:key/code-runs` | `manage_runs` | Runs tests of one or more git projects, in one run. | Body: `ids`, `name?` |
 | POST | `/v1/runner/code/projects` | member | The git projects a runner has on its computer. | Body: `runner`, `session`, `first?`, `projects` |
-| POST | `/v1/runner/code/claim` | member | Claim: claim | Body: `runner`, `session` |
-| POST | `/v1/runner/code/alive` | member | Alive: alive | Body: `runner`, `session` |
+| POST | `/v1/runner/code/claim` | member | Claim: claim | Body: `runner`, `session`, `plans?` |
+| POST | `/v1/runner/code/alive` | member | Alive: alive | Body: `runner`, `session`, `plans?` |
 | POST | `/v1/runner/code/:id/tests` | member | Listing: tests | Body: `tests`, `problems`, `error?`, `branch?`, `commit?`, `site?`, `tools?` |
 | POST | `/v1/runner/jobs/:id/start` | member | A test in the code begins, or begins again after it failed. |  |
 | POST | `/v1/runner/jobs/:id/steps` | member | Steps: steps | Body: `steps` |

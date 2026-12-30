@@ -19,6 +19,7 @@ Write steps the way you would tell a tester, and Trace follows them in a real br
 | `Type "ann@example.com" into "Email"` | Fills the field with that label or placeholder |
 | `Click "Sign in"` | Clicks the button, link or tab with that text |
 | `Select "Visa" from "Card type"` | Picks from a list |
+| `Empty "Search"` | Takes out what is in a field |
 | `Check "Remember me"`, `Uncheck "Remember me"` | Ticks or clears a box |
 | `Click "Delete" in the row with "Latte"` | Clicks the one that shares a row, card or section with that text. Works for typing, ticking, pointing and seeing too |
 | `Double-click "Latte"`, `Right-click "Latte"`, `Hover over "Account"` | What a mouse does besides clicking |

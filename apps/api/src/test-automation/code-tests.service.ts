@@ -6,6 +6,7 @@ import { formatRef } from '../common/refs.js';
 import { DbService, type Queryable } from '../db/db.service.js';
 import { projectByKey } from '../projects/projects.service.js';
 import { cleanFeature } from '../testing/features.js';
+import { CodePlanService } from './code-plan.service.js';
 import type { CodeListingDto, CodeStepsDto, FoundProjectDto, PickProjectDto, RunnerProjectsDto } from './code-tests.dto.js';
 
 /** A runner with folders says so each minute, also while it runs tests. */
@@ -29,6 +30,7 @@ export class CodeTestsService {
   constructor(
     private readonly db: DbService,
     private readonly browser: BrowserService,
+    private readonly plans: CodePlanService,
   ) {}
 
   // ---- what people do ----
@@ -38,7 +40,9 @@ export class CodeTestsService {
     const project = await projectByKey(this.db, ctx.workspaceId, key);
     const { rows: chosen } = await this.db.query(
       `SELECT c.id, c.runner, c.path, c.name, c.branch, c.tools, c.site, c.status, c.problems, c.read_at AS "readAt", c.user_id = $2 AS mine, u.name AS owner,
-              coalesce(f.seen_at > now() - ${HERE}, false) AS awake, (SELECT count(*)::int FROM code_tests t WHERE t.code_project_id = c.id) AS tests
+              coalesce(f.seen_at > now() - ${HERE}, false) AS awake, coalesce(f.plans, true) AS "canPlan",
+              (SELECT count(*)::int FROM code_tests t WHERE t.code_project_id = c.id) AS tests, (SELECT l.status FROM code_plans l WHERE l.code_project_id = c.id) AS plan,
+              (SELECT count(*)::int FROM code_plan_tests t WHERE t.code_project_id = c.id AND NOT t.left_out AND NOT t.gone) AS planned
        FROM code_projects c JOIN users u ON u.id = c.user_id
        LEFT JOIN runner_folders f ON f.workspace_id = $3 AND f.user_id = c.user_id AND f.runner = c.runner
        WHERE c.project_id = $1 ORDER BY lower(c.name), c.path`, [project.id, ctx.userId, ctx.workspaceId]);
@@ -185,11 +189,13 @@ export class CodeTestsService {
   }
 
   /** What this runner should read or run. It asks only when it is idle, so whatever it had before was cut short. */
-  async claim(ctx: RequestContext, runner: string, session: string) {
+  async claim(ctx: RequestContext, runner: string, session: string, plans = false) {
     const mine = [ctx.workspaceId, ctx.userId, runner];
     const MINE = `c.runner = $3 AND c.user_id = $2 AND p.workspace_id = $1 AND 'execute_tests' = ANY(project_permissions(p.id, $2))`;
     return this.db.tx(async (tx) => {
       await this.current(tx, ctx, runner, session);
+      await tx.query('UPDATE runner_folders SET plans = $4 WHERE workspace_id = $1 AND user_id = $2 AND runner = $3 AND plans <> $4', [...mine, plans]);
+      const plan = plans ? await this.plans.waiting(tx, MINE, mine) : [];
       const { rows: read } = await tx.query(
         `UPDATE code_projects SET status = 'reading' WHERE id IN (
            SELECT c.id FROM code_projects c JOIN projects p ON p.id = c.project_id WHERE ${MINE} AND c.status IN ('waiting', 'reading') FOR UPDATE OF c)
@@ -200,11 +206,11 @@ export class CodeTestsService {
         `SELECT j.run_id, j.code_project_id, c.path, r.number, p.key FROM browser_jobs j JOIN code_projects c ON c.id = j.code_project_id
          JOIN test_runs r ON r.id = j.run_id JOIN projects p ON p.id = r.project_id
          WHERE ${MINE} AND j.status = 'queued' ORDER BY j.created_at, lower(c.name) LIMIT 1`, mine);
-      if (!next[0]) return { read, run: null };
+      if (!next[0]) return { read, plan, run: null };
       const n = next[0];
       const { rows: jobs } = await tx.query(
         `UPDATE browser_jobs SET claimed_by = $3 WHERE run_id = $1 AND code_project_id = $2 AND status = 'queued' RETURNING id, code->>'key' AS key`, [n.run_id, n.code_project_id, runner]);
-      return { read, run: { id: n.run_id, ref: formatRef('run', n.key, n.number), project: { id: n.code_project_id, path: n.path }, jobs } };
+      return { read, plan, run: { id: n.run_id, ref: formatRef('run', n.key, n.number), project: { id: n.code_project_id, path: n.path }, jobs } };
     });
   }
 

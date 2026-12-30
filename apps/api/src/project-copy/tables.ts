@@ -117,6 +117,8 @@ export const LEFT_BEHIND: Record<string, string> = {
   live_screens: 'only there while a test runs',
   code_projects: 'folders on the computers of people who work here',
   code_tests: 'read again from the code; their test cases and results are copied',
+  code_plans: 'made again from the code; the test cases of its tests are copied',
+  code_plan_tests: 'made again from the code; their test cases are copied',
   test_environments: 'the addresses and secrets of the apps tested from here',
   test_suites: 'they run against the environments here',
   test_suite_cases: 'they run against the environments here',

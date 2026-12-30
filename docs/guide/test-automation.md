@@ -3,7 +3,7 @@
 [Guide index](README.md) · Next: [Reports](reports.md)
 
 Let Trace run your tests: in suites, on a schedule, against any environment. It can walk through your app and draft the
-first tests, or run the ones that are [in your code](#tests-in-your-code).
+first tests, [plan them from your code](#test-plan-from-your-code), or run the ones that are [in your code](#tests-in-your-code).
 
 ![Automated tests: how many passed, the latest runs, what runs next and the runners](../images/guide/autotests.webp)
 
@@ -90,15 +90,58 @@ run: live screens, videos, the map and why one failed. Nothing in your code chan
 Good to know:
 
 - Trace uses the tools installed in the project. When one is missing it says so; run `npm install` there and read the tests again.
-- Trace never sees the code itself: only the names of tests, their files, their results, and what the browser showed.
+- Trace never sees the code itself: only the names of tests, their files, their results, and what the browser showed. A
+  [test plan](#test-plan-from-your-code) adds what the pages say and hold.
 - **Only you** can choose from the projects on your computer. After you add one, everyone who can manage test runs in this Trace
   project can run its tests **on your computer**, as you. They can't change what a test does.
 - Each test becomes a test case the first time it runs, in a folder named after its project and file. One that CI already reports
   under the same name keeps its test case.
 - Each run reads the code again first, so it takes what is in the folder now, saved or committed.
 - Tests wait when your computer is off, and start when the runner is back.
-- No tests in the code yet? Start the app and choose **Analyse the app** beside the project. Trace fills in the address it
-  most likely answers at, and [drafts the first tests](#explore-an-app).
+- No tests in the code yet? Choose **Plan tests from the code** beside the project. Or start the app and choose **Look at the
+  running app**: Trace fills in the address it most likely answers at, and [drafts the first tests](#explore-an-app).
+
+## Test plan from your code
+
+Trace can work out which tests a web app needs from its code. The runner on your computer reads which pages there are, what can
+be filled in and pressed, which rules the forms have, and what the app says then. That becomes a plan: use cases, tests with a
+goal, and steps. It takes a few seconds and needs no AI.
+
+1. Add your git project under **Tests in your code**, and choose **Make a test plan** beside it.
+2. Read the plan. Each step is something to **do** (a square) or to **check** (a circle), and names the line of code it comes
+   from.
+3. Start your app. Choose where it runs, tick some tests or none for the whole plan, and choose **Run**.
+
+![A test plan by use case. The open test failed at the check whose rule was taken out of the code](../images/guide/code-plan.webp)
+
+A failed test shows the check that didn't hold, and the line of code that promised it. **Must**, **Should** and **Could** say what
+matters most.
+
+**Map** shows what belongs together: the files, the pages they make, and the tests that go there. Point at a file to see which
+tests a change to it touches.
+
+![Files, pages and tests, joined by lines that say how each test went](../images/guide/code-plan-map.webp)
+
+Choose a page to see which of its rules and buttons have a test.
+
+![The Checkout page on the map: its tests, its rules and its button](../images/guide/code-plan-page.webp)
+
+- **Edit** changes the title, goal, use case or steps. **Leave out** takes a test out of the plan. Both stay when the code is read
+  again.
+- **Read the code again** after a change brings new tests in, and marks those the code no longer calls for.
+- **Needs an answer** means that the code doesn't say what the page shows at the end, often because a server decides. Write what it
+  should be, and the test can run.
+- Tests that sign in type `{{user}}` and `{{password}}`. Put both in the [environment](#environments) you choose.
+- A test becomes a test case the first time it runs, in a folder for the project and use case. Change the steps in the test case and
+  yours are the ones that run.
+- Pages are drawn from the code until a run has opened them. Then you see how they looked.
+
+It reads React Router, Next.js, Vue Router, Nuxt, SvelteKit and plain HTML. It follows what the code says, so it can't know what
+only a server knows, and it takes the words of the app as they are now: read the plan before you trust it. For what it misses,
+[explore the running app](#explore-an-app).
+
+Trace gets file names and line numbers, page addresses, and the names, rules and messages of what is on the pages. The code itself
+stays on your computer.
 
 ## Test suites
 
