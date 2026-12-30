@@ -20,8 +20,8 @@ export function Details({ env, item, activity, project, fields, types, component
   const { api, itemRef, run, canEdit, busy } = env;
   const off = !canEdit || busy;
   const patch = (change: Parameters<typeof api.patchItem>[1]) => void run(() => api.patchItem(itemRef, change));
-  const person = (id: string, label: string, value: string | null | undefined, save: (id: string | null) => void, none = tr('Unassigned')): Field => ({
-    id, label, node: <PersonPick env={env} label={label} value={value} none={none} onPick={save} />,
+  const person = (id: string, label: string, value: string | null | undefined, name: string | null | undefined, save: (id: string | null) => void, none = tr('Unassigned')): Field => ({
+    id, label, node: <PersonPick env={env} label={label} value={value} name={name} none={none} onPick={save} />,
   });
 
   const sprints = (project?.sprints ?? []).filter((s) => s.state !== 'closed' || s.id === item.sprint_id);
@@ -70,15 +70,15 @@ export function Details({ env, item, activity, project, fields, types, component
     {
       id: 'assignee', label: tr('Assignee'), node: (
         <div className="tk-stack">
-          <PersonPick env={env} label="Assignee" value={item.assignee_id} none="Unassigned" onPick={(id) => void run(() => api.setPeople(itemRef, { assigneeId: id }))} />
+          <PersonPick env={env} label="Assignee" value={item.assignee_id} name={item.assignee} none="Unassigned" onPick={(id) => void run(() => api.setPeople(itemRef, { assigneeId: id }))} />
           {canEdit && item.assignee_id !== env.meId && env.members.some((m) => m.id === env.meId) && (
             <button className="link" disabled={busy} onClick={() => void run(() => api.setPeople(itemRef, { assigneeId: env.meId }))}>Assign to me</button>
           )}
         </div>
       ),
     },
-    person('reporter', tr('Reporter'), item.reporter_id, (id) => void run(() => api.setPeople(itemRef, { reporterId: id })), tr('None')),
-    person('qa', 'QA assignee', item.qa_assignee_id, (id) => void run(() => api.setPeople(itemRef, { qaAssigneeId: id }))),
+    person('reporter', tr('Reporter'), item.reporter_id, item.reporter, (id) => void run(() => api.setPeople(itemRef, { reporterId: id })), tr('None')),
+    person('qa', 'QA assignee', item.qa_assignee_id, item.qa_assignee, (id) => void run(() => api.setPeople(itemRef, { qaAssigneeId: id }))),
     ...(types.length ? [{
       id: 'type', label: tr('Type'), node: (
         <select aria-label="Type" value={item.item_type_id ?? ''} disabled={off} onChange={(e) => void run(() => api.setIssueType(itemRef, e.target.value))}>
@@ -158,15 +158,15 @@ export function Details({ env, item, activity, project, fields, types, component
   );
 }
 
-function PersonPick({ env, label, value, none, onPick }: { env: TicketEnv; label: string; value: string | null | undefined; none: string; onPick: (id: string | null) => void }) {
+function PersonPick({ env, label, value, name, none, onPick }: { env: TicketEnv; label: string; value: string | null | undefined; name?: string | null; none: string; onPick: (id: string | null) => void }) {
   const who = env.members.find((m) => m.id === value);
   return (
     <span className="tk-person-pick">
-      <Avatar name={value ? who?.name || who?.email || '?' : null} size={24} />
+      <Avatar name={value ? who?.name || who?.email || name || '?' : null} size={24} />
       <select aria-label={label} value={value ?? ''} disabled={!env.canEdit || env.busy} onChange={(e) => onPick(e.target.value || null)}>
         <option value="">{none}</option>
         {/* Someone who left the workspace still shows as who it was. */}
-        {value && !who && <option value={value}>Former member</option>}
+        {value && !who && <option value={value}>{name || 'Former member'}</option>}
         {env.members.map((m) => <option key={m.id} value={m.id}>{m.name || m.email}</option>)}
       </select>
     </span>

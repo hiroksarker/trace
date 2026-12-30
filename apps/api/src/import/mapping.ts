@@ -1,4 +1,5 @@
 import { records, type CsvRecord } from './csv.js';
+import type { JiraExtras } from './jira-extras.js';
 
 /** One work item to create, in Trace's terms, from any source. */
 export interface PlannedItem {
@@ -35,6 +36,8 @@ export interface PlannedItem {
   updated?: string | null;
   /** Due date, "YYYY-MM-DD"; it places epics on the roadmap. */
   due?: string | null;
+  /** People, comments and links, when it came from Jira's API. */
+  extras?: JiraExtras;
 }
 
 export interface PlannedCase {
@@ -236,6 +239,7 @@ export function planJiraRecords(rows: CsvRecord[]): Plan<PlannedItem> {
       created: jiraDate(r.get('Created')),
       updated: jiraDate(r.get('Updated')),
       due: jiraDate(r.get('Due Date', 'Due date'))?.slice(0, 10) ?? null,
+      ...(r.extras ? { extras: r.extras } : {}),
     });
   }
   if (unknown.type.size) warnings.push(`these issue types have no built-in match, so they are based on Task: ${[...unknown.type].join(', ')}`);

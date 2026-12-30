@@ -91,6 +91,35 @@ test('search follows nextPageToken and stops at the limit', async () => {
   assert.equal(calls[1].searchParams.get('maxResults'), '50');
 });
 
+test('people, comments and links come from the API, and a restricted comment stays in Jira', () => {
+  const text = (t: string, marks?: object[]) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: t, marks }] }] });
+  const ann = { accountId: '5b:1', displayName: 'Ann Lee', emailAddress: 'Ann@example.com' };
+  const c = (id: string, more: object = {}) => ({ id, author: ann, body: text('spec', [{ type: 'link', attrs: { href: 'https://example.com' } }]), created: '2026-12-01T10:00:00.000+0530', updated: '2026-12-01T10:00:00.000+0530', ...more });
+  const read = (fields: object) => planJiraRecords([issueRecord({ key: 'PE-2', fields: { summary: 'x', ...fields } }, {})]).items[0].extras!;
+  const e = read({
+    assignee: { accountId: '5b:2', displayName: 'Raj' },
+    comment: { total: 3, comments: [c('1'), c('2', { parentId: 1 }), c('3', { visibility: { type: 'role' } })] },
+    issuelinks: [
+      { id: '9', type: { name: 'Blocks' }, inwardIssue: { key: 'PE-1' } }, { id: '10', type: { name: 'Cloners' }, outwardIssue: { key: 'PE-3' } },
+      { id: '11', type: { name: 'Tested by' }, outwardIssue: { key: 'PE-4' } },
+    ],
+  });
+  assert.deepEqual(e.assignee, { accountId: '5b:2', name: 'Raj', email: null });
+  assert.deepEqual(e.comments!.map((x) => [x.id, x.parentId, x.body, x.author!.email]), [['1', null, '[spec](https://example.com)', 'ann@example.com'], ['2', '1', '[spec](https://example.com)', 'ann@example.com']]);
+  assert.equal(e.comments![0].created, '2026-12-01T04:30:00.000Z');
+  assert.equal(e.restricted, 1);
+  assert.deepEqual(e.links!.map((l) => [l.sourceKey, l.type, l.targetKey]), [['PE-1', 'blocks', 'PE-2'], ['PE-2', 'clones', 'PE-3'], ['PE-2', 'relates', 'PE-4']]);
+  assert.equal(read({ comment: { total: 30, comments: [c('1')] } }).comments, undefined, 'a list that is cut short changes nothing');
+});
+
+test('waits and tries again when Jira is rate limiting', async () => {
+  JiraClient.backoff = 1;
+  let calls = 0;
+  const fake = (async () => (++calls < 3 ? new Response('{}', { status: 429 }) : new Response('{"accountId":"a","displayName":"QA"}'))) as unknown as typeof fetch;
+  assert.equal((await new JiraClient('https://acme.atlassian.net', 'a@b.c', 'tok', fake).myself()).displayName, 'QA');
+  assert.equal(calls, 3);
+});
+
 test('a refused token is a clear 400', async () => {
   const fake = (async () => new Response('{}', { status: 401 })) as unknown as typeof fetch;
   await assert.rejects(new JiraClient('https://acme.atlassian.net', 'a@b.c', 'bad', fake).myself(), (e: JiraError) => e.status === 400 && /API token/.test(e.message));

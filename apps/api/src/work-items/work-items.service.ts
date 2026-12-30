@@ -34,6 +34,10 @@ const ITEM_COLUMNS = `w.id, w.number, w.type, w.title, w.description, w.status, 
   ${PLACE} AS rank,
   to_char(w.start_date, 'YYYY-MM-DD') AS start_date, to_char(w.due_date, 'YYYY-MM-DD') AS due_date,
   (SELECT ws.name FROM workflow_states ws WHERE ws.id = w.state_id) AS state,
+  -- By name too: someone who isn't a member any more, or never was one, is not in the list of members.
+  (SELECT COALESCE(NULLIF(u.name, ''), u.email) FROM users u WHERE u.id = w.assignee_id) AS assignee,
+  (SELECT COALESCE(NULLIF(u.name, ''), u.email) FROM users u WHERE u.id = w.reporter_id) AS reporter,
+  (SELECT COALESCE(NULLIF(u.name, ''), u.email) FROM users u WHERE u.id = w.qa_assignee_id) AS qa_assignee,
   w.item_type_id, it.name AS issue_type, COALESCE(it.subtask, false) AS subtask,
   (SELECT count(*)::int FROM work_items c JOIN item_types ct ON ct.id = c.item_type_id
      WHERE c.parent_id = w.id AND ct.subtask) AS subtasks_total,
@@ -367,6 +371,8 @@ export class WorkItemsService {
     const facetsQuery = this.db.query(
       `SELECT
          (SELECT COALESCE(json_agg(DISTINCT w.assignee_id) FILTER (WHERE w.assignee_id IS NOT NULL), '[]') ${scoped} WHERE ${scope}) AS assignees,
+         (SELECT COALESCE(json_agg(json_build_object('id', u.id, 'name', COALESCE(NULLIF(u.name, ''), u.email))), '[]') FROM users u
+            WHERE u.deactivated_at IS NOT NULL AND u.id IN (SELECT w.assignee_id ${scoped} WHERE ${scope})) AS former,
          (SELECT COALESCE(json_agg(DISTINCT COALESCE(it.name, initcap(w.type))), '[]') ${scoped} WHERE ${scope}) AS types,
          (SELECT COALESCE(json_agg(DISTINCT l ORDER BY l), '[]') ${scoped} CROSS JOIN LATERAL unnest(w.labels) l WHERE ${scope}) AS labels,
          (SELECT COALESCE(json_agg(json_build_object('ref', p.key || '-' || e.number, 'title', e.title, 'done', e.status = 'done')

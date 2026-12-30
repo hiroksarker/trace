@@ -1,5 +1,6 @@
 import type { JiraFormField } from '../work-rules/create-form.js';
 import type { CsvRecord } from './csv.js';
+import { jiraExtras, jiraMarkdown } from './jira-extras.js';
 
 /**
  * Talks to Jira Cloud's REST API (v3) with a person's email and API token, and turns
@@ -115,7 +116,7 @@ export function issueRecord(issue: JiraIssue, custom: JiraCustomFields): CsvReco
     components: (f.components ?? []).map((c: { name: string }) => c.name),
     assignee: [f.assignee?.emailAddress || f.assignee?.displayName || ''],
     reporter: [f.reporter?.emailAddress || f.reporter?.displayName || ''],
-    description: [adfToText(f.description)],
+    description: [jiraMarkdown(f.description)],
     created: [f.created ?? ''],
     'due date': [f.duedate ?? ''],
     updated: [f.updated ?? ''],
@@ -127,7 +128,7 @@ export function issueRecord(issue: JiraIssue, custom: JiraCustomFields): CsvReco
     names.flatMap((n) => columns[n.toLowerCase()] ?? []).map((v) => String(v).trim()).filter(Boolean);
   // Every other sprint it has been in, so reports know what was carried over.
   const pastSprints = sprints.flatMap((s) => (s !== sprint && s.name ? [{ name: s.name, state: s.state ?? '', start: s.startDate ?? '', end: s.endDate ?? '' }] : []));
-  return { all, get: (...names) => all(...names)[0] ?? '', has: (name) => name.toLowerCase() in columns, pastSprints };
+  return { all, get: (...names) => all(...names)[0] ?? '', has: (name) => name.toLowerCase() in columns, pastSprints, extras: jiraExtras(issue.key, f) };
 }
 
 type Fetch = typeof fetch;
@@ -172,7 +173,10 @@ export class JiraClient {
     private readonly fetcher: Fetch = fetch,
   ) {}
 
-  private async get(path: string, query: Record<string, string> = {}, body?: unknown): Promise<any> {
+  /** How long to wait when Jira is rate limiting and doesn't say, in ms; doubles each time. */
+  static backoff = 2000;
+
+  private async get(path: string, query: Record<string, string> = {}, body?: unknown, tries = 5): Promise<any> {
     const url = new URL(path, this.site);
     for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
     let res: Response;
@@ -186,13 +190,18 @@ export class JiraClient {
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         redirect: 'error',
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(60_000),
       });
     } catch {
       throw new JiraError(`could not reach ${this.site}`);
     }
     if (res.status === 401 || res.status === 403) {
       throw new JiraError('Jira refused the email and API token; check them, and that this account can see the project', 400);
+    }
+    if (res.status === 429 && tries > 1) {
+      const asked = Number(res.headers.get('retry-after')) * 1000;
+      await new Promise((r) => setTimeout(r, Math.min(asked || JiraClient.backoff * 2 ** (5 - tries), 60_000)));
+      return this.get(path, query, body, tries - 1);
     }
     if (res.status === 429) throw new JiraError('Jira is rate limiting; try again in a minute', 503);
     if (!res.ok) {
@@ -281,7 +290,7 @@ export class JiraClient {
   async search(jql: string, limit: number, custom: JiraCustomFields): Promise<{ issues: JiraIssue[]; more: boolean }> {
     const fields = [
       'summary', 'issuetype', 'status', 'priority', 'parent', 'fixVersions', 'labels', 'components', 'assignee', 'reporter', 'description',
-      'created', 'updated', 'duedate', custom.sprint, custom.severity, custom.criteria, ...(custom.points ?? []),
+      'created', 'updated', 'duedate', 'comment', 'issuelinks', custom.sprint, custom.severity, custom.criteria, ...(custom.points ?? []),
     ].filter(Boolean).join(',');
     const issues: JiraIssue[] = [];
     let token: string | undefined;
@@ -289,10 +298,26 @@ export class JiraClient {
       const page = await this.get('/rest/api/3/search/jql', {
         jql, fields, maxResults: String(Math.min(100, limit - issues.length)), ...(token ? { nextPageToken: token } : {}),
       });
-      issues.push(...(page.issues ?? []).slice(0, limit - issues.length));
+      const batch: JiraIssue[] = (page.issues ?? []).slice(0, limit - issues.length);
+      for (const i of batch) {
+        // A search gives only an issue's first comments.
+        const c = i.fields?.comment;
+        if (c && c.total > (c.comments?.length ?? 0)) i.fields.comment = await this.comments(i.key);
+      }
+      issues.push(...batch);
       token = page.nextPageToken;
       if (page.isLast || !token || !page.issues?.length) return { issues, more: false };
       if (issues.length >= limit) return { issues, more: true };
+    }
+  }
+
+  /** Every comment on an issue, oldest first. */
+  private async comments(issueKey: string): Promise<{ comments: unknown[]; total: number }> {
+    const comments: unknown[] = [];
+    for (;;) {
+      const page = await this.get(`/rest/api/3/issue/${encodeURIComponent(issueKey)}/comment`, { startAt: String(comments.length), maxResults: '100' });
+      comments.push(...(page.comments ?? []));
+      if (!page.comments?.length || comments.length >= page.total) return { comments, total: comments.length };
     }
   }
 

@@ -20,8 +20,15 @@ To try a slice first, use **pull a slice by JQL** with **Preview**, which change
 
 What comes across: epics, stories, tasks, bugs and your own types, statuses, sprints, versions, components, labels, parents,
 acceptance criteria, due dates, people who are members, and the original dates. Story points and the earlier sprints of each ticket
-come too, so [sprint reports](sprints.md#a-report-for-each-team-every-sprint) have a velocity from the first day. A copy made before
-Trace read points gets them the next time you press **Sync changes**, which reads every ticket once more.
+come too, so [sprint reports](sprints.md#a-report-for-each-team-every-sprint) have a velocity from the first day. A copy made by an
+older Trace gets what it lacks the next time you press **Sync changes**, which reads every ticket once more.
+
+Comments come with their authors, times and replies, and descriptions keep their links, tables and formatting. Links between tickets
+("blocks", "duplicates" and so on) are made once both tickets are here; a kind Trace doesn't have becomes "relates to". People who
+aren't members keep their names on their tickets and comments. They can't sign in or be given new work until you
+[add them](people-and-security.md) with the same email, and then those tickets are theirs.
+
+What stays in Jira: attached files, comments that only some people may see, the change history and custom fields.
 
 ## From TestRail
 
@@ -48,7 +55,7 @@ Upload a CSV export from Jira or TestRail at the bottom of the page. [`examples/
 | --- | --- |
 | Permissions | Workspace admin to connect; Administer project to import |
 | Web and API | `Integrations.tsx`; `apps/api/src/import` (mapping in `mapping.ts`) |
-| Tables | `jira_settings`, `testrail_settings`, `import_syncs` |
+| Tables | `jira_settings`, `testrail_settings`, `import_syncs`, `jira_links` |
 | Needs | `TRACE_SECRET_KEY`, which encrypts the tokens |
 | Settings | `TRACE_SYNC_BATCH`, `JIRA_EXTRA_HOSTS`, `TESTRAIL_EXTRA_HOSTS` |
 | CLI | `trace jira-sync SHOP --wait`, `trace testrail-pull SHOP --project 3 --dry-run`, `trace import jira SHOP export.csv --dry-run` |

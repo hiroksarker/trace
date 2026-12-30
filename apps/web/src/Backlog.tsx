@@ -484,7 +484,7 @@ const initialsOf = (name: string) => name.split(/\s+/).map((w) => w[0]).join('')
 
 /** Jira's row of assignee faces: click one to see only their work; the rest sit behind "+N". */
 function AssigneeFilter({ people, picked, onChange }: {
-  people: Member[];
+  people: { id: string; name: string }[];
   picked: string[];
   onChange: (next: string[]) => void;
 }) {
@@ -492,7 +492,7 @@ function AssigneeFilter({ people, picked, onChange }: {
   const toggle = (id: string) => onChange(picked.includes(id) ? picked.filter((v) => v !== id) : [...picked, id]);
   // Picked people stay in view even when they would sit behind "+N".
   const ordered = [...people.filter((p) => picked.includes(p.id)), ...people.filter((p) => !picked.includes(p.id))];
-  const face = (p: Member) => (
+  const face = (p: { id: string; name: string }) => (
     <button
       key={p.id}
       type="button"
@@ -695,7 +695,7 @@ export function Backlog({ api, project, onOpen, onReload, onBoard, refresh }: {
         <span className={`bl-state stage-${i.status}`}>{tr(i.state ?? i.status.replace('_', ' '))}</span>
         <Priority level={i.priority} />
         {(() => {
-          const who = members.find((m) => m.id === i.assignee_id);
+          const who = members.find((m) => m.id === i.assignee_id) ?? (i.assignee ? { name: i.assignee } : undefined);
           return (
             <span className={`bl-who${who ? ' set' : ''}`} title={who?.name ?? 'Unassigned'} style={who ? { background: `hsl(${avatarHue(who.name)} 50% 42%)` } : undefined}>
               {who ? initialsOf(who.name) : <i className="nobody" />}
@@ -820,8 +820,8 @@ export function Backlog({ api, project, onOpen, onReload, onBoard, refresh }: {
   );
 
   const people = (facets?.assignees ?? [])
-    .map((id) => members.find((m) => m.id === id))
-    .filter((m): m is Member => !!m)
+    .map((id) => members.find((m) => m.id === id) ?? facets?.former?.find((m) => m.id === id))
+    .filter((m): m is { id: string; name: string } => !!m)
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const backlogItems = inSection('backlog');

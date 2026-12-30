@@ -31,7 +31,7 @@ export function boardRows(items: WorkItem[], by: Grouping, people: { id: string;
   }
   const names = new Map(people.map((p) => [p.id, p.name]));
   const name = (id: string, list: WorkItem[]) => {
-    if (by === 'assignee') return id ? (names.get(id) ?? tr('Someone who left')) : tr('Unassigned');
+    if (by === 'assignee') return id ? (names.get(id) ?? list[0].assignee ?? tr('Someone who left')) : tr('Unassigned');
     if (by === 'epic') return id ? list[0].epic!.title : tr('No epic');
     return tr(id === 'none' ? 'No priority' : id[0].toUpperCase() + id.slice(1));
   };
