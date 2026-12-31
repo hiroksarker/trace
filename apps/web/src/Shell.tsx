@@ -92,6 +92,7 @@ export function Shell({
   live,
   notes,
   features,
+  ownerOfServer,
   title,
   children,
 }: {
@@ -116,6 +117,8 @@ export function Shell({
   notes: NotificationsState;
   /** What the workspace turned on and off, so the pages of an off feature aren't listed. */
   features: FeatureSwitch[];
+  /** Whether they approve sign-ups on this server. */
+  ownerOfServer: boolean;
   /** Overrides the page title, such as the open board's name. */
   title?: string;
   children: ReactNode;
@@ -174,7 +177,7 @@ export function Shell({
   const ws = me?.workspaces.find((w) => w.id === workspace);
   const admin = ws?.role === 'admin' || ws?.role === 'owner';
   const makesProjects = !!ws && ws.role !== 'viewer';
-  const pages = pagesFor(PAGES, { project, admin, features });
+  const pages = pagesFor(PAGES, { project, admin, features, ownerOfServer });
   const sections = sectionsOf(pages, testing ? 'tests' : 'work');
   const page = pageOf(view);
   // Project admins (the Administrator role) run their project's settings without being workspace admins.
@@ -300,7 +303,7 @@ export function Shell({
             {(close) => (
               <>
                 <div className="menu-title">Settings</div>
-                {PAGES.filter((p) => p.settings).sort((a, b) => a.settings!.order - b.settings!.order).map((p) => (
+                {PAGES.filter((p) => p.settings && (!p.ownerOfServer || ownerOfServer)).sort((a, b) => a.settings!.order - b.settings!.order).map((p) => (
                   <button key={p.id} disabled={p.scope === 'project' && !project} onClick={() => (onView(p.id), close())}>
                     <Icon name={p.id === 'integrations' ? 'plug' : p.icon} /> {p.settings!.label}
                   </button>

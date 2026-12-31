@@ -493,7 +493,10 @@ finish() {
     say "Other computers on your network open http://<this computer's IP>:${web##*:}"
     say "That address is not encrypted: use it only on a network you trust."
   fi
-  if [ "$(setting ALLOW_SIGNUP)" != false ]; then
+  if [ "$(setting ALLOW_SIGNUP)" = approval ]; then
+    say ""
+    say "Anyone may ask for an account here. You approve each one under Settings, Access requests."
+  elif [ "$(setting ALLOW_SIGNUP)" != false ]; then
     say ""
     say "Anyone who can open this address can make an account. To stop that, set ALLOW_SIGNUP=false in .env and run this again."
   fi

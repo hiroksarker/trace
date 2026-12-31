@@ -354,6 +354,8 @@ const GROUPS = {
     external_refs: 'Which imported record became which Trace record, and its last seen values.',
     jira_settings: 'The Jira connection, with an encrypted token.',
     jira_links: 'Links of copied Jira issues, waiting until both tickets are here.',
+    signups: 'Emails that asked for an account on a server where the owner approves each one, and the link sent to each.',
+    access_requests: 'Who asked to use this server, for which workspace, and what its owner decided.',
     testrail_settings: 'The TestRail connection, with an encrypted key.',
     import_syncs: 'Each run of a Jira copy, so it can carry on where it stopped.',
     project_copy_targets: 'The other Trace a project is copied to, with an encrypted token, and how the last copy went.',

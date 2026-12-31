@@ -1,0 +1,14 @@
+.login textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font: inherit; resize: vertical; }
+.login.signup p { overflow-wrap: anywhere; }
+.access-page { max-width: 760px; }
+.access-page h3 { margin: 24px 0 0; font-size: 14px; }
+.access-none { margin: 16px 0 0; }
+.access-list { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; }
+.access-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; }
+.access-list li + li { border-top: 1px solid var(--line-2); }
+.access-list li > div:first-child { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; }
+.access-list p { margin: 4px 0; font-size: 13.5px; }
+.access-note { white-space: pre-line; }
+.access-actions { display: flex; gap: 8px; }
+.login-new { margin: 6px 0 0; font-size: 14px; }
+.login .login-new .login-forgot { display: inline; }

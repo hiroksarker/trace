@@ -504,6 +504,23 @@ export interface FeatureSwitch {
   changedAt: string | null;
 }
 
+/** Your own request for access, and whether you decide on others'. */
+export interface AccessState {
+  asks: boolean;
+  decides: boolean;
+  request: { workspaceName: string; status: 'waiting' | 'approved' | 'refused'; createdAt: string } | null;
+}
+export interface AccessRequest {
+  accountId: string;
+  email: string;
+  name: string;
+  workspaceName: string;
+  note: string;
+  status: 'waiting' | 'approved' | 'refused';
+  createdAt: string;
+  decidedAt: string | null;
+}
+
 /** A hosted workspace's free month and licence. */
 export interface LicenceState {
   sells: boolean;
@@ -668,6 +685,17 @@ export async function passwordEmail(): Promise<boolean> {
   const res = await fetch('/v1/auth/sso');
   return res.ok ? !!(await res.json()).passwordEmail : false;
 }
+/** True when people may ask for an account here, and the server's owner approves each one. */
+export async function registerOpen(): Promise<boolean> {
+  const res = await fetch('/v1/auth/sso');
+  return res.ok ? !!(await res.json()).register : false;
+}
+export const askForLink = (email: string) => publicPost<{ ok: boolean }>('register', { email });
+/** The email a sign-up link was sent to. */
+export const signUpEmail = (token: string) => publicPost<{ email: string }>('register/link', { token }).then((r) => r.email);
+/** Makes the account, asks for access and returns a session token. */
+export const finishSignUp = (body: { token: string; name: string; password: string; workspaceName: string; note: string }) =>
+  publicPost<{ token: string }>('register/finish', body).then((r) => r.token);
 export const forgotPassword = (email: string) => publicPost<{ ok: boolean }>('forgot', { email });
 /** Whose invite or password link this is. */
 export const linkOwner = (token: string) => publicPost<{ email: string; name: string; reset: boolean }>('link', { token });
@@ -2669,6 +2697,13 @@ export class Api {
   /** The parts of Trace this workspace can turn on and off. */
   featureSwitches = () => this.call<FeatureSwitch[]>('/features');
   setFeature = (id: string, on: boolean) => this.call<FeatureSwitch[]>(`/features/${id}`, { method: 'PUT', body: JSON.stringify({ on }) });
+  // Straight to the server: an answer kept from before, or a decision that waits for a connection, would mislead.
+  accessRequest = () => this.send('/access-request', {}, '') as Promise<AccessState>;
+  askAccess = (workspaceName: string, note: string) =>
+    this.send('/access-request', { method: 'POST', body: JSON.stringify({ workspaceName, note }) }, '') as Promise<AccessState>;
+  accessRequests = () => this.send('/access-requests', {}, '') as Promise<AccessRequest[]>;
+  decideAccess = (accountId: string, yes: boolean) =>
+    this.send(`/access-requests/${accountId}/${yes ? 'approve' : 'refuse'}`, { method: 'POST' }, '') as Promise<AccessRequest[]>;
   licence = () => this.call<LicenceState>('/licence');
   addLicence = (key: string) => this.call<LicenceState>('/licence', { method: 'PUT', body: JSON.stringify({ key }) });
   projects = () => this.call<{ id: string; key: string; name: string }[]>('/projects');

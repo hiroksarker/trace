@@ -39,6 +39,7 @@ export const AUDIT_ACTIONS = [
   'auth.signup', 'auth.login', 'auth.login_failed', 'auth.sso_login', 'auth.sso_linked', 'auth.logout', 'auth.invite_accepted',
   'auth.password_changed', 'auth.password_change_failed', 'auth.password_link', 'auth.password_reset',
   'auth.mfa_on', 'auth.mfa_off', 'auth.mfa_failed', 'auth.mfa_recovery_used', 'auth.mfa_codes_renewed',
+  'access.requested', 'access.approved', 'access.refused',
   'token.created', 'token.revoked',
   'tunnel.opened', 'tunnel.closed',
   'project.copied', 'project_copy.connected', 'project_copy.disconnected', 'project_copy.started',
