@@ -75,3 +75,7 @@ workflow: Dev, Review and QA subtasks, Initiative, side
 statuses, enforced moves with entry rules, DoR and DoD checklists, WIP limits and a kanban board.
 
 `scripts/seed-docs.sh`, run after `scripts/seed-demo.sh`, adds Wiki pages to the demo project.
+
+`node scripts/demo-project.mjs https://trace.example.com` adds a demo project to a workspace you already have,
+also on a live server: 18 tickets, 13 Wiki pages, 20 test cases and a test run in progress. It asks for your
+sign-in and needs only Node. A project can't be deleted yet, so run it once.
