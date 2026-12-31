@@ -19,4 +19,6 @@ It runs on any server with Docker, through a Cloudflare Tunnel, so it opens no p
 3. In the tunnel, add a route of type **Published application** for `runtrace.dev`, with the service URL `http://site:80`. Do the same for
    `www.runtrace.dev`, which leads to the first.
 
-**Update it:** run `setup.sh` again. **Take it down:** `sudo docker compose down` in `/opt/runtrace/website/server`.
+Where Docker is rootless, own the folder yourself and leave out `sudo` before `setup.sh`.
+
+**Update it:** run `setup.sh` again. **Take it down:** `docker compose down` in `/opt/runtrace/website/server`.

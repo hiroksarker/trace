@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 die() { printf '\n%s\n' "$*" >&2; exit 1; }
 
 docker compose version >/dev/null 2>&1 || die "Docker with Compose is needed here."
-docker info >/dev/null 2>&1 || die "Your user can't use Docker. Run this with sudo."
+problem=$(docker info 2>&1 >/dev/null) || die "Docker doesn't answer here, so nothing was started. It says:
+$problem"
 
 if [ ! -s .env ]; then
   printf 'Cloudflare tunnel token (it stays hidden as you paste): '

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trace: tickets, tests and a wiki in one app you host</title>
-<meta name="description" content="Trace keeps tickets, test management and a wiki together, and tells you if a release is ready to ship. Free, open source, and hosted by you.">
+<title>Trace: write tests in plain English and watch them run</title>
+<meta name="description" content="Write a test in plain English and Trace runs it in a real browser, shows you every step, and tells you why it failed. Free, open source, and hosted by you.">
 <meta name="theme-color" content="#0b6e99">
 <link rel="canonical" href="https://runtrace.dev/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://runtrace.dev/">
-<meta property="og:title" content="Trace: know if it's ready to ship">
-<meta property="og:description" content="Tickets, test management and a wiki in one app you host yourself. Free and open source.">
+<meta property="og:title" content="Write a test in plain English. Watch it run.">
+<meta property="og:description" content="Browser tests, test management, tickets and a wiki in one app you host yourself. Free and open source.">
 <meta property="og:image" content="https://runtrace.dev/img/share.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
@@ -29,15 +29,75 @@
     </nav>
   </header>
 
-  <main id="main" class="wrap opening">
-    <div class="say">
-      <h1>Know if it’s ready to ship</h1>
-      <p>Trace keeps your tickets, tests and wiki in one app, so every release gets a score you can check. It’s free, open source, and runs on your own computer or server.</p>
-      <p class="do"><a class="button" href="#install">Install Trace</a><a href="https://github.com/hiroksarker/trace">See the code on GitHub</a></p>
+  <main id="main" class="wrap">
+    <div class="opening">
+      <h1>Write a test in plain English. Watch it run.</h1>
+      <div class="say">
+        <p>Trace follows your steps in a real browser, shows you every page it opens, and tells you why a test failed.</p>
+        <p class="do"><a class="button" href="#install">Install Trace</a><a href="https://github.com/hiroksarker/trace">See the code on GitHub</a></p>
+      </div>
     </div>
 
+    <section class="run" aria-label="An example test run">
+      <div class="bar">
+        <p id="run-state"><strong>Ready</strong> <span>3 tests for a pizza shop</span></p>
+        <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+        <button type="button" id="play">Pause</button>
+      </div>
+      <div class="stage">
+        <ol class="tests" id="tests"></ol>
+        <div class="browser" aria-hidden="true">
+          <p class="address"><span id="address">/login</span></p>
+          <div class="screen"><div class="page" id="page"></div><svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 11-7 1.200-3.500 6.800z"/></svg></div>
+        </div>
+      </div>
+      <ol class="map" id="map" aria-hidden="true">
+        <li data-page="login"><div class="shot"></div><b>/login</b></li>
+        <li data-page="menu"><div class="shot"></div><b>/menu</b></li>
+        <li data-page="cart"><div class="shot"></div><b>/cart</b></li>
+        <li data-page="order"><div class="shot"></div><b>/order</b></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<section class="wrap show" aria-labelledby="why-title">
+  <div>
+    <h2 id="why-title">When a test fails, see why</h2>
+    <p>Trace names the likely cause, the step and what the server answered. Watch the video from just before it broke, or copy a prompt that has what a coding agent needs to fix it.</p>
+  </div>
+  <img src="img/why-it-failed.webp" width="1708" height="1104" loading="lazy" alt="A failed test in Trace. Likely cause: product bug, because POST /order answered 500. Below are its three steps, each with a picture of the page">
+</section>
+
+<section class="wrap show flip" aria-labelledby="screens-title">
+  <div>
+    <h2 id="screens-title">Every test on its own screen</h2>
+    <p>Follow a whole run live, on desktop and phone sizes at once. When a test ends, its video is there to play.</p>
+  </div>
+  <img src="img/test-screens-live.webp" width="1706" height="1554" loading="lazy" alt="A run in Trace with four tests at work, each showing its page live and the step it is at">
+</section>
+
+<section class="more" aria-labelledby="more-title">
+  <div class="wrap">
+    <h2 id="more-title">Less work to keep tests working</h2>
+    <dl>
+      <div><dt>Start from your app</dt><dd>A runner walks through your site and drafts the first tests. You keep the ones you want.</dd></div>
+      <div><dt>Renamed buttons</dt><dd>When “Log in” becomes “Sign in”, the test finds it, carries on, and asks you to confirm.</dd></div>
+      <div><dt>Changed pages</dt><dd>See the old and new picture side by side, and decide which is right.</dd></div>
+      <div><dt>On a schedule</dt><dd>Run a suite every hour or every night, against staging or any other address.</dd></div>
+      <div><dt>APIs too</dt><dd>Send requests and check the answers, with steps in the same plain English.</dd></div>
+      <div><dt>Tests you already have</dt><dd>Bring results from Playwright, Cypress, pytest, Jest or any other tool that writes JUnit files.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<div class="wrap release">
+  <div>
+    <h2>Then decide if it ships</h2>
+    <p class="lead">Every release gets a score from its tests, its acceptance criteria and its open bugs. You see what is in the way, not only a number.</p>
+  </div>
     <section class="ready" aria-labelledby="ready-title">
-      <h2 id="ready-title">Is Web shop 2.0 ready?</h2>
+      <h3 id="ready-title">Is Web shop 2.0 ready?</h3>
       <p class="hint">An example release. Fix something and watch the score.</p>
       <div class="verdict" aria-live="polite">
         <output id="score">66</output>
@@ -55,34 +115,26 @@
         <label><input type="checkbox" id="f-bugs"> Close the major bug</label>
       </fieldset>
     </section>
-  </main>
-  <svg class="line" viewBox="0 0 1600 220" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 170H560L640 30L735 205L800 110H1600"/></svg>
 </div>
 
 <section class="wrap look" aria-labelledby="look-title">
-  <h2 id="look-title">Follow one ticket all the way to the release</h2>
-  <p class="lead">SHOP-2 lets shoppers pay by card. Here it is at each step, in the same app.</p>
-  <div class="tabs" role="tablist" aria-label="Steps">
-    <button role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="true">Write it down</button>
-    <button role="tab" id="tab-board" aria-controls="p-board" aria-selected="false" tabindex="-1">Build it</button>
-    <button role="tab" id="tab-test" aria-controls="p-test" aria-selected="false" tabindex="-1">Test it</button>
-    <button role="tab" id="tab-ship" aria-controls="p-ship" aria-selected="false" tabindex="-1">Decide</button>
+  <h2 id="look-title">The rest of the work is here too</h2>
+  <div class="tabs" role="tablist" aria-label="Parts of Trace">
+    <button role="tab" id="tab-test" aria-controls="p-test" aria-selected="true">Manual testing</button>
+    <button role="tab" id="tab-board" aria-controls="p-board" aria-selected="false" tabindex="-1">Tickets</button>
+    <button role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="false" tabindex="-1">Wiki</button>
   </div>
-  <div role="tabpanel" id="p-plan" aria-labelledby="tab-plan">
-    <p>The wiki page links to the ticket and shows its status live. When the work moves on, the page says it may be out of date.</p>
-    <img src="img/docs-page.webp" width="1920" height="1200" alt="A wiki page of checkout requirements, with the live status of each linked ticket">
+  <div role="tabpanel" id="p-test" aria-labelledby="tab-test">
+    <p>Test cases, runs and plans work the way TestRail teams expect. A failed test files its bug in one click.</p>
+    <img src="img/test-run.webp" width="1920" height="1200" alt="A manual test run at 40% passed, open on a failed test" loading="lazy">
   </div>
   <div role="tabpanel" id="p-board" aria-labelledby="tab-board" hidden>
     <p>Boards, backlogs, sprints and roadmaps work the way Jira teams expect, with your own statuses.</p>
-    <img src="img/board.webp" width="1920" height="1200" alt="A sprint board with five columns. SHOP-2, Pay by card at checkout, is in review" loading="lazy">
+    <img src="img/board.webp" width="1920" height="1200" alt="A sprint board with five columns" loading="lazy">
   </div>
-  <div role="tabpanel" id="p-test" aria-labelledby="tab-test" hidden>
-    <p>Run cases by hand, send results from CI, or write steps in plain English for a browser to follow. A failed test files its bug in one click.</p>
-    <img src="img/test-run.webp" width="1920" height="1200" alt="A test run at 40% passed, open on a failed test for SHOP-2" loading="lazy">
-  </div>
-  <div role="tabpanel" id="p-ship" aria-labelledby="tab-ship" hidden>
-    <p>The release page adds it all up: a score, go or no-go, and the reasons.</p>
-    <img src="img/release-readiness.webp" width="1920" height="1200" alt="Release 2.0 with a score of 66, a no-go, and the reasons for it" loading="lazy">
+  <div role="tabpanel" id="p-plan" aria-labelledby="tab-plan" hidden>
+    <p>Pages show the live status of the tickets they mention. When the work moves on, the page says it may be out of date.</p>
+    <img src="img/docs-page.webp" width="1920" height="1200" alt="A wiki page of checkout requirements, with the live status of each linked ticket" loading="lazy">
   </div>
 </section>
 
@@ -125,9 +177,10 @@ cd trace
 <footer>
   <div class="wrap">
     <p><a href="https://github.com/hiroksarker/trace">GitHub</a> <a href="https://github.com/hiroksarker/trace/blob/main/docs/FAQ.md">Questions</a> <a href="https://github.com/hiroksarker/trace/blob/main/SECURITY.md">Security</a> <a href="https://github.com/hiroksarker/trace/blob/main/LICENSE">Licence</a></p>
-    <p>The people, tickets and shop in the pictures are made up. Jira, Confluence, TestRail and Claude are names of their owners, who have no part in Trace.</p>
+    <p>The run at the top is an example that plays in your browser. The people, tickets and shops are made up. Jira, Confluence, TestRail and Claude are names of their owners, who have no part in Trace.</p>
   </div>
 </footer>
+<script src="run.js"></script>
 <script src="site.js"></script>
 </body>
 </html>
