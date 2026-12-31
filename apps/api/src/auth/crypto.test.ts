@@ -7,7 +7,12 @@ test('a password verifies against its own hash only', async () => {
   assert.match(stored, /^scrypt\$16384\$8\$1\$/);
   assert.equal(await verifyPassword('correct horse battery', stored), true);
   assert.equal(await verifyPassword('wrong password', stored), false);
-  assert.equal(await verifyPassword('anything', null), false);
+});
+
+test('an account without a password opens with none', async () => {
+  for (const none of [null, undefined, '']) assert.equal(await verifyPassword('anything', none), false);
+  // This password matches this one-byte hash, as 1 in 256 do. A hash that short must not count.
+  assert.equal(await verifyPassword('guess-935', 'scrypt$16384$8$1$AAAA$AA=='), false);
 });
 
 test('tokens are random and hash the same way as the Go services', () => {

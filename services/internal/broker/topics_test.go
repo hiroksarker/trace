@@ -26,3 +26,13 @@ func TestParseTopic(t *testing.T) {
 		}
 	}
 }
+
+func TestStrongEnough(t *testing.T) {
+	for password, want := range map[string]bool{
+		"": false, "short": false, "change-me-to-a-long-random-string": false, "0123456789abcdef": true,
+	} {
+		if got := strongEnough(password); got != want {
+			t.Errorf("strongEnough(%q) = %v; want %v", password, got, want)
+		}
+	}
+}

@@ -6,7 +6,7 @@ RUN npm ci
 COPY apps/web/ ./
 RUN npm run build
 
-FROM nginx:1.27-alpine-slim
+FROM nginx:1.30-alpine-slim
 # Two workers serve a whole company; the default is one for every processor, each with its own memory.
 RUN sed -i 's/^worker_processes .*/worker_processes 2;/' /etc/nginx/nginx.conf
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
