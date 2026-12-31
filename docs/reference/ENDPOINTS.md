@@ -598,7 +598,7 @@ them, with examples.
 | POST | `/v1/auth/register` | Anyone | Emails a link to go on with. Answers the same whether or not the email has an account. | Body: `email` |
 | POST | `/v1/auth/register/link` | Anyone | Whose sign-up link this is, for the page that asks for the rest. | Body: `token` |
 | POST | `/v1/auth/register/finish` | Anyone | Makes the account, asks for access, and signs in. Until someone approves, the account opens nothing. | Body: `workspaceName`, `note?`, `token`, `name`, `password` |
-| GET | `/v1/access-request` | viewer | Your own request, and whether you decide on other people's. |  |
+| GET | `/v1/access-request` | viewer | Your own request, and whether you decide on other people's and how many wait. |  |
 | POST | `/v1/access-request` | member | Asks for a workspace, for an account that is in none. | Body: `workspaceName`, `note?` |
 | GET | `/v1/access-requests` | viewer | Everyone who asked. Only for the server's owner, its first account. |  |
 | POST | `/v1/access-requests/:accountId/approve` | member | Makes their workspace, which starts the free month, and emails them. |  |

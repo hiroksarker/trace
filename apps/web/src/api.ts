@@ -508,6 +508,8 @@ export interface FeatureSwitch {
 export interface AccessState {
   asks: boolean;
   decides: boolean;
+  /** How many wait for your answer. */
+  waiting: number;
   request: { workspaceName: string; status: 'waiting' | 'approved' | 'refused'; createdAt: string } | null;
 }
 export interface AccessRequest {

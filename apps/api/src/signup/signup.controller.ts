@@ -50,7 +50,7 @@ export class SignupController {
     return this.signup.finish(dto);
   }
 
-  /** Your own request, and whether you decide on other people's. */
+  /** Your own request, and whether you decide on other people's and how many wait. */
   @Get('access-request')
   mine(@Me() me: Principal) {
     return this.signup.mine(me);

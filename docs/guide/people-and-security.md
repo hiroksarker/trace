@@ -33,7 +33,9 @@ If you host Trace for others, people can sign up by themselves and you decide wh
 ![Asking for access after confirming the email](../images/guide/signup-ask.webp)
 
 3. **They wait.** They can sign in, but see only that their request is waiting. They can't open or make anything.
-4. **You decide.** You get an email. Open the gear, then **Access requests**, and choose **Approve** or **Refuse**. They get an email either way.
+4. **You decide.** You get an email, and **Approve** shows in the top bar with how many wait. Click it, or open the gear, then **Access requests**, and choose **Approve** or **Refuse**. They get an email either way.
+
+![Where to approve: the button in the top bar, or Access requests in the gear menu](../images/guide/approve-button.webp)
 
 ![Access requests: approve or refuse each person](../images/guide/access-requests.webp)
 
