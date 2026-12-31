@@ -26,32 +26,6 @@ Sign-up is off by default (`ALLOW_SIGNUP=false`), so only that first account can
 everyone else with invites (`POST /v1/members`). Set `ALLOW_SIGNUP=true` only if you deliberately
 want anyone who can reach the server to create their own account.
 
-### Your own domain
-
-For a domain that uses Cloudflare's nameservers. It opens no ports, so it also works on a server where another
-site already has ports 80 and 443.
-
-1. In the Cloudflare dashboard, create a tunnel of type **Cloudflared**. Copy its token, the long text that starts with `eyJ`. You don't
-   need to run the command Cloudflare shows.
-2. Give the tunnel a public hostname: your domain, with the service `http://web:8082`. Cloudflare adds the DNS record.
-3. On the server:
-
-   ```sh
-   git clone https://github.com/hiroksarker/trace.git && cd trace
-   ./install.sh --domain trace.example.com
-   ```
-
-The token stays in `.env`: anyone who has it can answer for your domain. New accounts can't be made through the domain; invite
-people instead. If the page doesn't open, `docker compose logs domain` says why.
-
-For a Trace you already have, set these in `.env` and run `./install.sh`:
-
-```sh
-CLOUDFLARE_TUNNEL_TOKEN=eyJ...
-COMPOSE_PROFILES=domain
-PUBLIC_URL=https://trace.example.com
-```
-
 ### Working offline needs https
 
 Trace works [without a connection](guide/offline.md) in an open tab on any address. To open it again after the browser was
