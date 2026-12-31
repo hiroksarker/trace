@@ -5,6 +5,7 @@
  *
  * Usage: node scripts/docs-check.mjs
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +46,13 @@ for (const page of pages) {
 for (const f of readdirSync(join(root, 'docs/images'), { recursive: true })) {
   const file = join('docs/images', f);
   if (statSync(join(root, file)).isFile() && !used.has(file)) wrong.push(`${file} is not used on any page`);
+}
+
+// Browsers keep the website's style and script for hours, so their address has to change when they do.
+const site = readFileSync(join(root, 'website/public/index.html'), 'utf8');
+for (const file of ['site.css', 'site.js']) {
+  const version = createHash('sha256').update(readFileSync(join(root, 'website/public', file))).digest('hex').slice(0, 8);
+  if (!site.includes(`"${file}?v=${version}"`)) wrong.push(`website/public/index.html has to load ${file}?v=${version}`);
 }
 
 if (wrong.length) {

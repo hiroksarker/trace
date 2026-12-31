@@ -6,6 +6,9 @@ Trace's website: one page of plain files in `public`, with no build step. To see
 The clips in `public/clips` are silent recordings of Trace testing a changed copy of `scripts/demo-shop.mjs`. Each has a `.webp` of the same name,
 shown until it plays.
 
+Cloudflare tells browsers to keep files for four hours. After a change to `site.css` or `site.js`, run `node scripts/docs-check.mjs`: it gives
+the new address to put in `index.html`. Give a changed clip or picture a new name.
+
 ## Put it online
 
 It runs on any server with Docker, through a Cloudflare Tunnel, so it opens no ports.
