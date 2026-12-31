@@ -3,7 +3,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, use
 import { type Api, type DashboardSummary, type FeatureSwitch, type Me, type MyWorkDue, type Project, type SavedQuery, type WorkItem } from './api';
 import { localDay } from './MyWork';
 import { CommandMenu } from './CommandMenu';
-import { isGlobalView, isTestView, PAGES, pageOf, pagesFor, sectionsOf, type View } from './engine/pages';
+import { isGlobalView, isTestView, lockedBy, PAGES, pageOf, pagesFor, sectionsOf, type View } from './engine/pages';
 import { Icon } from './icons';
 import { tr } from './i18n';
 import { LanguagePick } from './i18n/LanguagePick';
@@ -388,6 +388,7 @@ export function Shell({
                 {s.items.map((i) => (
                   <button key={i.id} className={view === i.id ? 'active' : ''} onClick={() => onView(i.id)}>
                     <Icon name={i.icon} /> {i.title}
+                    {lockedBy(i, features) && <span className="side-lock" title="Needs a licence" aria-label="Needs a licence"><Icon name="lock" /></span>}
                   </button>
                 ))}
               </div>

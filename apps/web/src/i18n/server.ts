@@ -16,7 +16,7 @@ mark('AI quality'); mark('Workspace owner'); mark('No team');
 mark('Functional'); mark('Regression'); mark('Smoke'); mark('Security'); mark('Performance'); mark('Usability'); mark('Accessibility'); mark('Compatibility'); mark('Automated'); mark('Exploratory'); mark('Acceptance'); mark('functional'); mark('in progress'); mark('in review'); mark('to do'); mark('todo'); mark('backlog'); mark('story points'); mark('blocker'); mark('major'); mark('minor'); mark('trivial');
 
 mark('Evaluations of your own AI features and the gate they must pass, with what Trace’s AI used.');
-mark('Project plan');
+mark('Project plan'); mark('Test automation');
 mark('The project plan, its registers and the budget.');
 mark('Sprint reports');
 mark('Each team’s sprint report. Reports are still kept when a sprint closes, so none is missing if you turn this on again.');

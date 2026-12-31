@@ -353,6 +353,7 @@ const GROUPS = {
     unlinked_commits: 'Commits that name no ticket.',
     external_refs: 'Which imported record became which Trace record, and its last seen values.',
     jira_settings: 'The Jira connection, with an encrypted token.',
+    jira_links: 'Links of copied Jira issues, waiting until both tickets are here.',
     testrail_settings: 'The TestRail connection, with an encrypted key.',
     import_syncs: 'Each run of a Jira copy, so it can carry on where it stopped.',
     project_copy_targets: 'The other Trace a project is copied to, with an encrypted token, and how the last copy went.',

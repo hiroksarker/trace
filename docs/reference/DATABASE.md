@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 130 of them, made by the 79 files in [`db/migrations`](../../db/migrations), up to
-`20261230054838_login_a_browser_asks_for.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 131 of them, made by the 81 files in [`db/migrations`](../../db/migrations), up to
+`20261231191500_a_free_month_and_a_licence.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -26,7 +26,7 @@ Every table in Trace: 130 of them, made by the 79 files in [`db/migrations`](../
 
 A team. Everything belongs to one.
 
-**id** `uuid` · name `text` · created_at `timestamptz` · sso_required `boolean` · mfa_required `boolean`
+**id** `uuid` · name `text` · created_at `timestamptz` · sso_required `boolean` · mfa_required `boolean` · *trial_ends_at* `timestamptz` · *licence* `text` · *licence_until* `timestamptz`
 
 ### workspace_features
 
@@ -284,7 +284,7 @@ What the model proposed for the plan, and what a person decided.
 
 Comments and replies.
 
-**id** `uuid` · work_item_id `uuid` → [work_items](#work_items) · *parent_id* `uuid` → [item_comments](#item_comments) · *author_id* `uuid` → [users](#users) · actor `text` · body `text` · created_at `timestamptz` · *edited_at* `timestamptz` · *deleted_at* `timestamptz`
+**id** `uuid` · work_item_id `uuid` → [work_items](#work_items) · *parent_id* `uuid` → [item_comments](#item_comments) · *author_id* `uuid` → [users](#users) · actor `text` · body `text` · created_at `timestamptz` · *edited_at* `timestamptz` · *deleted_at* `timestamptz` · *external_id* `text`
 
 ### item_comment_reactions
 
@@ -721,6 +721,12 @@ Which imported record became which Trace record, and its last seen values.
 The Jira connection, with an encrypted token.
 
 **workspace_id** `uuid` → [workspaces](#workspaces) · site_url `text` · email `text` · token_enc `text` · token_hint `text` · *account_name* `text` · updated_by `text` · updated_at `timestamptz`
+
+### jira_links
+
+Links of copied Jira issues, waiting until both tickets are here.
+
+**project_id** `uuid` → [projects](#projects) · **external_id** `text` · source_key `text` · target_key `text` · link_type `text` · *link_id* `uuid` → [work_item_links](#work_item_links) · applied `boolean`
 
 ### testrail_settings
 

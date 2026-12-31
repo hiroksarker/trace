@@ -54,6 +54,7 @@ export default defineFeature({
     name: 'Sprint goals',
     about: 'What each sprint is for, and whether it got there.',
     startsOff: true, // an update changes nothing until an admin turns it on
+    // paid: true, // on a hosted Trace, needs a licence after the free month: see LICENCES.md
   },
 });
 ```

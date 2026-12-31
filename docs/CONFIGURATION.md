@@ -66,6 +66,8 @@ network. The outgoing JSON webhook format and its `x-trace-signature` check are 
 | `WEBHOOK_EXTRA_HOSTS` | api | Apps send only to public https addresses. List hosts inside your network here (`host[:port]`, comma separated), such as a self-hosted Mattermost, or another Trace to copy projects to. |
 | `JIRA_EXTRA_HOSTS` | api | Only `*.atlassian.net` is allowed for Jira; add other Jira hosts here. |
 | `TESTRAIL_EXTRA_HOSTS` | api | TestRail Cloud is allowed; a self-hosted TestRail Server needs its host here. |
+| `TRACE_LICENCE_PUBLIC_KEY` | api | Only for a hosted Trace that sells [licences](LICENCES.md). Not set, every feature is free. |
+| `TRACE_LICENCE_BUY_AT` | api | With the one above: where **Get a licence** goes, an `https://` or `mailto:` address. |
 | `TRACE_SYNC_BATCH` | api | Issues per batch when copying a whole Jira project. Default `500`. |
 | `TRACE_CONFLUENCE_SYNC_MINUTES` | api | How often linked Confluence spaces sync again on their own. Default `60`; `0` turns it off. |
 | `TRACE_DOCS_MAX_FILE_MB` | api | Confluence files larger than this stay in Confluence and are linked from the page. Default `25`. |
