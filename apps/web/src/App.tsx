@@ -12,11 +12,13 @@ import { Icon } from './icons';
 import { LanguagePick } from './i18n/LanguagePick';
 import { LogoMark, Priority } from './ui';
 import { CodeInput } from './account/CodeInput';
+import { FinishSignUp, SignUp } from './signup/SignUp';
+import { Waiting } from './signup/Waiting';
 import { Shell } from './Shell';
 import { CompleteSprintDialog, SprintDialog, SprintHeader } from './Backlog';
 import { boardRows, GROUPINGS, isGrouping, rowChange, type BoardRow, type Grouping } from './board/rows';
 import './board/rows.css';
-import { acceptInvite, activeSprints, Api, can, forgotPassword, linkOwner, login, needsCode, passwordEmail, ssoExchange, ssoProviders, STATUSES, type Me, type Project, type Component, type Status, type WorkflowState, type WorkItem, type Board as BoardDef, type BoardState, type WipReport, type FeatureSwitch } from './api';
+import { acceptInvite, activeSprints, Api, can, forgotPassword, linkOwner, login, needsCode, passwordEmail, registerOpen, ssoExchange, ssoProviders, STATUSES, type Me, type Project, type Component, type Status, type WorkflowState, type WorkItem, type Board as BoardDef, type BoardState, type WipReport, type FeatureSwitch } from './api';
 
 // Every other page is in a *.pages.tsx file, found by engine/pages.
 const StoryPanel = lazy(() => import('./StoryPanel').then((m) => ({ default: m.StoryPanel })));
@@ -94,6 +96,8 @@ function Login({ onToken }: { onToken: (token: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [providers, setProviders] = useState<{ id: string; name: string }[]>([]);
   const [forgot, setForgot] = useState(false);
+  const [canRegister, setCanRegister] = useState(false);
+  const [joining, setJoining] = useState(false);
   // Set once the password was right and the account wants a second step.
   const [asking, setAsking] = useState(false);
   const [code, setCode] = useState('');
@@ -103,6 +107,7 @@ function Login({ onToken }: { onToken: (token: string) => void }) {
 
   useEffect(() => {
     ssoProviders().then(setProviders, () => setProviders([]));
+    registerOpen().then(setCanRegister, () => setCanRegister(false));
     // Back from Google, Microsoft or a SAML provider: the address ends with #sso_code=... or #sso_error=...
     const hash = new URLSearchParams(window.location.hash.slice(1));
     const code = hash.get('sso_code');
@@ -126,7 +131,7 @@ function Login({ onToken }: { onToken: (token: string) => void }) {
           <p className="meta login-sub">This is the first time you showed that this email is yours. In case someone else made the account, Trace ended its password, two-step sign-in, sessions and tokens. Sign in this way from now on, and make new tokens for your scripts and CI.</p>
           <button onClick={() => onToken(ended)}>Continue</button>
         </div>
-      ) : forgot ? <Forgot email={email} onBack={() => setForgot(false)} /> : (
+      ) : forgot ? <Forgot email={email} onBack={() => setForgot(false)} /> : joining ? <SignUp email={email} onBack={() => setJoining(false)} /> : (
       <form
         className="login"
         onSubmit={async (e) => {
@@ -168,6 +173,7 @@ function Login({ onToken }: { onToken: (token: string) => void }) {
         <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         {error && <p className="error">{error}</p>}
         <button type="button" className="link login-forgot" onClick={() => setForgot(true)}>Forgot your password?</button>
+        {canRegister && <p className="login-new">New to Trace? <button type="button" className="link login-forgot" onClick={() => setJoining(true)}>Create an account</button></p>}
         </>
         )}
       </form>
@@ -269,19 +275,23 @@ function SetPassword({ link, onToken, onBack }: { link: string; onToken: (token:
 
 const DONE_SHOWN = 20;
 
+/** A link's token from the address: #invite=... or #signup=... */
+const linkIn = (kind: string) => new URLSearchParams(window.location.hash.slice(1)).get(kind) ?? '';
+
 export function App() {
   const [token, setToken] = useState(saved('token'));
+  const [joinLink, setJoinLink] = useState(() => linkIn('signup'));
   // An invite or password link (#invite=...) comes first, even when someone is signed in here.
-  const [link, setLink] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('invite') ?? '');
+  const [link, setLink] = useState(() => linkIn('invite'));
   useEffect(() => {
-    if (link) history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (link || joinLink) history.replaceState(null, '', window.location.pathname + window.location.search);
     const again = () => {
-      const t = new URLSearchParams(window.location.hash.slice(1)).get('invite');
-      if (t) setLink(t);
+      if (linkIn('invite')) setLink(linkIn('invite'));
+      if (linkIn('signup')) setJoinLink(linkIn('signup'));
     };
     window.addEventListener('hashchange', again);
     return () => window.removeEventListener('hashchange', again);
-  }, [link]);
+  }, [link, joinLink]);
   if (link) {
     return (
       <SetPassword
@@ -294,6 +304,22 @@ export function App() {
         }}
         onBack={() => setLink('')}
       />
+    );
+  }
+  if (joinLink) {
+    return (
+      <LoginPage>
+        <FinishSignUp
+          key={joinLink}
+          link={joinLink}
+          onToken={(t) => {
+            localStorage.setItem('trace.token', t);
+            setToken(t);
+            setJoinLink('');
+          }}
+          onBack={() => setJoinLink('')}
+        />
+      </LoginPage>
     );
   }
   if (!token) {
@@ -516,6 +542,13 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
     if (!me || !workspace) return;
     api.featureSwitches().then(setFeatures, () => setFeatures([]));
   }, [api, me, workspace]);
+
+  // On a hosted Trace, one person approves the sign-ups.
+  const [ownerOfServer, setOwnerOfServer] = useState(false);
+  useEffect(() => {
+    if (!me?.workspaces.length) return;
+    api.accessRequest().then((a) => setOwnerOfServer(a.decides), () => {});
+  }, [api, me]);
 
   // Once per workspace: land on the start page the person picked.
   useEffect(() => {
@@ -830,6 +863,13 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
     return <Boundary key={`${view}:${page.scope === 'workspace' ? workspace : key}`} what={page.title}><EndsSoon feature={features.find((f) => f.id === page.feature)} />{content}</Boundary>;
   };
 
+  const signOut = () => void api.logout().catch(() => {}).then(() => offline.forget(true)).then(() => localStorage.removeItem('trace.account')).then(onSignOut);
+
+  // Someone who signed up and waits for a yes, or was taken out of their last workspace, has nothing to open.
+  if (me && !me.workspaces.length) {
+    return <LoginPage><Waiting api={api} email={me.account.email} onIn={() => void signIn()} onSignOut={signOut} /></LoginPage>;
+  }
+
   // Nothing in a workspace that requires two-step sign-in opens without it, so set it up before anything else.
   if (mine?.mfa_missing && me) {
     return (
@@ -882,11 +922,12 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
       onQuery={runQuery}
       onOpenDashboard={openDashboard}
       features={features}
+      ownerOfServer={ownerOfServer}
       onCreated={(item, open) => {
         load();
         if (open) setOpen(item.ref);
       }}
-      onSignOut={() => void api.logout().catch(() => {}).then(() => offline.forget(true)).then(() => localStorage.removeItem('trace.account')).then(onSignOut)}
+      onSignOut={signOut}
       onOpenItem={setOpen}
       onOpenRelease={openRelease}
       live={live}

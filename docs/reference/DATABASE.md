@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 131 of them, made by the 81 files in [`db/migrations`](../../db/migrations), up to
-`20261231191500_a_free_month_and_a_licence.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 133 of them, made by the 82 files in [`db/migrations`](../../db/migrations), up to
+`20261231194323_sign_up_with_approval.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -727,6 +727,18 @@ The Jira connection, with an encrypted token.
 Links of copied Jira issues, waiting until both tickets are here.
 
 **project_id** `uuid` → [projects](#projects) · **external_id** `text` · source_key `text` · target_key `text` · link_type `text` · *link_id* `uuid` → [work_item_links](#work_item_links) · applied `boolean`
+
+### signups
+
+Emails that asked for an account on a server where the owner approves each one, and the link sent to each.
+
+**id** `uuid` · email `text` · token_hash `text` · created_at `timestamptz` · expires_at `timestamptz` · *used_at* `timestamptz`
+
+### access_requests
+
+Who asked to use this server, for which workspace, and what its owner decided.
+
+**account_id** `uuid` → [accounts](#accounts) · workspace_name `text` · note `text` · status `text` · created_at `timestamptz` · *decided_at* `timestamptz` · *decided_by* `uuid` → [accounts](#accounts)
 
 ### testrail_settings
 

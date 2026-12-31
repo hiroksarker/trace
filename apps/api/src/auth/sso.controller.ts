@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 import { Ctx, Me, type RequestContext } from '../common/context.js';
 import { MinRole, Public, type Principal } from './auth.guard.js';
 import { mailOn } from './emails.js';
+import { signupMode } from './signup-mode.js';
 import { publicUrl, SsoService } from './sso.service.js';
 import { randomSecret } from './sso.js';
 
@@ -62,10 +63,10 @@ class SsoPolicyDto {
 export class SsoController {
   constructor(private readonly sso: SsoService) {}
 
-  /** Which sign-in buttons to show, and whether a forgotten password can be fixed by email. */
+  /** Which sign-in buttons to show, whether a forgotten password can be fixed by email, and whether people may ask for an account. */
   @Public() @Get('auth/sso')
   providers() {
-    return { providers: this.sso.providers(), passwordEmail: mailOn() };
+    return { providers: this.sso.providers(), passwordEmail: mailOn(), register: mailOn() && signupMode() === 'approval' };
   }
 
   @Public() @Get('auth/sso/:provider/start') @Redirect()

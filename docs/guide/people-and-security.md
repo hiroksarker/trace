@@ -22,6 +22,29 @@ after they sign in with Google, Microsoft or SAML, or use a link that Trace emai
 The first of those single sign-ons ends the password, two-step sign-in, sessions and tokens the account had before, and says so. This
 happens once.
 
+## Approve sign-ups on a hosted Trace
+
+If you host Trace for others, people can sign up by themselves and you decide who gets in. Set `ALLOW_SIGNUP=approval`, and
+[set up email](../CONFIGURATION.md), since Trace sends a link to prove each address.
+
+1. **They confirm their email.** On the sign-in page they choose **Create an account** and type their email. Trace sends a link.
+2. **They ask for access,** with their name, their team's name, a password and a line about why.
+
+![Asking for access after confirming the email](../images/guide/signup-ask.webp)
+
+3. **They wait.** They can sign in, but see only that their request is waiting. They can't open or make anything.
+4. **You decide.** You get an email. Open the gear, then **Access requests**, and choose **Approve** or **Refuse**. They get an email either way.
+
+![Access requests: approve or refuse each person](../images/guide/access-requests.webp)
+
+Approving makes a workspace of their own, which you can't see into. If you sell [licences](../LICENCES.md), their free month starts then.
+You can still approve someone you refused.
+
+**Only the server's first account decides,** the one made when Trace was installed, and only when signed in, not with a token. Turn on
+[two-step sign-in](#two-step-sign-in) for it. Google, Microsoft and SAML sign-in make no new accounts in this mode.
+
+## Workspace roles
+
 | Workspace role | Can |
 | --- | --- |
 | Owner | Opens every project, and everything else, including requiring single sign-on |
@@ -161,13 +184,13 @@ Give an AI agent Trace as tools with `claude mcp add trace -e TRACE_URL=… -e T
 
 | | |
 | --- | --- |
-| Web | `People.tsx`, `Groups.tsx`, `ProjectAccess.tsx`, `Security.tsx`, `account/TwoStep.tsx` |
-| API | `apps/api/src/auth`, `access` (`permissions.ts`), `audit` |
+| Web | `People.tsx`, `Groups.tsx`, `ProjectAccess.tsx`, `Security.tsx`, `account/TwoStep.tsx`, `signup` |
+| API | `apps/api/src/auth`, `signup`, `access` (`permissions.ts`), `audit` |
 | The rule | `project_access()` in `db/migrations/0056_acl.sql` decides. Every check asks it: the API, live editing, the broker, CI uploads and notifications |
 | Single sign-on | Only the browser that started a sign-in can finish it: a cookie marks it. `accounts.email_proved_at` says when an email was shown to be its owner's |
 | Live updates | The broker looks at every open connection each 30 seconds (`MQTT_RECHECK_EVERY`) and ends those whose token or access ended |
 | Two-step sign-in | `auth/mfa.ts` has the codes (TOTP, RFC 6238), `mfa.service.ts` the rules. A code works once. Five wrong codes lock it for 15 minutes. It needs `TRACE_SECRET_KEY` |
 | Command line | `trace access`, `access-check`, `access-give`, `access-block`, `access-remove`, `groups` |
 | Go services | `services/internal/authn` makes the same checks for CI uploads and live updates |
-| Tables | `accounts`, `users`, `tokens`, `account_mfa`, `sso_identities`, `project_roles`, `project_members`, `user_groups`, `user_group_members`, `project_groups`, `audit_events` (a trigger refuses changes) |
+| Tables | `accounts`, `users`, `tokens`, `account_mfa`, `sso_identities`, `signups`, `access_requests`, `project_roles`, `project_members`, `user_groups`, `user_group_members`, `project_groups`, `audit_events` (a trigger refuses changes) |
 | Running it safely | [Self-hosting](../SELF-HOSTING.md), [Architecture: security](../ARCHITECTURE.md#10-security) |

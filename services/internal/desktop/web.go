@@ -32,6 +32,7 @@ const (
 var signIn = map[string]bool{
 	"/v1/auth/login": true, "/v1/auth/accept-invite": true, "/v1/auth/sso/exchange": true,
 	"/v1/auth/forgot": true, "/v1/auth/link": true, "/v1/auth/password": true,
+	"/v1/auth/register": true, "/v1/auth/register/link": true, "/v1/auth/register/finish": true,
 }
 
 // site is what every way into Trace has behind it.

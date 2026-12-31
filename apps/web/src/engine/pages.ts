@@ -36,11 +36,12 @@ export const lockedBy = (page: Page, features: FeatureSwitch[]): FeatureSwitch |
   page.feature ? features.find((f) => f.id === page.feature && f.on && f.locked) : undefined;
 
 /** The pages this person can open now. */
-export const pagesFor = (pages: Page[], who: { project: Project | null; admin: boolean; features: FeatureSwitch[] }): Page[] =>
+export const pagesFor = (pages: Page[], who: { project: Project | null; admin: boolean; features: FeatureSwitch[]; ownerOfServer?: boolean }): Page[] =>
   pages.filter(
     (p) =>
       !turnedOff(p, who.features) &&
       (!p.adminOnly || who.admin) &&
+      (!p.ownerOfServer || !!who.ownerOfServer) &&
       (p.scope === 'workspace' || (!!who.project && (!p.when || p.when(who.project)))),
   );
 

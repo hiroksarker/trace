@@ -3,17 +3,19 @@ import type { Queryable } from '../db/db.service.js';
 /** True when this server can send email. The notifier sends it; the API only queues it. */
 export const mailOn = () => !!process.env.SMTP_URL;
 
-interface Email {
+export interface Email {
   subject: string;
   body: string;
 }
 
+/** The address people open Trace at. */
+export const siteUrl = () => (process.env.PUBLIC_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+
 /** The token goes after the #, which browsers never send to a server, so it lands in no access log. */
-const linkTo = (token: string) =>
-  `${(process.env.PUBLIC_URL ?? 'http://localhost:8080').replace(/\/+$/, '')}/#invite=${token}`;
+const linkTo = (token: string) => `${siteUrl()}/#invite=${token}`;
 
 /** Names come from people, so they stay on one line. */
-const line = (s: string) => s.replace(/\s+/g, ' ').trim();
+export const line = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 export const inviteEmail = (name: string, from: string, workspace: string, token: string): Email => ({
   subject: `${line(from)} invited you to ${line(workspace)} on Trace`,

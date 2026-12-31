@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 457 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 465 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -174,7 +174,7 @@ them, with examples.
 
 | Method | Path | Needs | Does | Takes |
 | --- | --- | --- | --- | --- |
-| GET | `/v1/auth/sso` | Anyone | Which sign-in buttons to show, and whether a forgotten password can be fixed by email. |  |
+| GET | `/v1/auth/sso` | Anyone | Which sign-in buttons to show, whether a forgotten password can be fixed by email, and whether people may ask for an account. |  |
 | GET | `/v1/auth/sso/:provider/start` | Anyone | Start: start | Query: `hint?`, `moved?` |
 | GET | `/v1/auth/sso/:provider/callback` | Anyone | Callback: callback | Query: `code?`, `state?`, `error?`, `error_description?`, `scope?`, `authuser?`, `hd?`, `prompt?`, `session_state?`, `iss?` |
 | POST | `/v1/auth/sso/saml/callback` | Anyone | Where a SAML provider posts its answer. 303 makes the browser follow with a GET. | Body: `SAMLResponse`, `RelayState?` |
@@ -588,6 +588,21 @@ them, with examples.
 | --- | --- | --- | --- | --- |
 | GET | `/v1/roadmap` | viewer | Get: roadmap | Query: `projects?`, `completed?` |
 | GET | `/v1/roadmap/epics/:ref/children` | `browse` | Children: children |  |
+
+## signup/signup
+
+[`apps/api/src/signup/signup.controller.ts`](../../apps/api/src/signup/signup.controller.ts)
+
+| Method | Path | Needs | Does | Takes |
+| --- | --- | --- | --- | --- |
+| POST | `/v1/auth/register` | Anyone | Emails a link to go on with. Answers the same whether or not the email has an account. | Body: `email` |
+| POST | `/v1/auth/register/link` | Anyone | Whose sign-up link this is, for the page that asks for the rest. | Body: `token` |
+| POST | `/v1/auth/register/finish` | Anyone | Makes the account, asks for access, and signs in. Until someone approves, the account opens nothing. | Body: `workspaceName`, `note?`, `token`, `name`, `password` |
+| GET | `/v1/access-request` | viewer | Your own request, and whether you decide on other people's. |  |
+| POST | `/v1/access-request` | member | Asks for a workspace, for an account that is in none. | Body: `workspaceName`, `note?` |
+| GET | `/v1/access-requests` | viewer | Everyone who asked. Only for the server's owner, its first account. |  |
+| POST | `/v1/access-requests/:accountId/approve` | member | Makes their workspace, which starts the free month, and emails them. |  |
+| POST | `/v1/access-requests/:accountId/refuse` | member | Refuse: refuse |  |
 
 ## sprint-reports/sprint-reports
 

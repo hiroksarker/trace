@@ -60,6 +60,8 @@ interface PageBase {
   feature?: string;
   /** Only for workspace admins. */
   adminOnly?: boolean;
+  /** Only for the owner of the server, who approves sign-ups on a hosted Trace. */
+  ownerOfServer?: boolean;
   /** Shown without the trail of names above it, because the page has its own heading. */
   bare?: boolean;
   /** Its line in the settings menu. */

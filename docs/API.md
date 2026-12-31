@@ -32,6 +32,9 @@ curl -X POST "$TRACE/v1/items/WEB-12/comments" -H "authorization: Bearer $TOKEN"
 | POST | `/v1/members/:id/link` | A new invite link, or a password link for someone who has a password (admin) |
 | DELETE | `/v1/members/:id` | Remove someone from the workspace; `POST /v1/members` adds them back (admin) |
 | POST | `/v1/auth/password` | Change your password: `current`, `password`, `endTokens?` (your tokens end too unless it is `false`) |
+| POST | `/v1/auth/register`, `/v1/auth/register/link`, `/v1/auth/register/finish` | With `ALLOW_SIGNUP=approval`: email a sign-up link, see whose it is, and make the account and ask for access |
+| GET, POST | `/v1/access-request` | Your own request for access; ask for a workspace |
+| GET, POST | `/v1/access-requests`, `/v1/access-requests/:accountId/approve`, `/refuse` | Who asked, and the answer. Only for the server's first account |
 | POST | `/v1/auth/link`, `/v1/auth/forgot` | Whose invite or password link this is; ask for a password link by email |
 | GET | `/v1/notifications` | Your notifications, newest first (`?unread=true`, `?before=<time>` for the next page, `?limit=`), with the unread count |
 | GET | `/v1/notifications/unread` | How many are unread |

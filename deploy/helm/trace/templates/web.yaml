@@ -35,7 +35,7 @@ server {
 
   # Sign-in and account-recovery: rate limited so passwords and invite tokens can't be guessed fast.
   # The API takes any case and a trailing slash, so these addresses must match those too.
-  location ~* ^/v1/auth/(login|accept-invite|sso/exchange|forgot|link|password)/*$ {
+  location ~* ^/v1/auth/(login|accept-invite|sso/exchange|forgot|link|password|register|register/link|register/finish)/*$ {
     limit_req zone=web_signin burst=20 nodelay;
     limit_req_status 429;
     proxy_pass http://{{ $fn }}-api:3000;

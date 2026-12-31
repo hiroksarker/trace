@@ -84,7 +84,7 @@ The code is public, so nothing depends on it being secret. Someone who has read 
 
 And what no lock can stop:
 
-- **Another email address.** Where sign-up is open, a new account gets a new month. Set `ALLOW_SIGNUP=false` and add customers yourself to stop that.
+- **Another email address.** Where sign-up is open, a new account gets a new month. Set `ALLOW_SIGNUP=approval` and [say yes or no to each](guide/people-and-security.md#approve-sign-ups-on-a-hosted-trace) to stop that.
 - **Someone who controls your server.** They can change the code or its settings, so keep it to people you trust.
 - **Hosting it themselves.** Trace is [AGPL-3.0](../LICENSE), so anyone may run their own copy without the lock.
 

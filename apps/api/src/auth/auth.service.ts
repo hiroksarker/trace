@@ -7,6 +7,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { signupMode } from './signup-mode.js';
 import { startTrial } from '../core/licence.js';
 import { DbService, type Queryable } from '../db/db.service.js';
 import type { RequestContext } from '../common/context.js';
@@ -57,11 +58,11 @@ export class AuthService {
   ) {}
 
   /**
-   * With ALLOW_SIGNUP=false only a new server's first account may sign up, so there is a way in.
+   * Unless sign-up is open, only a new server's first account may sign up, so there is a way in.
    * The lock, held until the transaction ends, lets one of two first sign-ups through.
    */
   async maySignUp(tx: Queryable): Promise<boolean> {
-    if (process.env.ALLOW_SIGNUP !== 'false') return true;
+    if (signupMode() === 'open') return true;
     await tx.query(`SELECT pg_advisory_xact_lock(hashtext('trace:first-account'))`);
     return !(await tx.query('SELECT 1 FROM accounts LIMIT 1')).rowCount;
   }
@@ -253,7 +254,7 @@ export class AuthService {
     if (me.kind === 'agent') throw new ForbiddenException('agent tokens cannot create workspaces');
     return this.db.tx(async (tx) => {
       // An owner can invite anyone, so without open sign-up only people who run a workspace already may start another.
-      if (process.env.ALLOW_SIGNUP === 'false') {
+      if (signupMode() !== 'open') {
         const { rowCount } = await tx.query(
           `SELECT 1 FROM users WHERE account_id = $1 AND role IN ('owner', 'admin') AND deactivated_at IS NULL LIMIT 1`, [me.accountId],
         );
