@@ -99,7 +99,11 @@ Coming from Jira? Give the project **the same key** and its tickets keep their n
 [Moving from Jira and TestRail](imports.md).
 
 **Want something to click on first?** `scripts/seed-demo.sh` fills a workspace with the made-up web shop that
-these pages show. See [Contributing](../CONTRIBUTING.md#demo-data).
+these pages show. See [Contributing](../CONTRIBUTING.md#demo-data). To add a demo project to the workspace you
+use now, run `node scripts/demo-project.mjs https://trace.example.com` with your Trace address: an online shop with
+tickets, test cases and a Wiki that documents it.
+
+![The demo project's Wiki: a start page with links to the requirements, the guide and the test strategy](../images/guide/demo-project.webp)
 
 ## Why it works this way
 
