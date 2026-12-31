@@ -1,0 +1,73 @@
+# Trace for Jira, a Jira Cloud app on Atlassian Forge. Trace sends it the test cases of a ticket, signed with a key
+# made in Jira; it keeps them on the ticket and shows them there. It sends nothing out of Jira.
+modules:
+  jira:issueContext:
+    - key: trace-tests
+      resource: tests
+      render: native
+      title: Trace test cases
+      label: Trace test cases
+      displayConditions:
+        entityPropertyExists:
+          entity: issue
+          propertyKey: trace-tests
+  jira:adminPage:
+    - key: trace-setup
+      resource: setup
+      render: native
+      title: Trace for Jira
+      resolver:
+        function: setup
+      useAsConfig: true
+      useAsGetStarted: true
+  webtrigger:
+    - key: trace-in
+      function: receive
+      urlFormat: v2
+      # Fixed answers only, so nothing about the site can leave through it.
+      response:
+        type: static
+        outputs:
+          - key: ok
+            statusCode: 200
+            contentType: application/json
+            body: '{"ok":true}'
+          - key: bad
+            statusCode: 400
+            contentType: application/json
+            body: '{"error":"not something Trace sends"}'
+          - key: refused
+            statusCode: 401
+            contentType: application/json
+            body: '{"error":"the signature does not match"}'
+          - key: missing
+            statusCode: 404
+            contentType: application/json
+            body: '{"error":"no such ticket"}'
+          - key: later
+            statusCode: 503
+            contentType: application/json
+            body: '{"error":"Jira did not take it"}'
+  function:
+    - key: receive
+      handler: index.receive
+    - key: setup
+      handler: index.setup
+resources:
+  - key: tests
+    path: src/tests.jsx
+  - key: setup
+    path: src/setup.jsx
+permissions:
+  scopes:
+    # Read the list on the ticket, and check that whoever opens the setup page is a Jira administrator.
+    - read:jira-work
+    # Keep the list on the ticket.
+    - write:jira-work
+    # Keep the key that Trace signs with.
+    - storage:app
+app:
+  runtime:
+    name: nodejs22.x
+  # The app OrbitX LLC publishes. To run your own copy, `npx @forge/cli register` puts your app's id here.
+  id: ari:cloud:ecosystem::app/670c8fac-1f36-463a-93a3-acd8243e7a2d
