@@ -19,77 +19,100 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
-<div class="hero">
-  <header class="wrap top">
-    <a class="brand" href="/"><svg viewBox="130 200 260 165" aria-hidden="true"><path d="M148 316h54l34-94 41 122 34-68h53"/><circle cx="364" cy="276" r="22"/></svg>Trace</a>
-    <nav aria-label="Main">
-      <a href="#install">Install</a>
-      <a href="https://github.com/hiroksarker/trace/blob/main/docs/guide/README.md">Guide</a>
-      <a href="https://github.com/hiroksarker/trace">GitHub</a>
-    </nav>
-  </header>
+<header class="wrap top">
+  <a class="brand" href="/"><svg viewBox="130 200 260 165" aria-hidden="true"><path d="M148 316h54l34-94 41 122 34-68h53"/><circle cx="364" cy="276" r="22"/></svg>Trace</a>
+  <nav aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="https://github.com/hiroksarker/trace/blob/main/docs/guide/README.md">Guide</a>
+    <a href="https://github.com/hiroksarker/trace">GitHub</a>
+    <a class="button" href="#install">Install Trace</a>
+  </nav>
+</header>
 
-  <main id="main" class="wrap">
+<main id="main">
+  <div class="wrap opening">
+    <h1>Write a test in plain English. Watch it run.</h1>
+    <div>
+      <p>Trace follows your steps in a real browser, shows you every page it opens, and tells you why a test failed. Free, open source, and on your own server.</p>
+      <p class="do"><a class="button" href="#install">Install Trace</a><a class="button plain" href="https://github.com/hiroksarker/trace">See the code</a></p>
+    </div>
+  </div>
+
+  <section class="wrap" aria-label="Trace at work">
+    <div class="panel stage" id="stage">
+      <div class="steps" role="group" aria-label="Choose a clip">
+        <button type="button" data-clip="write" aria-pressed="false">Write it<i></i></button>
+        <button type="button" data-clip="run" aria-pressed="true">Watch it run<i></i></button>
+        <button type="button" data-clip="why" aria-pressed="false">See why it failed<i></i></button>
+      </div>
+      <div class="clip"><video id="film" src="clips/run.mp4" poster="clips/run.webp" width="1800" height="1098" muted playsinline controls preload="auto" aria-label="Eight tests of a pizza shop run at once in Trace. A map shows the pages they open, and one test fails at the order page"></video></div>
+    </div>
+    <dl class="numbers">
+      <div><dt>Free</dt><dd>Every feature, under AGPL-3.0</dd></div>
+      <div><dt>26 MB</dt><dd>The whole app to download</dd></div>
+      <div><dt>1 server</dt><dd>Yours. The database is included</dd></div>
+      <div><dt>0 accounts</dt><dd>Nothing to sign up for elsewhere</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap how" id="how" aria-labelledby="how-title">
     <div class="opening">
-      <h1>Write a test in plain English. Watch it run.</h1>
-      <div class="say">
-        <p>Trace follows your steps in a real browser, shows you every page it opens, and tells you why a test failed.</p>
-        <p class="do"><a class="button" href="#install">Install Trace</a><a href="https://github.com/hiroksarker/trace">See the code on GitHub</a></p>
+      <h2 id="how-title">It uses your app the way people do</h2>
+      <p>A runner opens Chrome, clicks, types and looks at the page. Run it on your laptop or next to your staging server.</p>
+    </div>
+
+    <div class="row">
+      <div class="panel"><div class="clip"><video src="clips/explore.mp4" poster="clips/explore.webp" width="1400" height="664" muted loop playsinline controls preload="none" aria-label="Trace walks through a pizza shop, maps its seven pages, and adds 21 tests in two clicks"></video></div></div>
+      <div>
+        <h3>Start from your app, not an empty list</h3>
+        <p>Give Trace an address. It follows the links, notes the parts of each page and drafts tests for them.</p>
+        <ul><li>A map of every page it found</li><li>You choose which tests to keep</li><li>It presses no buttons and sends no forms</li></ul>
       </div>
     </div>
 
-    <section class="run" aria-label="An example test run">
-      <div class="bar">
-        <p id="run-state"><strong>Ready</strong> <span>3 tests for a pizza shop</span></p>
-        <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
-        <button type="button" id="play">Pause</button>
+    <div class="row">
+      <div class="panel"><div class="clip"><video src="clips/screens.mp4" poster="clips/screens.webp" width="1400" height="970" muted loop playsinline controls preload="none" aria-label="Four tests run side by side in Trace, each showing its page live, until all eight have passed"></video></div></div>
+      <div>
+        <h3>Every test on its own screen</h3>
+        <p>Follow a whole run live, on desktop and phone sizes at once. When a test ends, its video is there to play.</p>
+        <ul><li>See the step each test is at</li><li>Play all the videos together</li><li>Run a suite now, every hour or every night</li></ul>
       </div>
-      <div class="stage">
-        <ol class="tests" id="tests"></ol>
-        <div class="browser" aria-hidden="true">
-          <p class="address"><span id="address">/login</span></p>
-          <div class="screen"><div class="page" id="page"></div><svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 11-7 1.200-3.500 6.800z"/></svg></div>
-        </div>
+    </div>
+
+    <div class="row">
+      <div class="panel"><div class="clip"><video src="clips/look.mp4" poster="clips/look.webp" width="1200" height="924" muted loop playsinline controls preload="none" aria-label="A slider in Trace moves between the approved picture of a cart page and how it looks now"></video></div></div>
+      <div>
+        <h3>Notice when a page looks different</h3>
+        <p>Approve how a page should look once. When it changes, compare the old and new picture and decide which is right.</p>
+        <ul><li>The changed part is marked</li><li>Approve the new look, or call it a bug</li><li>Works for any page a test opens</li></ul>
       </div>
-      <ol class="map" id="map" aria-hidden="true">
-        <li data-page="login"><div class="shot"></div><b>/login</b></li>
-        <li data-page="menu"><div class="shot"></div><b>/menu</b></li>
-        <li data-page="cart"><div class="shot"></div><b>/cart</b></li>
-        <li data-page="order"><div class="shot"></div><b>/order</b></li>
-      </ol>
-    </section>
-  </main>
-</div>
+    </div>
+  </section>
 
-<section class="wrap show" aria-labelledby="why-title">
-  <div>
-    <h2 id="why-title">When a test fails, see why</h2>
-    <p>Trace names the likely cause, the step and what the server answered. Watch the video from just before it broke, or copy a prompt that has what a coding agent needs to fix it.</p>
-  </div>
-  <img src="img/why-it-failed.webp" width="1708" height="1104" loading="lazy" alt="A failed test in Trace. Likely cause: product bug, because POST /order answered 500. Below are its three steps, each with a picture of the page">
-</section>
+  <section class="failed" aria-labelledby="why-title">
+    <div class="wrap">
+      <div class="opening">
+        <h2 id="why-title">A failed test comes with its reason</h2>
+        <p>No digging through logs to find out if the app broke or the test did.</p>
+      </div>
+      <div class="reasons">
+        <div><h3>The likely cause</h3><p>Trace says if it looks like a bug in the product or a problem in the test, and what the server answered.</p></div>
+        <div><h3>The moment it broke</h3><p>Watch the video from just before the failing step, with a picture of the page at each step.</p></div>
+        <div><h3>A prompt to fix it</h3><p>Copy what a coding agent needs to know: the steps, the error and the request that failed.</p></div>
+      </div>
+      <img src="img/why-it-failed.webp" width="1708" height="1104" loading="lazy" alt="A failed test in Trace. Likely cause: product bug, because POST /order answered 500. Below are its three steps, each with a picture of the page">
+    </div>
+  </section>
 
-<section class="wrap show flip" aria-labelledby="screens-title">
-  <div>
-    <h2 id="screens-title">Every test on its own screen</h2>
-    <p>Follow a whole run live, on desktop and phone sizes at once. When a test ends, its video is there to play.</p>
-  </div>
-  <img src="img/test-screens-live.webp" width="1706" height="1554" loading="lazy" alt="A run in Trace with four tests at work, each showing its page live and the step it is at">
-</section>
-
-<section class="more" aria-labelledby="more-title">
-  <div class="wrap">
+  <section class="wrap keep" aria-labelledby="more-title">
     <h2 id="more-title">Less work to keep tests working</h2>
     <dl>
-      <div><dt>Start from your app</dt><dd>A runner walks through your site and drafts the first tests. You keep the ones you want.</dd></div>
       <div><dt>Renamed buttons</dt><dd>When “Log in” becomes “Sign in”, the test finds it, carries on, and asks you to confirm.</dd></div>
-      <div><dt>Changed pages</dt><dd>See the old and new picture side by side, and decide which is right.</dd></div>
-      <div><dt>On a schedule</dt><dd>Run a suite every hour or every night, against staging or any other address.</dd></div>
       <div><dt>APIs too</dt><dd>Send requests and check the answers, with steps in the same plain English.</dd></div>
       <div><dt>Tests you already have</dt><dd>Bring results from Playwright, Cypress, pytest, Jest or any other tool that writes JUnit files.</dd></div>
+      <div><dt>Coding agents</dt><dd>Claude Code and Cursor can take tickets and record test results over MCP.</dd></div>
     </dl>
-  </div>
-</section>
+  </section>
 
 <div class="wrap release">
   <div>
@@ -138,19 +161,16 @@
   </div>
 </section>
 
-<section class="facts" aria-labelledby="facts-title">
-  <div class="wrap">
-    <h2 id="facts-title">Yours to run</h2>
-    <dl>
-      <div><dt>Price</dt><dd>Free, with every feature. The licence is AGPL-3.0.</dd></div>
-      <div><dt>Where your data is</dt><dd>On your own computer or server. No outside account is needed.</dd></div>
-      <div><dt>Size</dt><dd>26 MB, and about 100 MB of memory when idle, database included.</dd></div>
-      <div><dt>Moving in</dt><dd>Imports from Jira, TestRail and Confluence.</dd></div>
-      <div><dt>Without a connection</dt><dd>Keep working in the browser. Your changes are sent when you’re back.</dd></div>
-      <div><dt>AI</dt><dd>Optional, with your own Claude key. A person accepts everything it writes.</dd></div>
-      <div><dt>Coding agents</dt><dd>Claude Code and Cursor can take tickets and record test results over MCP.</dd></div>
-      <div><dt>How finished it is</dt><dd>Early, at version 0.1, and moving fast.</dd></div>
-    </dl>
+<section class="wrap questions" aria-labelledby="q-title">
+  <h2 id="q-title">Questions</h2>
+  <div>
+    <details><summary>What does it cost?</summary><p>Nothing. Every feature is free, and the licence is AGPL-3.0.</p></details>
+    <details><summary>Where is my data?</summary><p>On your own computer or server. No outside account is needed.</p></details>
+    <details><summary>How big a server does it need?</summary><p>Trace uses about 100 MB of memory when idle, database included. A runner opens real browsers, so it needs more while tests run.</p></details>
+    <details><summary>Can I bring my work from Jira or TestRail?</summary><p>Yes. Trace imports from Jira, TestRail and Confluence.</p></details>
+    <details><summary>Does it need AI?</summary><p>No. AI is optional, with your own Claude key, and a person accepts everything it writes.</p></details>
+    <details><summary>What if the connection drops?</summary><p>Keep working in the browser. Your changes are sent when you’re back.</p></details>
+    <details><summary>How finished is it?</summary><p>It is early, at version 0.1, and moving fast.</p></details>
   </div>
 </section>
 
@@ -174,13 +194,14 @@ cd trace
   </div>
 </section>
 
+</main>
+
 <footer>
   <div class="wrap">
     <p><a href="https://github.com/hiroksarker/trace">GitHub</a> <a href="https://github.com/hiroksarker/trace/blob/main/docs/FAQ.md">Questions</a> <a href="https://github.com/hiroksarker/trace/blob/main/SECURITY.md">Security</a> <a href="https://github.com/hiroksarker/trace/blob/main/LICENSE">Licence</a></p>
-    <p>The run at the top is an example that plays in your browser. The people, tickets and shops are made up. Jira, Confluence, TestRail and Claude are names of their owners, who have no part in Trace.</p>
+    <p>The clips are recorded from Trace, testing a made-up pizza shop. The people and tickets are made up too. Jira, Confluence, TestRail and Claude are names of their owners, who have no part in Trace.</p>
   </div>
 </footer>
-<script src="run.js"></script>
 <script src="site.js"></script>
 </body>
 </html>
