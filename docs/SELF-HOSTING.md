@@ -26,6 +26,35 @@ Sign-up is off by default (`ALLOW_SIGNUP=false`), so only that first account can
 everyone else with invites (`POST /v1/members`). Set `ALLOW_SIGNUP=true` only if you deliberately
 want anyone who can reach the server to create their own account.
 
+### Your own domain with https
+
+On any server with Docker, such as a VPS from OVH, Hetzner or DigitalOcean:
+
+1. At the company you bought the domain from, add an `A` record from the domain to the server's IPv4 address. Add an `AAAA` record
+   only if the server answers on IPv6.
+2. Open ports 80 and 443 in the server's firewall. Leave 8080 and 3001 closed: Trace keeps them to the server itself.
+3. Install:
+
+   ```sh
+   git clone https://github.com/hiroksarker/trace.git && cd trace
+   ./install.sh --domain trace.example.com
+   ```
+
+Trace opens at `https://trace.example.com`. The `https` service (Caddy) gets the certificate from Let's Encrypt and renews it.
+If the page doesn't open, `docker compose logs https` says why, most often a domain that doesn't point at the server yet.
+
+For a Trace you already have, set these in `.env` and run `./install.sh`:
+
+```sh
+TRACE_DOMAIN=trace.example.com
+COMPOSE_PROFILES=https
+PUBLIC_URL=https://trace.example.com
+```
+
+**Already have a web server on ports 80 and 443?** Install with `--public-url https://trace.example.com` and let it pass the domain
+on to `http://127.0.0.1:8080`, WebSockets included. Trace then sees every visitor as one address, so the limit on sign-in tries
+is shared by everyone.
+
 ### Working offline needs https
 
 Trace works [without a connection](guide/offline.md) in an open tab on any address. To open it again after the browser was

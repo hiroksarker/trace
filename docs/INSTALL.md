@@ -97,6 +97,7 @@ If it stops part way, fix what it says and run it again. It continues from there
 | `--email`, `--name`, `--workspace` | Your account and team, without being asked. |
 | `--port 9000` | The port to open Trace on. |
 | `--lan` | Let other computers on your network open Trace. |
+| `--domain trace.example.com` | On a server: open Trace at this domain, with an https certificate made for you. [How](SELF-HOSTING.md#your-own-domain-with-https) |
 | `--public-url https://trace.example.com` | The address people open, when your own domain and HTTPS proxy sit in front. |
 | `--dir trace2` | Where to download the code, when the script runs on its own. |
 | `--yes` | Ask nothing. Without `--email` the account is `admin@trace.local`; without a password, one is made and shown once. |
@@ -128,7 +129,7 @@ changes their own password from the menu under their initials.
   `WEB_PORT=8080` in `.env` and run `./install.sh`. This address is plain http, so use it only on a network you trust.
 - **From anywhere, for a while:** `docker compose --profile share up -d` makes a public https address, shown in
   Security settings. `docker compose stop share` closes it.
-- **For good:** put a proxy with HTTPS in front of the port and set `PUBLIC_URL` in `.env` to that address.
+- **For good:** on a server, [use your own domain with HTTPS](SELF-HOSTING.md#your-own-domain-with-https).
 
 ### Email, sign-in with Google, Microsoft or SAML, and the rest
 

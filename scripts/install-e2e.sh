@@ -94,4 +94,13 @@ docker compose up -d --wait postgres
 docker compose exec -T postgres pg_restore -U trace -d trace < ../trace.dump
 ./install.sh --yes > ../restored.txt || { cat ../restored.txt; exit 1; }
 expect "a restored backup signs in" "$(login)" 200
+
+# Its own domain with https (docs/SELF-HOSTING.md). For localhost, Caddy signs the certificate itself.
+printf 'TRACE_DOMAIN=localhost\nCOMPOSE_PROFILES=https\n' >> .env
+./install.sh --yes > ../https.txt || { cat ../https.txt; exit 1; }
+url=https://localhost
+curl() { command curl -k --retry 10 --retry-all-errors --retry-delay 1 "$@"; }
+expect "it opens over https" "$(curl -s -o /dev/null -w '%{http_code}' "$url/")" 200
+expect "and signs in there" "$(login)" 200
+expect "and http goes to https" "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost/)" https://localhost/
 echo "install.sh works"

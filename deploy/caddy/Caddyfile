@@ -1,0 +1,8 @@
+# HTTPS for Trace on your own domain (the `https` service in docker-compose.yml).
+{$TRACE_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8083 {
+		# The visitor's real address, for the sign-in limit and the audit log. Replaces any they sent.
+		header_up X-Real-IP {remote_host}
+	}
+}

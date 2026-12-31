@@ -29,6 +29,8 @@ Install Trace with Docker.
   --port PORT          port to open Trace on    (default: the first free one from 8080)
   --lan                let other computers on your network open Trace (default: this computer only)
   --public-url URL     the address people open Trace at, when it is behind your own domain
+  --domain NAME        on a server: open Trace at https://NAME, with a certificate made for you
+                       (needs ports 80 and 443, and NAME pointing at this server)
   --dir DIR            where to put the code when it has to be downloaded (default: ./trace)
   --no-backup          don't copy the database before an update changes it
   --yes                ask nothing; use the options and defaults, and make a password
@@ -252,6 +254,13 @@ write_settings() {
   if [ "$LAN" = yes ] || ! chosen INGEST_PORT; then
     if [ "$web" = 3001 ]; then free_port 3002; else free_port 3001; fi
     set_setting INGEST_PORT "$BIND$FOUND"
+  fi
+  if [ -n "$DOMAIN" ]; then
+    for port in 80 443; do
+      port_is_free "$port" || die "port $port is already in use, and https for $DOMAIN needs it. If this server has a web server already, let it pass $DOMAIN on and use --public-url instead (docs/SELF-HOSTING.md)."
+    done
+    set_setting TRACE_DOMAIN "$DOMAIN"
+    set_setting COMPOSE_PROFILES https
   fi
   if [ -n "$PUBLIC_URL_OPTION" ]; then
     set_setting PUBLIC_URL "$PUBLIC_URL_OPTION"
@@ -505,18 +514,19 @@ finish() {
 }
 
 main() {
-  EMAIL="" NAME="" WORKSPACE="" PORT="" DIR="" PUBLIC_URL_OPTION="" LAN=no ASK=yes
+  EMAIL="" NAME="" WORKSPACE="" PORT="" DIR="" PUBLIC_URL_OPTION="" DOMAIN="" LAN=no ASK=yes
   PASSWORD=${TRACE_ADMIN_PASSWORD:-}
   CREATED=no MADE_PASSWORD=no NEW=no RESET="" BACKUP=yes
   while [ $# -gt 0 ]; do
     case $1 in
-      --email | --name | --workspace | --port | --dir | --public-url | --reset-password)
+      --email | --name | --workspace | --port | --domain | --dir | --public-url | --reset-password)
         [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value."
         case $1 in
           --email) EMAIL=$2 ;;
           --name) NAME=$2 ;;
           --workspace) WORKSPACE=$2 ;;
           --port) PORT=$2 ;;
+          --domain) DOMAIN=$2 ;;
           --dir) DIR=$2 ;;
           --reset-password) RESET=$2 ;;
           --public-url) PUBLIC_URL_OPTION=${2%/} ;;
@@ -530,11 +540,15 @@ main() {
     esac
   done
   case $PORT in *[!0-9]*) die "--port needs a number." ;; esac
+  if [ -n "$DOMAIN" ]; then
+    case $DOMAIN in *[!a-zA-Z0-9.-]* | [.-]* | *[.-]) die "--domain needs only a name, such as trace.example.com." ;; esac
+    PUBLIC_URL_OPTION=https://$DOMAIN
+  fi
   # No terminal to ask on (a script, CI): same as --yes.
   if [ "$ASK" = yes ] && ! (: < /dev/tty) 2>/dev/null; then ASK=no; fi
 
   # Settings come from .env only; Compose would let these win over it.
-  unset POSTGRES_PASSWORD MQTT_SERVICE_PASSWORD TRACE_SECRET_KEY ALLOW_SIGNUP WEB_PORT INGEST_PORT PUBLIC_URL \
+  unset POSTGRES_PASSWORD MQTT_SERVICE_PASSWORD TRACE_SECRET_KEY ALLOW_SIGNUP WEB_PORT INGEST_PORT PUBLIC_URL TRACE_DOMAIN \
     COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES
 
   check_docker
@@ -550,7 +564,7 @@ main() {
     # The broker no longer starts with the example's password. Only .env holds it, so a new one is safe to make.
     case $(setting MQTT_SERVICE_PASSWORD) in change-me*) (umask 077; set_setting MQTT_SERVICE_PASSWORD "$(random_hex 24)") ;; esac
     [ -z "$PORT$PUBLIC_URL_OPTION" ] && [ "$LAN" = no ] ||
-      say "(--port, --lan and --public-url only apply to a new install; change WEB_PORT and PUBLIC_URL in .env instead.)"
+      say "(--port, --lan, --domain and --public-url only apply to a new install; change WEB_PORT, TRACE_DOMAIN, COMPOSE_PROFILES and PUBLIC_URL in .env instead.)"
     PUBLIC_URL_OPTION=""
   fi
   start
