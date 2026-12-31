@@ -7,7 +7,7 @@ import type { Role } from '../auth/auth.guard.js';
 import type { RequestContext } from '../common/context.js';
 import { recordHistory } from '../common/history.js';
 import { formatRef, parseRef } from '../common/refs.js';
-import { sells } from '../core/licence.js';
+import { planOf } from '../core/licence.js';
 import { DbService, type Queryable } from '../db/db.service.js';
 import { projectByKey } from '../projects/projects.service.js';
 import { flipCount } from '../triage/classify.js';
@@ -357,10 +357,7 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
         `SELECT ${SCHEDULE}, s.name AS suite, p.key, p.workspace_id FROM suite_schedules h JOIN test_suites s ON s.id = h.suite_id JOIN projects p ON p.id = h.project_id
          WHERE h.enabled AND h.next_run_at <= now()
            AND NOT EXISTS (SELECT 1 FROM workspace_features f WHERE f.workspace_id = p.workspace_id AND f.feature = 'test-automation' AND NOT f.is_on)
-           -- Where features are sold, this one stops with the free month or the licence.
-           AND NOT ($1 AND EXISTS (SELECT 1 FROM workspaces w WHERE w.id = p.workspace_id AND greatest(w.trial_ends_at, w.licence_until) <= now()))
          ORDER BY h.next_run_at LIMIT 1 FOR UPDATE OF h SKIP LOCKED`,
-        [sells()],
       );
       const h = rows[0];
       if (!h) return null;
@@ -383,6 +380,10 @@ export class SuitesService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async start(h: ScheduleRow & { suite: string; key: string; workspace_id: string }): Promise<boolean> {
+    if (!(await planOf(this.db, h.workspace_id)).open) {
+      await this.note(h.id, 'Skipped: Test automation needs a licence.');
+      return false;
+    }
     const { rows: owner } = await this.db.query<{ role: Role; email: string }>('SELECT role, email FROM users WHERE id = $1 AND workspace_id = $2', [h.owner_id, h.workspace_id]);
     const access = owner[0] && (await accessFor(this.db, h.workspace_id, h.owner_id, h.key));
     if (!access?.permissions.includes('manage_runs')) {
