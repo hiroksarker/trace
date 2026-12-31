@@ -30,6 +30,16 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  jira-app:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/jira } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/jira/package-lock.json }
+      - run: npm ci
+      - run: npm test
+
   docs:
     # Links, pictures and the index of the documentation, and the website made from it.
     runs-on: ubuntu-latest
