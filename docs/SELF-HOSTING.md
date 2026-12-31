@@ -26,34 +26,31 @@ Sign-up is off by default (`ALLOW_SIGNUP=false`), so only that first account can
 everyone else with invites (`POST /v1/members`). Set `ALLOW_SIGNUP=true` only if you deliberately
 want anyone who can reach the server to create their own account.
 
-### Your own domain with https
+### Your own domain
 
-On any server with Docker, such as a VPS from OVH, Hetzner or DigitalOcean:
+For a domain that uses Cloudflare's nameservers. It opens no ports, so it also works on a server where another
+site already has ports 80 and 443.
 
-1. At the company you bought the domain from, add an `A` record from the domain to the server's IPv4 address. Add an `AAAA` record
-   only if the server answers on IPv6.
-2. Open ports 80 and 443 in the server's firewall. Leave 8080 and 3001 closed: Trace keeps them to the server itself.
-3. Install:
+1. In the Cloudflare dashboard, create a tunnel of type **Cloudflared**. Copy its token, the long text that starts with `eyJ`. You don't
+   need to run the command Cloudflare shows.
+2. Give the tunnel a public hostname: your domain, with the service `http://web:8082`. Cloudflare adds the DNS record.
+3. On the server:
 
    ```sh
    git clone https://github.com/hiroksarker/trace.git && cd trace
    ./install.sh --domain trace.example.com
    ```
 
-Trace opens at `https://trace.example.com`. The `https` service (Caddy) gets the certificate from Let's Encrypt and renews it.
-If the page doesn't open, `docker compose logs https` says why, most often a domain that doesn't point at the server yet.
+The token stays in `.env`: anyone who has it can answer for your domain. New accounts can't be made through the domain; invite
+people instead. If the page doesn't open, `docker compose logs domain` says why.
 
 For a Trace you already have, set these in `.env` and run `./install.sh`:
 
 ```sh
-TRACE_DOMAIN=trace.example.com
-COMPOSE_PROFILES=https
+CLOUDFLARE_TUNNEL_TOKEN=eyJ...
+COMPOSE_PROFILES=domain
 PUBLIC_URL=https://trace.example.com
 ```
-
-**Already have a web server on ports 80 and 443?** Install with `--public-url https://trace.example.com` and let it pass the domain
-on to `http://127.0.0.1:8080`, WebSockets included. Trace then sees every visitor as one address, so the limit on sign-in tries
-is shared by everyone.
 
 ### Working offline needs https
 

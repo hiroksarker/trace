@@ -29,8 +29,8 @@ Install Trace with Docker.
   --port PORT          port to open Trace on    (default: the first free one from 8080)
   --lan                let other computers on your network open Trace (default: this computer only)
   --public-url URL     the address people open Trace at, when it is behind your own domain
-  --domain NAME        on a server: open Trace at https://NAME, with a certificate made for you
-                       (needs ports 80 and 443, and NAME pointing at this server)
+  --domain NAME        open Trace at https://NAME through a Cloudflare Tunnel; asks for the tunnel's
+                       token, or set TRACE_TUNNEL_TOKEN (docs/SELF-HOSTING.md)
   --dir DIR            where to put the code when it has to be downloaded (default: ./trace)
   --no-backup          don't copy the database before an update changes it
   --yes                ask nothing; use the options and defaults, and make a password
@@ -209,6 +209,17 @@ ask_account() {
   choose_password
 }
 
+ask_tunnel() { # -> $TUNNEL_TOKEN
+  if [ "$ASK" = yes ] && [ -z "$TUNNEL_TOKEN" ]; then
+    ask_secret "Token of the Cloudflare Tunnel for $DOMAIN"
+    TUNNEL_TOKEN=$REPLY
+  fi
+  case $TUNNEL_TOKEN in
+    "") die "--domain needs the token of a Cloudflare Tunnel. docs/SELF-HOSTING.md says how to get one." ;;
+    *[!a-zA-Z0-9+/=_-]*) die "that isn't a tunnel token. Copy only the long text that starts with eyJ." ;;
+  esac
+}
+
 port_is_free() { # port_is_free ADDRESS:PORT, by asking Docker itself to open it
   if problem=$(docker run --rm -p "$1:80" --entrypoint true postgres:17-alpine 2>&1); then return 0; fi
   case $problem in
@@ -256,11 +267,8 @@ write_settings() {
     set_setting INGEST_PORT "$BIND$FOUND"
   fi
   if [ -n "$DOMAIN" ]; then
-    for port in 80 443; do
-      port_is_free "$port" || die "port $port is already in use, and https for $DOMAIN needs it. If this server has a web server already, let it pass $DOMAIN on and use --public-url instead (docs/SELF-HOSTING.md)."
-    done
-    set_setting TRACE_DOMAIN "$DOMAIN"
-    set_setting COMPOSE_PROFILES https
+    set_setting CLOUDFLARE_TUNNEL_TOKEN "$TUNNEL_TOKEN"
+    set_setting COMPOSE_PROFILES domain
   fi
   if [ -n "$PUBLIC_URL_OPTION" ]; then
     set_setting PUBLIC_URL "$PUBLIC_URL_OPTION"
@@ -515,6 +523,7 @@ finish() {
 
 main() {
   EMAIL="" NAME="" WORKSPACE="" PORT="" DIR="" PUBLIC_URL_OPTION="" DOMAIN="" LAN=no ASK=yes
+  TUNNEL_TOKEN=${TRACE_TUNNEL_TOKEN:-}
   PASSWORD=${TRACE_ADMIN_PASSWORD:-}
   CREATED=no MADE_PASSWORD=no NEW=no RESET="" BACKUP=yes
   while [ $# -gt 0 ]; do
@@ -540,15 +549,16 @@ main() {
     esac
   done
   case $PORT in *[!0-9]*) die "--port needs a number." ;; esac
+  # No terminal to ask on (a script, CI): same as --yes.
+  if [ "$ASK" = yes ] && ! (: < /dev/tty) 2>/dev/null; then ASK=no; fi
+
   if [ -n "$DOMAIN" ]; then
     case $DOMAIN in *[!a-zA-Z0-9.-]* | [.-]* | *[.-]) die "--domain needs only a name, such as trace.example.com." ;; esac
     PUBLIC_URL_OPTION=https://$DOMAIN
   fi
-  # No terminal to ask on (a script, CI): same as --yes.
-  if [ "$ASK" = yes ] && ! (: < /dev/tty) 2>/dev/null; then ASK=no; fi
 
   # Settings come from .env only; Compose would let these win over it.
-  unset POSTGRES_PASSWORD MQTT_SERVICE_PASSWORD TRACE_SECRET_KEY ALLOW_SIGNUP WEB_PORT INGEST_PORT PUBLIC_URL TRACE_DOMAIN \
+  unset POSTGRES_PASSWORD MQTT_SERVICE_PASSWORD TRACE_SECRET_KEY ALLOW_SIGNUP WEB_PORT INGEST_PORT PUBLIC_URL CLOUDFLARE_TUNNEL_TOKEN \
     COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES
 
   check_docker
@@ -558,13 +568,14 @@ main() {
   if [ "$HAS_DATA" = no ]; then
     NEW=yes
     ask_account
+    [ -z "$DOMAIN" ] || ask_tunnel
     write_settings
   else
     say "Found your install in $(pwd). Your settings and data stay as they are."
     # The broker no longer starts with the example's password. Only .env holds it, so a new one is safe to make.
     case $(setting MQTT_SERVICE_PASSWORD) in change-me*) (umask 077; set_setting MQTT_SERVICE_PASSWORD "$(random_hex 24)") ;; esac
     [ -z "$PORT$PUBLIC_URL_OPTION" ] && [ "$LAN" = no ] ||
-      say "(--port, --lan, --domain and --public-url only apply to a new install; change WEB_PORT, TRACE_DOMAIN, COMPOSE_PROFILES and PUBLIC_URL in .env instead.)"
+      say "(--port, --lan, --domain and --public-url only apply to a new install; change .env instead, see docs/SELF-HOSTING.md.)"
     PUBLIC_URL_OPTION=""
   fi
   start

@@ -15,7 +15,7 @@ in Postgres.
 | `PUBLIC_URL` | api, notifier | The address people open Trace at, such as `https://trace.example.com`. Used in links inside emails and chat messages, and for Google, Microsoft and SAML sign-in callbacks. Default `http://localhost:8080`. |
 | `ALLOW_SIGNUP` | api | `true` lets anyone create an account. With `false`, only the first account on a new server can sign up; everyone after that is invited, and only admins and owners can make more workspaces. Default `false`. |
 | `TRACE_SECRET_KEY` | api | 32+ random characters. Encrypts AI keys, Jira and TestRail credentials, app addresses, webhook secrets and two-step sign-in secrets at rest (AES-256-GCM). Leave it empty to turn AI, two-step sign-in and the Jira and TestRail connections off. If it changes, those credentials must be entered again, and people with two-step sign-in get in with a recovery code to set it up again. |
-| `TRACE_DOMAIN` | Compose | The domain the `https` service gets a certificate for. Used with `COMPOSE_PROFILES=https`. See [your own domain](SELF-HOSTING.md#your-own-domain-with-https). |
+| `CLOUDFLARE_TUNNEL_TOKEN` | Compose | Opens Trace on your own domain through a Cloudflare Tunnel. Used with `COMPOSE_PROFILES=domain`. See [your own domain](SELF-HOSTING.md#your-own-domain). |
 | `WEB_PORT` | Compose | Port the web app (and the API behind it) listens on. Default `8080`. |
 | `INGEST_PORT` | Compose | Port of the CI results service. Default `3001`. |
 

@@ -102,20 +102,6 @@ services:
     depends_on: [api, broker]
     restart: unless-stopped
 
-  # Your own domain with https, on a server: set TRACE_DOMAIN and COMPOSE_PROFILES=https in .env, or
-  # install with --domain. The certificate is made and renewed by itself. Needs ports 80 and 443.
-  https:
-    profiles: [https]
-    image: caddy:2-alpine
-    environment:
-      TRACE_DOMAIN: ${TRACE_DOMAIN:-localhost}
-    ports: ["80:80", "443:443", "443:443/udp"]
-    volumes:
-      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy:/data
-    depends_on: [web]
-    restart: unless-stopped
-
   # A secure public https address so GitHub can reach Trace running on your own computer, with no
   # account or setup: docker compose --profile tunnel up -d
   # It exposes only webhook addresses (/v1/hooks/...), never the app. Project settings, Repositories
@@ -138,6 +124,18 @@ services:
     depends_on: [web]
     restart: unless-stopped
 
+  # Your own domain, through a Cloudflare Tunnel: no open ports, and https is Cloudflare's. install.sh
+  # --domain sets it up, or put the tunnel's token and COMPOSE_PROFILES=domain in .env. In Cloudflare, the
+  # tunnel's public hostname must point to http://web:8082, which knows each visitor's real address.
+  domain:
+    profiles: [domain]
+    image: cloudflare/cloudflared:2026.10.4
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [web]
+    restart: unless-stopped
+
   # Runs plain-English browser tests. Make an agent token for a workspace, put it and the
   # workspace id in .env, then: docker compose --profile runner up -d
   runner:
@@ -156,5 +154,3 @@ services:
 
 volumes:
   pgdata:
-  # The https certificates. Losing it is harmless: they are made again.
-  caddy:
