@@ -1,3 +1,62 @@
+// The clips of Trace. Each plays while it is on screen, unless the visitor stopped it or prefers less motion.
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seen = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    target.dataset.seen = isIntersecting ? 'yes' : '';
+    follow(target);
+  }
+}, { threshold: 0.35 });
+function follow(video) {
+  const play = video.dataset.seen && !video.dataset.stopped;
+  if (play) video.play().catch(() => {}); else video.pause();
+  const button = video.nextElementSibling;
+  button.toggleAttribute('data-stopped', !!video.dataset.stopped);
+  button.setAttribute('aria-label', video.dataset.stopped ? 'Play the clip' : 'Pause the clip');
+}
+for (const video of document.querySelectorAll('.clip video')) {
+  video.controls = false;
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'pause' });
+  video.after(button);
+  if (still) video.dataset.stopped = 'yes';
+  button.addEventListener('click', () => {
+    video.dataset.stopped = video.dataset.stopped ? '' : 'yes';
+    follow(video);
+  });
+  follow(video);
+  seen.observe(video);
+}
+
+// The three clips at the top follow each other.
+const film = document.getElementById('film');
+const steps = [...document.querySelectorAll('[data-clip]')];
+const says = {
+  write: 'Three steps in plain English are typed into a new test in Trace, and the test is added',
+  run: film.getAttribute('aria-label'),
+  why: 'The path of a failed test in Trace, then its likely cause, its steps and the video of the moment it broke',
+};
+const current = () => steps.find((s) => s.getAttribute('aria-pressed') === 'true');
+function showClip(step) {
+  for (const s of steps) {
+    s.setAttribute('aria-pressed', s === step);
+    s.lastElementChild.style.transform = '';
+  }
+  const name = step.dataset.clip;
+  document.getElementById('stage').dataset.shows = name;
+  film.poster = `clips/${name}.webp`;
+  film.src = `clips/${name}.mp4`;
+  film.setAttribute('aria-label', says[name]);
+  follow(film);
+}
+for (const step of steps) step.addEventListener('click', () => {
+  film.dataset.stopped = '';
+  showClip(step);
+});
+film.addEventListener('ended', () => showClip(steps[(steps.indexOf(current()) + 1) % steps.length]));
+film.addEventListener('timeupdate', () => {
+  if (film.duration) current().lastElementChild.style.transform = `scaleX(${film.currentTime / film.duration})`;
+});
+document.getElementById('stage').dataset.shows = 'run';
+
 // The example release. Same rules as apps/api/src/releases/readiness.ts.
 const $ = (id) => document.getElementById(id);
 function score() {

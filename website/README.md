@@ -3,6 +3,9 @@
 Trace's website: one page of plain files in `public`, with no build step. To see it, run
 `python3 -m http.server -d website/public 8000` and open `http://localhost:8000`.
 
+The clips in `public/clips` are silent recordings of Trace testing a changed copy of `scripts/demo-shop.mjs`. Each has a `.webp` of the same name,
+shown until it plays.
+
 ## Put it online
 
 It runs on any server with Docker, through a Cloudflare Tunnel, so it opens no ports.
