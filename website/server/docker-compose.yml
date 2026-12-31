@@ -1,0 +1,24 @@
+# runtrace.dev on a server that has other things running: no open ports, and it can't take much of the machine.
+name: runtrace-site
+services:
+  site:
+    image: nginx:1.30-alpine-slim
+    volumes:
+      - ../public:/site:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 64m
+    cpus: 0.5
+    logging: &logs { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    restart: unless-stopped
+
+  # In Cloudflare, the tunnel's route for runtrace.dev has the service URL http://site:80.
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.4
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?run setup.sh}
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *logs
+    depends_on: [site]
+    restart: unless-stopped

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace: tickets, tests and a wiki in one app you host</title>
+<meta name="description" content="Trace keeps tickets, test management and a wiki together, and tells you if a release is ready to ship. Free, open source, and hosted by you.">
+<meta name="theme-color" content="#0b6e99">
+<link rel="canonical" href="https://runtrace.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://runtrace.dev/">
+<meta property="og:title" content="Trace: know if it's ready to ship">
+<meta property="og:description" content="Tickets, test management and a wiki in one app you host yourself. Free and open source.">
+<meta property="og:image" content="https://runtrace.dev/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="hero">
+  <header class="wrap top">
+    <a class="brand" href="/"><svg viewBox="130 200 260 165" aria-hidden="true"><path d="M148 316h54l34-94 41 122 34-68h53"/><circle cx="364" cy="276" r="22"/></svg>Trace</a>
+    <nav aria-label="Main">
+      <a href="#install">Install</a>
+      <a href="https://github.com/hiroksarker/trace/blob/main/docs/guide/README.md">Guide</a>
+      <a href="https://github.com/hiroksarker/trace">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap opening">
+    <div class="say">
+      <h1>Know if it’s ready to ship</h1>
+      <p>Trace keeps your tickets, tests and wiki in one app, so every release gets a score you can check. It’s free, open source, and runs on your own computer or server.</p>
+      <p class="do"><a class="button" href="#install">Install Trace</a><a href="https://github.com/hiroksarker/trace">See the code on GitHub</a></p>
+    </div>
+
+    <section class="ready" aria-labelledby="ready-title">
+      <h2 id="ready-title">Is Web shop 2.0 ready?</h2>
+      <p class="hint">An example release. Fix something and watch the score.</p>
+      <div class="verdict" aria-live="polite">
+        <output id="score">66</output>
+        <p><strong id="verdict">No-go</strong><span id="why">The score is under 80.</span></p>
+      </div>
+      <dl>
+        <div><dt>Criteria with a test</dt><dd><progress id="m-coverage" max="100" value="46" aria-hidden="true"></progress><span id="t-coverage">46%</span></dd></div>
+        <div><dt>Tests passing</dt><dd><progress id="m-passing" max="100" value="83" aria-hidden="true"></progress><span id="t-passing">83%</span></dd></div>
+        <div><dt>Bug health</dt><dd><progress id="m-bugs" max="100" value="70" aria-hidden="true"></progress><span id="t-bugs">70%</span></dd></div>
+      </dl>
+      <fieldset>
+        <legend>What’s in the way</legend>
+        <label><input type="checkbox" id="f-coverage"> Write tests for the 7 criteria without one</label>
+        <label><input type="checkbox" id="f-passing"> Fix the failing test</label>
+        <label><input type="checkbox" id="f-bugs"> Close the major bug</label>
+      </fieldset>
+    </section>
+  </main>
+  <svg class="line" viewBox="0 0 1600 220" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 170H560L640 30L735 205L800 110H1600"/></svg>
+</div>
+
+<section class="wrap look" aria-labelledby="look-title">
+  <h2 id="look-title">Follow one ticket all the way to the release</h2>
+  <p class="lead">SHOP-2 lets shoppers pay by card. Here it is at each step, in the same app.</p>
+  <div class="tabs" role="tablist" aria-label="Steps">
+    <button role="tab" id="tab-plan" aria-controls="p-plan" aria-selected="true">Write it down</button>
+    <button role="tab" id="tab-board" aria-controls="p-board" aria-selected="false" tabindex="-1">Build it</button>
+    <button role="tab" id="tab-test" aria-controls="p-test" aria-selected="false" tabindex="-1">Test it</button>
+    <button role="tab" id="tab-ship" aria-controls="p-ship" aria-selected="false" tabindex="-1">Decide</button>
+  </div>
+  <div role="tabpanel" id="p-plan" aria-labelledby="tab-plan">
+    <p>The wiki page links to the ticket and shows its status live. When the work moves on, the page says it may be out of date.</p>
+    <img src="img/docs-page.webp" width="1920" height="1200" alt="A wiki page of checkout requirements, with the live status of each linked ticket">
+  </div>
+  <div role="tabpanel" id="p-board" aria-labelledby="tab-board" hidden>
+    <p>Boards, backlogs, sprints and roadmaps work the way Jira teams expect, with your own statuses.</p>
+    <img src="img/board.webp" width="1920" height="1200" alt="A sprint board with five columns. SHOP-2, Pay by card at checkout, is in review" loading="lazy">
+  </div>
+  <div role="tabpanel" id="p-test" aria-labelledby="tab-test" hidden>
+    <p>Run cases by hand, send results from CI, or write steps in plain English for a browser to follow. A failed test files its bug in one click.</p>
+    <img src="img/test-run.webp" width="1920" height="1200" alt="A test run at 40% passed, open on a failed test for SHOP-2" loading="lazy">
+  </div>
+  <div role="tabpanel" id="p-ship" aria-labelledby="tab-ship" hidden>
+    <p>The release page adds it all up: a score, go or no-go, and the reasons.</p>
+    <img src="img/release-readiness.webp" width="1920" height="1200" alt="Release 2.0 with a score of 66, a no-go, and the reasons for it" loading="lazy">
+  </div>
+</section>
+
+<section class="facts" aria-labelledby="facts-title">
+  <div class="wrap">
+    <h2 id="facts-title">Yours to run</h2>
+    <dl>
+      <div><dt>Price</dt><dd>Free, with every feature. The licence is AGPL-3.0.</dd></div>
+      <div><dt>Where your data is</dt><dd>On your own computer or server. No outside account is needed.</dd></div>
+      <div><dt>Size</dt><dd>26 MB, and about 100 MB of memory when idle, database included.</dd></div>
+      <div><dt>Moving in</dt><dd>Imports from Jira, TestRail and Confluence.</dd></div>
+      <div><dt>Without a connection</dt><dd>Keep working in the browser. Your changes are sent when you’re back.</dd></div>
+      <div><dt>AI</dt><dd>Optional, with your own Claude key. A person accepts everything it writes.</dd></div>
+      <div><dt>Coding agents</dt><dd>Claude Code and Cursor can take tickets and record test results over MCP.</dd></div>
+      <div><dt>How finished it is</dt><dd>Early, at version 0.1, and moving fast.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap install" id="install" aria-labelledby="install-title">
+  <h2 id="install-title">Install Trace</h2>
+  <div class="ways">
+    <div>
+      <h3>With Docker</h3>
+      <p>On Linux, macOS, or Windows with WSL. The script asks for your email and a password, then prints the address to open.</p>
+      <div class="code"><pre><code id="cmd">git clone https://github.com/hiroksarker/trace.git
+cd trace
+./install.sh</code></pre><button type="button" id="copy">Copy</button></div>
+      <p><a href="https://github.com/hiroksarker/trace/blob/main/docs/INSTALL.md">Read the install guide</a></p>
+    </div>
+    <div>
+      <h3>On a Mac, without Docker</h3>
+      <p>The whole of Trace in one app, for Apple silicon and macOS 13 or later.</p>
+      <p><a class="button" href="https://github.com/hiroksarker/trace/releases/download/mac-v0.4.0/Trace-0.4.0.dmg">Download for Mac (48 MB)</a></p>
+      <p>It isn’t signed by Apple yet, so macOS stops it the first time. Choose Open Anyway in System Settings, under Privacy &amp; Security.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/hiroksarker/trace">GitHub</a> <a href="https://github.com/hiroksarker/trace/blob/main/docs/FAQ.md">Questions</a> <a href="https://github.com/hiroksarker/trace/blob/main/SECURITY.md">Security</a> <a href="https://github.com/hiroksarker/trace/blob/main/LICENSE">Licence</a></p>
+    <p>The people, tickets and shop in the pictures are made up. Jira, Confluence, TestRail and Claude are names of their owners, who have no part in Trace.</p>
+  </div>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

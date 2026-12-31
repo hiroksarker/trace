@@ -3,6 +3,7 @@
 <p align="center"><b>Plan the work. Prove it works. Ship with confidence.</b><br>
 Tickets, test management and a wiki in one app you host yourself. Free, open source, 26 MB.</p>
 <p align="center">
+  <a href="https://runtrace.dev"><b>runtrace.dev</b></a> ·
   <a href="docs/INSTALL.md">Install</a> ·
   <a href="docs/guide/README.md">Guide with pictures</a> ·
   <a href="docs/FAQ.md">Questions</a> ·
