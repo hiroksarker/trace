@@ -1,4 +1,4 @@
-import { Body, Controller, createParamDecorator, Delete, type ExecutionContext, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, createParamDecorator, Delete, type ExecutionContext, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import type { AccessRequest } from '../access/access.guard.js';
 import { Perm } from '../access/permissions.js';
 import { PlanDraftsService } from './drafts.service.js';
@@ -11,8 +11,9 @@ import { PlanService, type PlanCaller } from './plan.service.js';
 const Caller = createParamDecorator((_: unknown, context: ExecutionContext): PlanCaller => {
   const req = context.switchToHttp().getRequest<AccessRequest>();
   const { membership, principal } = req.auth!;
+  if (!membership) throw new BadRequestException('send the x-trace-workspace header');
   return {
-    workspaceId: membership!.workspaceId, userId: membership!.userId, role: membership!.role, actor: principal.actor,
+    workspaceId: membership.workspaceId, userId: membership.userId, role: membership.role, actor: principal.actor,
     permissions: req.projectAccess?.[String(req.params.key).toUpperCase()]?.permissions ?? [],
   };
 });

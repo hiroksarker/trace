@@ -7,6 +7,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { startTrial } from '../core/licence.js';
 import { DbService, type Queryable } from '../db/db.service.js';
 import type { RequestContext } from '../common/context.js';
 import type { Principal, Role } from './auth.guard.js';
@@ -243,6 +244,8 @@ export class AuthService {
       `INSERT INTO users (workspace_id, account_id, email, name, role) VALUES ($1, $2, $3, $4, 'owner') RETURNING id`,
       [ws[0].id, account.id, account.email, account.name],
     );
+    // At once, while its owner is known: a new workspace doesn't bring a second free month.
+    await startTrial(db, ws[0].id);
     return { ...ws[0], role: 'owner', user_id: member[0].id };
   }
 

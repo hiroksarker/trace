@@ -1,8 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import type { RequestContext } from '../common/context.js';
 import { allFeatures } from '../core/engine.js';
-import { type Licence, type Plan, planOf, readLicence, sells } from '../core/licence.js';
+import { type Licence, type Plan, planOf, readLicence, sells, signingKeys } from '../core/licence.js';
 import { DbService } from '../db/db.service.js';
 
 export interface LicenceState extends Plan {
@@ -15,11 +15,16 @@ export interface LicenceState extends Plan {
 }
 
 @Injectable()
-export class LicenceService {
+export class LicenceService implements OnModuleInit {
   constructor(
     private readonly db: DbService,
     private readonly audit: AuditService,
   ) {}
+
+  /** Says at start whether this Trace sells licences, and refuses to start on a key it can't read. */
+  onModuleInit() {
+    if (sells()) new Logger('Licence').log(`Paid features need a licence after the free month (${signingKeys().length} signing key${signingKeys().length === 1 ? '' : 's'})`);
+  }
 
   async get(ctx: RequestContext): Promise<LicenceState> {
     const plan = await planOf(this.db, ctx.workspaceId);
@@ -33,6 +38,10 @@ export class LicenceService {
       licence = readLicence(key, ctx.workspaceId);
     } catch (err) {
       throw new BadRequestException((err as Error).message);
+    }
+    const now = await planOf(this.db, ctx.workspaceId);
+    if (now.licenceUntil && new Date(licence.until) < now.licenceUntil) {
+      throw new BadRequestException(`this workspace already has a licence that lasts longer, until ${now.licenceUntil.toISOString().slice(0, 10)}`);
     }
     await this.db.tx(async (tx) => {
       await tx.query('UPDATE workspaces SET licence = $2, licence_until = $3 WHERE id = $1', [ctx.workspaceId, key.replace(/\s+/g, ''), licence.until]);

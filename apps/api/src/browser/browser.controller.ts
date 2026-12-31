@@ -5,6 +5,7 @@ import {
   ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, IsUrl, Length, Matches, Max, Min, ValidateNested,
 } from 'class-validator';
 import { Ctx, type RequestContext } from '../common/context.js';
+import { PaidWith } from '../core/feature.guard.js';
 import { FailuresService } from './failures.service.js';
 import { MOVE_KINDS, type MoveKind } from './run-map.js';
 import { RunMapService } from './run-map.service.js';
@@ -144,18 +145,21 @@ export class BrowserController {
   }
 
   @Perm('manage_runs')
+  @PaidWith('test-automation')
   @Post('projects/:key/environments')
   addEnvironment(@Ctx() ctx: RequestContext, @Param('key') key: string, @Body() dto: EnvironmentDto) {
     return this.browser.saveEnvironment(ctx, key, dto);
   }
 
   @Perm('manage_runs')
+  @PaidWith('test-automation')
   @Put('projects/:key/environments/:id')
   changeEnvironment(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: EnvironmentDto) {
     return this.browser.saveEnvironment(ctx, key, dto, id);
   }
 
   @Perm('manage_runs')
+  @PaidWith('test-automation')
   @Delete('projects/:key/environments/:id')
   deleteEnvironment(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.browser.deleteEnvironment(ctx, key, id);
@@ -202,17 +206,20 @@ export class BrowserController {
   }
 
   /** Every page tests compare, those that wait for a person first. */
+  @PaidWith('test-automation')
   @Get('projects/:key/pictures')
   listPictures(@Ctx() ctx: RequestContext, @Param('key') key: string) {
     return this.pictures.list(ctx, key);
   }
 
+  @PaidWith('test-automation')
   @Get('projects/:key/pictures/:id')
   picture(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.pictures.one(ctx, key, id);
   }
 
   /** The picture itself: `approved`, or the `latest` one that differs from it. */
+  @PaidWith('test-automation')
   @Get('projects/:key/pictures/:id/:which')
   async pictureFile(
     @Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string,
@@ -225,6 +232,7 @@ export class BrowserController {
 
   /** The page should look like this from now on. */
   @Perm('manage_tests')
+  @PaidWith('test-automation')
   @Post('projects/:key/pictures/:id/approve')
   approvePicture(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecidePictureDto) {
     return this.pictures.decide(ctx, key, id, dto.version, true);
@@ -232,12 +240,14 @@ export class BrowserController {
 
   /** The change is a mistake in the app: the approved picture stays, and the test goes on failing until the page matches it. */
   @Perm('manage_tests')
+  @PaidWith('test-automation')
   @Post('projects/:key/pictures/:id/bug')
   pictureIsBug(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: DecidePictureDto) {
     return this.pictures.decide(ctx, key, id, dto.version, false);
   }
 
   @Perm('manage_tests')
+  @PaidWith('test-automation')
   @Delete('projects/:key/pictures/:id')
   removePicture(@Ctx() ctx: RequestContext, @Param('key') key: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.pictures.remove(ctx, key, id);
