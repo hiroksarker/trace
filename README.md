@@ -344,7 +344,6 @@ and deployment.
 | [Installing Trace](docs/INSTALL.md) | A fresh install with one script, teammates, updates, backups, troubleshooting |
 | [Self-hosting](docs/SELF-HOSTING.md) | Docker Compose, Kubernetes (Helm), air-gapped installs, Google, Microsoft and SAML sign-in |
 | [Configuration](docs/CONFIGURATION.md) | Every setting |
-| [Licences](docs/LICENCES.md) | Only for a hosted Trace that charges for some features. One you host yourself is free |
 | [The `trace` command and AI agents](docs/CLI.md) | Install it, sign in, daily work, CI, Claude Code and Cursor |
 | [For AI agents](AGENTS.md) | The page to give to an agent: how to work in Trace, and in its code |
 | [Command and tool reference](docs/reference/CLI.md) | Every command and MCP tool |

@@ -10,6 +10,5 @@ export default defineFeature({
   optional: {
     name: 'Project plan',
     about: 'The project plan, its registers and the budget.',
-    paid: true,
   },
 });

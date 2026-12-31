@@ -4,16 +4,3 @@
 .features-list li + li { border-top: 1px solid var(--line-2); }
 .features-list .switch-input { flex: none; margin-top: 2px; }
 .features-list label { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
-.paid-tag { margin-left: 8px; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 600; background: var(--brand-soft); color: var(--brand); }
-.licence-box { margin: 16px 0 0; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; }
-.licence-box h3 { margin: 0 0 6px; font-size: 14px; }
-.licence-box p { margin: 0 0 8px; font-size: 13.5px; }
-.licence-box a { color: var(--brand); font-size: 13px; }
-.licence-id { overflow-wrap: anywhere; }
-.licence-box form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.licence-box input { flex: 1 1 260px; min-width: 0; }
-.upgrade > p { max-width: 520px; margin: 0; }
-.upgrade-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
-.ends-soon { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: #fff7d6; color: #533f04; font-size: 13px; }
-.upgrade a.button { display: inline-block; padding: 6px 14px; border-radius: 6px; background: var(--brand); color: #fff; font-weight: 600; font-size: 13px; text-decoration: none; }
-.side-lock { margin-left: auto; opacity: .65; }

@@ -14,6 +14,5 @@ export default defineFeature({
   optional: {
     name: 'Test automation',
     about: 'Suites of browser and API tests that run on a schedule, tests from your own code, a test plan made from the code, tests drafted by exploring an app, and steps that find a renamed button again.',
-    paid: true,
   },
 });

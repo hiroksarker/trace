@@ -9,6 +9,5 @@ export default defineFeature({
   optional: {
     name: 'AI quality',
     about: 'Evaluations of your own AI features and the gate they must pass, with what Trace’s AI used.',
-    paid: true,
   },
 });
