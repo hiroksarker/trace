@@ -547,6 +547,8 @@ main() {
     write_settings
   else
     say "Found your install in $(pwd). Your settings and data stay as they are."
+    # The broker no longer starts with the example's password. Only .env holds it, so a new one is safe to make.
+    case $(setting MQTT_SERVICE_PASSWORD) in change-me*) (umask 077; set_setting MQTT_SERVICE_PASSWORD "$(random_hex 24)") ;; esac
     [ -z "$PORT$PUBLIC_URL_OPTION" ] && [ "$LAN" = no ] ||
       say "(--port, --lan and --public-url only apply to a new install; change WEB_PORT and PUBLIC_URL in .env instead.)"
     PUBLIC_URL_OPTION=""

@@ -89,8 +89,8 @@ export class AuthService {
     const { rows } = await this.db.query('SELECT id, email, name, password_hash FROM accounts WHERE email = $1', [
       email.toLowerCase(),
     ]);
-    // Same message and similar work whether or not the account exists.
-    const ok = await verifyPassword(password, rows[0]?.password_hash ?? 'scrypt$16384$8$1$AAAA$AAAA');
+    // Same message and similar work whether or not the account exists, or has a password.
+    const ok = await verifyPassword(password, rows[0]?.password_hash);
     if (!rows[0] || !ok) {
       // Only known accounts are logged: their workspaces' admins can see repeated failures.
       if (rows[0]) await this.audit.record({ accountId: rows[0].id, actor: rows[0].email, action: 'auth.login_failed' });

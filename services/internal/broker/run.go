@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,8 +29,8 @@ func Run() {
 	defer db.Close()
 
 	user, pass := os.Getenv("MQTT_SERVICE_USERNAME"), os.Getenv("MQTT_SERVICE_PASSWORD")
-	if user == "" || len(pass) < 16 {
-		slog.Error("set MQTT_SERVICE_USERNAME and an MQTT_SERVICE_PASSWORD of at least 16 characters")
+	if user == "" || !strongEnough(pass) {
+		slog.Error("set MQTT_SERVICE_USERNAME and an MQTT_SERVICE_PASSWORD of at least 16 characters, not the one from an example")
 		os.Exit(1)
 	}
 
@@ -63,4 +64,10 @@ func Run() {
 	go auth.Recheck(ctx, every)
 	<-ctx.Done()
 	server.Close()
+}
+
+// strongEnough refuses a short service password, and the one .env.example once had: anyone can read that
+// one, and whoever signs in with it hears and sends every live update.
+func strongEnough(password string) bool {
+	return len(password) >= 16 && !strings.HasPrefix(password, "change-me")
 }

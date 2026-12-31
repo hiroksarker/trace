@@ -14,7 +14,7 @@ troubleshooting.
 ### By hand
 
 ```sh
-cp .env.example .env    # set POSTGRES_PASSWORD, MQTT_SERVICE_PASSWORD and, for AI, TRACE_SECRET_KEY
+cp .env.example .env    # fill in POSTGRES_PASSWORD, MQTT_SERVICE_PASSWORD (16+ characters) and, for AI, TRACE_SECRET_KEY
 docker compose up -d --build
 # create the first account and workspace
 curl -X POST http://localhost:8080/v1/auth/signup -H 'content-type: application/json' \
