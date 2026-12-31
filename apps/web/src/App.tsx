@@ -3,8 +3,7 @@ import type { MqttClient } from 'mqtt';
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Boundary } from './engine/Boundary';
 import type { PageContext, ProjectPageContext, View } from './engine/define';
-import { isGlobalView, lockedBy, pageOf, turnedOff } from './engine/pages';
-import { EndsSoon, Upgrade } from './features/Upgrade';
+import { isGlobalView, pageOf, turnedOff } from './engine/pages';
 import * as offline from './offline/client';
 import { bring } from './offline/download';
 import { useNotifications } from './Notifications';
@@ -859,13 +858,11 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
         </div>
       );
     }
-    const locked = lockedBy(page, features);
-    if (locked) return <Upgrade api={api} feature={locked} admin={admin} onLicence={() => go('features')} />;
     let content: ReactNode;
     if (page.scope === 'workspace') content = page.render(context);
     else if (project && page.render && (!page.when || page.when(project))) content = page.render({ ...context, project } satisfies ProjectPageContext);
     // A new key for each page and project, so nothing carries over from the last one, a crash included.
-    return <Boundary key={`${view}:${page.scope === 'workspace' ? workspace : key}`} what={page.title}><EndsSoon feature={features.find((f) => f.id === page.feature)} />{content}</Boundary>;
+    return <Boundary key={`${view}:${page.scope === 'workspace' ? workspace : key}`} what={page.title}>{content}</Boundary>;
   };
 
   const signOut = () => void api.logout().catch(() => {}).then(() => offline.forget(true)).then(() => localStorage.removeItem('trace.account')).then(onSignOut);

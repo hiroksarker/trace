@@ -9,6 +9,5 @@ export default defineFeature({
   optional: {
     name: 'Sprint reports',
     about: 'Each team’s sprint report. Reports are still kept when a sprint closes, so none is missing if you turn this on again.',
-    paid: true,
   },
 });

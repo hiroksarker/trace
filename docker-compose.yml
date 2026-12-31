@@ -47,9 +47,6 @@ services:
       JIRA_EXTRA_HOSTS: ${JIRA_EXTRA_HOSTS:-}
       TESTRAIL_EXTRA_HOSTS: ${TESTRAIL_EXTRA_HOSTS:-}
       TRACE_SYNC_BATCH: ${TRACE_SYNC_BATCH:-}
-      # Only for a hosted Trace that sells licences (docs/LICENCES.md). Leave empty and every feature is free.
-      TRACE_LICENCE_PUBLIC_KEY: ${TRACE_LICENCE_PUBLIC_KEY:-}
-      TRACE_LICENCE_BUY_AT: ${TRACE_LICENCE_BUY_AT:-}
       # Apps (Slack, webhooks) may send to these hosts inside your network too.
       WEBHOOK_EXTRA_HOSTS: ${WEBHOOK_EXTRA_HOSTS:-}
       # Only tells people whether email is on; the notifier sends it.

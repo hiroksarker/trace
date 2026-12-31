@@ -31,10 +31,6 @@ export const isGlobalView = (view: View) => pageOf(view)?.scope === 'workspace';
 export const turnedOff = (page: Page, features: FeatureSwitch[]): FeatureSwitch | undefined =>
   page.feature ? features.find((f) => f.id === page.feature && !f.on) : undefined;
 
-/** The paid feature a page belongs to, when the free month and any licence have ended. It stays in the menus. */
-export const lockedBy = (page: Page, features: FeatureSwitch[]): FeatureSwitch | undefined =>
-  page.feature ? features.find((f) => f.id === page.feature && f.on && f.locked) : undefined;
-
 /** The pages this person can open now. */
 export const pagesFor = (pages: Page[], who: { project: Project | null; admin: boolean; features: FeatureSwitch[]; ownerOfServer?: boolean }): Page[] =>
   pages.filter(

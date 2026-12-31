@@ -10,8 +10,7 @@ Short answers, with a link to the long one.
 
 ## Before you start
 
-**What does it cost?** Nothing. Every feature is free to host yourself, online or offline, under the [AGPL-3.0](../LICENSE). Someone who hosts Trace for
-others may charge for [some features](LICENCES.md).
+**What does it cost?** Nothing. Every feature is free to host yourself, under the [AGPL-3.0](../LICENSE).
 
 **What do I need?** One computer with Docker, or a Mac with Apple silicon and the [Mac app](MAC-APP.md), which needs no Docker. Trace is 26 MB and idles in about 100 MB of memory, database included
 ([how it was measured](SELF-HOSTING.md#how-much-room-it-takes)).

@@ -39,7 +39,7 @@ If you host Trace for others, people can sign up by themselves and you decide wh
 
 ![Access requests: approve or refuse each person](../images/guide/access-requests.webp)
 
-Approving makes a workspace of their own, which you can't see into. If you sell [licences](../LICENCES.md), their free month starts then.
+Approving makes a workspace of their own, which you can't see into.
 You can still approve someone you refused.
 
 **Only the server's first account decides,** the one made when Trace was installed, and only when signed in, not with a token. Turn on
@@ -155,9 +155,6 @@ keep theirs, clear the box **Also end the tokens I made for scripts and CI**. Le
 
 **Nothing is deleted.** Turn it on again and everything is there. Use it to keep the menus short, or to stop a feature that
 is causing trouble without waiting for a new version. [The core engine](../ENGINE.md) explains how it works.
-
-On a hosted Trace, some features are marked **Paid**: free for the first month, then they need a [licence](../LICENCES.md), which an admin
-pastes on this page. A Trace you host yourself has no paid features.
 
 ## Tokens for scripts and agents
 

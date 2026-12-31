@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 465 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 463 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -430,15 +430,6 @@ them, with examples.
 | GET | `/v1/projects/:key/issue-types` | `browse` | Get: issue types |  |
 | PUT | `/v1/projects/:key/issue-types` | `administer` | Set: issue types | Body: `types`, `moves?` |
 
-## licence/licence
-
-[`apps/api/src/licence/licence.controller.ts`](../../apps/api/src/licence/licence.controller.ts)
-
-| Method | Path | Needs | Does | Takes |
-| --- | --- | --- | --- | --- |
-| GET | `/v1/licence` | viewer | Which features are paid, and until when they work here. |  |
-| PUT | `/v1/licence` | admin | Adds a licence key, which opens the paid features until its end date. | Body: `key` |
-
 ## notifications/notifications
 
 [`apps/api/src/notifications/notifications.controller.ts`](../../apps/api/src/notifications/notifications.controller.ts)
@@ -601,7 +592,7 @@ them, with examples.
 | GET | `/v1/access-request` | viewer | Your own request, and whether you decide on other people's and how many wait. |  |
 | POST | `/v1/access-request` | member | Asks for a workspace, for an account that is in none. | Body: `workspaceName`, `note?` |
 | GET | `/v1/access-requests` | viewer | Everyone who asked. Only for the server's owner, its first account. |  |
-| POST | `/v1/access-requests/:accountId/approve` | member | Makes their workspace, which starts the free month, and emails them. |  |
+| POST | `/v1/access-requests/:accountId/approve` | member | Makes their workspace and emails them. |  |
 | POST | `/v1/access-requests/:accountId/refuse` | member | Refuse: refuse |  |
 
 ## sprint-reports/sprint-reports

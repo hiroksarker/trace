@@ -68,7 +68,7 @@ export class SignupController {
     return this.signup.list(me);
   }
 
-  /** Makes their workspace, which starts the free month, and emails them. */
+  /** Makes their workspace and emails them. */
   @Post('access-requests/:accountId/approve') @HttpCode(200)
   approve(@Me() me: Principal, @Param('accountId', new ParseUUIDPipe()) accountId: string) {
     return this.signup.decide(me, accountId, true);

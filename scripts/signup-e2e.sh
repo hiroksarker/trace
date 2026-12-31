@@ -13,7 +13,6 @@ db="${base%/*}/$name"
 psql -q "$base" -c "CREATE DATABASE $name"
 log=$(mktemp)
 (cd "$here/../apps/api" && exec env PORT="$port" DATABASE_URL="$db" ALLOW_SIGNUP=approval SMTP_URL=smtp://localhost:1 PUBLIC_URL=https://trace.example.com \
-  TRACE_LICENCE_PUBLIC_KEY="$(node -e 'console.log(require("crypto").generateKeyPairSync("ed25519").publicKey.export({format:"der",type:"spki"}).toString("base64"))')" \
   node dist/main.js > "$log" 2>&1) &
 api=$!
 done_with() { kill "$api" 2>/dev/null || true; wait "$api" 2>/dev/null || true; psql -q "$base" -c "DROP DATABASE IF EXISTS $name WITH (FORCE)"; }
@@ -75,7 +74,6 @@ expect "the owner can't see into her workspace" "$(body GET /me | jq '.workspace
 
 TOKEN=$NINA
 expect "she owns her workspace" "$(body GET /me | jq -r '.workspaces[0] | "\(.name) \(.role)"')" "Nina Ltd owner"
-expect "her free month starts on approval, not with the owner's" "$(sql "SELECT trial_ends_at > now() + interval '27 days' FROM workspaces WHERE name = 'Nina Ltd'")" t
 expect "she still can't approve anyone" "$(status GET /access-requests)" 403
 
 sql "INSERT INTO signups (email, token_hash, expires_at) SELECT 'x' || n || '@example.com', 'x' || n, now() FROM generate_series(1, 100) n"

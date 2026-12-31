@@ -17,8 +17,6 @@ export interface Feature {
     about: string;
     /** New work can start switched off, so an update changes nothing until an admin asks for it. */
     startsOff?: boolean;
-    /** On a hosted Trace, free for a workspace's first month, then it needs a licence. See docs/LICENCES.md. */
-    paid?: boolean;
   };
 }
 
