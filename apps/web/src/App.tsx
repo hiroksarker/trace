@@ -545,10 +545,15 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
 
   // On a hosted Trace, one person approves the sign-ups.
   const [ownerOfServer, setOwnerOfServer] = useState(false);
+  const [asking, setAsking] = useState(0);
   useEffect(() => {
     if (!me?.workspaces.length) return;
-    api.accessRequest().then((a) => setOwnerOfServer(a.decides), () => {});
-  }, [api, me]);
+    const look = () => api.accessRequest().then((a) => (setOwnerOfServer(a.decides), setAsking(a.waiting)), () => {});
+    void look();
+    // Only the one who decides hears of new requests, so nobody else keeps asking.
+    const timer = ownerOfServer ? setInterval(look, 60_000) : undefined;
+    return () => clearInterval(timer);
+  }, [api, me, view, ownerOfServer]);
 
   // Once per workspace: land on the start page the person picked.
   useEffect(() => {
@@ -923,6 +928,7 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
       onOpenDashboard={openDashboard}
       features={features}
       ownerOfServer={ownerOfServer}
+      asking={asking}
       onCreated={(item, open) => {
         load();
         if (open) setOpen(item.ref);

@@ -93,6 +93,7 @@ export function Shell({
   notes,
   features,
   ownerOfServer,
+  asking,
   title,
   children,
 }: {
@@ -119,6 +120,8 @@ export function Shell({
   features: FeatureSwitch[];
   /** Whether they approve sign-ups on this server. */
   ownerOfServer: boolean;
+  /** How many people wait for that. */
+  asking: number;
   /** Overrides the page title, such as the open board's name. */
   title?: string;
   children: ReactNode;
@@ -294,12 +297,17 @@ export function Shell({
             <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
           </button>
         </form>
+        {ownerOfServer && asking > 0 && view !== 'access-requests' && (
+          <button className="menu-button asking" onClick={() => onView('access-requests')}>
+            Approve <span className="nav-badge">{asking}</span>
+          </button>
+        )}
         <NotificationBell api={api} notes={notes} onOpenItem={onOpenItem} onOpenRelease={onOpenRelease} onSeeAll={() => onView('notifications')} />
         <Menu label={<OfflineBadge live={live} />} className="icon-menu right off-menu">
           {() => <OfflinePanel live={live} workspace={workspace} projectKey={projectKey} projectName={project?.name ?? projectKey} />}
         </Menu>
         {admin && (
-          <Menu label={<Icon name="gear" />} className="icon-menu">
+          <Menu label={<Icon name="gear" />} className="icon-menu right">
             {(close) => (
               <>
                 <div className="menu-title">Settings</div>

@@ -138,7 +138,9 @@ export class SignupService {
       'SELECT workspace_name AS "workspaceName", status, created_at AS "createdAt" FROM access_requests WHERE account_id = $1',
       [me.accountId],
     );
-    return { asks: signupMode() === 'approval', decides: await this.decides(me), request: rows[0] ?? null };
+    const decides = await this.decides(me);
+    const waiting = decides ? (await this.db.query(`SELECT count(*)::int AS n FROM access_requests WHERE status = 'waiting'`)).rows[0].n : 0;
+    return { asks: signupMode() === 'approval', decides, waiting: waiting as number, request: rows[0] ?? null };
   }
 
   private async needOwner(me: Principal) {

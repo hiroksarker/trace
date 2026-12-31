@@ -65,6 +65,7 @@ expect "nor approve herself" "$(status POST "/access-requests/$ID/approve")" 403
 expect "nor ask twice" "$(status POST /access-request '{"workspaceName":"Again"}')" 409
 
 TOKEN=$OWNER
+expect "the owner is told one is waiting, and she isn't" "$(body GET /access-request | jq .waiting) $(TOKEN=$NINA body GET /access-request | jq .waiting)" "1 0"
 PAT=$(body POST /tokens '{"name":"script","kind":"personal"}' | jq -r .token)
 expect "a token of the owner's can't approve" "$(TOKEN=$PAT status POST "/access-requests/$ID/approve")" 403
 expect "the owner sees the request" "$(body GET /access-requests | jq -r '.[0] | "\(.email) \(.workspaceName) \(.note)"')" "nina@example.com Nina Ltd To test our shop"
