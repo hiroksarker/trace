@@ -29,7 +29,7 @@ const MENU = {
   'Test': guide('test-cases test-runs browser-tests reports qa-practice'),
   'Write and find': guide('docs search-and-dashboards shortcuts offline offline-and-online'),
   'Connect': [...guide('ai github apps-and-automation imports copy-a-project'), 'docs/CLI.md', 'AGENTS.md', 'docs/API.md'],
-  'Run it': [...guide('project-settings people-and-security'), 'docs/MAC-APP.md', 'docs/SELF-HOSTING.md', 'docs/CONFIGURATION.md'],
+  'Run it': [...guide('project-settings people-and-security'), 'docs/MAC-APP.md', 'docs/SELF-HOSTING.md', 'docs/CONFIGURATION.md', 'docs/LICENCES.md'],
   'Build it': ['docs/CONTRIBUTING.md', 'docs/DEVELOPMENT.md', 'docs/ARCHITECTURE.md', 'docs/ENGINE.md', 'docs/reference/CLI.md', 'docs/reference/ENDPOINTS.md', 'docs/reference/DATABASE.md'],
   'More': [],
 };

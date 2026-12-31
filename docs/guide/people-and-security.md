@@ -131,6 +131,9 @@ keep theirs, clear the box **Also end the tokens I made for scripts and CI**. Le
 **Nothing is deleted.** Turn it on again and everything is there. Use it to keep the menus short, or to stop a feature that
 is causing trouble without waiting for a new version. [The core engine](../ENGINE.md) explains how it works.
 
+On a hosted Trace, some features are marked **Paid**: free for the first month, then they need a [licence](../LICENCES.md), which an admin
+pastes on this page. A Trace you host yourself has no paid features.
+
 ## Tokens for scripts and agents
 
 A **personal** token acts as you. An **agent** token belongs to one workspace, and its changes show as `agent:name`. A token is

@@ -495,8 +495,25 @@ export interface FeatureSwitch {
   name: string;
   about: string;
   on: boolean;
+  /** On a hosted Trace: needs a licence after the free month. */
+  paid: boolean;
+  /** The free month and any licence have ended. Its menus stay, and its pages say how to open them. */
+  locked: boolean;
+  openUntil: string | null;
   changedBy: string | null;
   changedAt: string | null;
+}
+
+/** A hosted workspace's free month and licence. */
+export interface LicenceState {
+  sells: boolean;
+  open: boolean;
+  trialEndsAt: string | null;
+  licenceUntil: string | null;
+  until: string | null;
+  workspaceId: string;
+  features: string[];
+  buyAt: string | null;
 }
 
 export const can = (project: Project | null | undefined, p: Permission) => !project?.permissions || project.permissions.includes(p);
@@ -2652,6 +2669,8 @@ export class Api {
   /** The parts of Trace this workspace can turn on and off. */
   featureSwitches = () => this.call<FeatureSwitch[]>('/features');
   setFeature = (id: string, on: boolean) => this.call<FeatureSwitch[]>(`/features/${id}`, { method: 'PUT', body: JSON.stringify({ on }) });
+  licence = () => this.call<LicenceState>('/licence');
+  addLicence = (key: string) => this.call<LicenceState>('/licence', { method: 'PUT', body: JSON.stringify({ key }) });
   projects = () => this.call<{ id: string; key: string; name: string }[]>('/projects');
   createProject = (body: { key: string; name: string; access: 'open' | 'private' }) =>
     this.call<{ key: string }>('/projects', { method: 'POST', body: JSON.stringify(body) });

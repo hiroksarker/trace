@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { RequestContext } from '../common/context.js';
 import { allFeatures } from '../core/engine.js';
 import { isOn } from '../core/feature.guard.js';
+import { planOf } from '../core/licence.js';
 import { DbService } from '../db/db.service.js';
 
 export interface FeatureSwitch {
@@ -10,6 +11,12 @@ export interface FeatureSwitch {
   name: string;
   about: string;
   on: boolean;
+  /** It needs a licence after the free month. False where nothing is sold. */
+  paid: boolean;
+  /** It is paid, and the free month and any licence have ended: its menus stay and its routes refuse. */
+  locked: boolean;
+  /** Until when a paid one works. */
+  openUntil: Date | null;
   /** Who last switched it, and when. Null while nobody has. */
   changedBy: string | null;
   changedAt: string | null;
@@ -25,11 +32,13 @@ export class FeaturesService {
   /** The features a workspace can switch, and whether each is on. */
   async list(ctx: RequestContext): Promise<FeatureSwitch[]> {
     const { rows } = await this.db.query('SELECT feature, is_on, changed_by, changed_at FROM workspace_features WHERE workspace_id = $1', [ctx.workspaceId]);
+    const plan = await planOf(this.db, ctx.workspaceId);
     const chosen = new Map(rows.map((r) => [r.feature, r]));
     return allFeatures().filter((f) => f.optional)
       .map((f) => {
         const row = chosen.get(f.id);
-        return { id: f.id, name: f.optional!.name, about: f.optional!.about, on: isOn(f, row?.is_on), changedBy: row?.changed_by ?? null, changedAt: row?.changed_at ?? null };
+        const paid = plan.sells && !!f.optional!.paid;
+        return { id: f.id, name: f.optional!.name, about: f.optional!.about, on: isOn(f, row?.is_on), paid, locked: paid && !plan.open, openUntil: paid ? plan.until : null, changedBy: row?.changed_by ?? null, changedAt: row?.changed_at ?? null };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
   }

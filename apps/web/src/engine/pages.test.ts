@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FeatureSwitch, Project } from '../api';
-import { orderPages, type Page, PAGES, pageOf, pagesFor, sectionsOf } from './pages';
+import { lockedBy, orderPages, type Page, PAGES, pageOf, pagesFor, sectionsOf } from './pages';
 
 const project = (permissions: string[]) => ({ permissions }) as unknown as Project;
 const off = (id: string) => ({ id, name: id, on: false }) as FeatureSwitch;
@@ -30,6 +30,15 @@ describe('pages', () => {
     expect(ids(false, all)).not.toContain('people');
     expect(ids(true, all)).toContain('people');
     expect(ids(true, null)).not.toContain('board');
+  });
+
+  it('keeps a paid page in the menus once its free month has ended', () => {
+    const locked = { id: 'plan', name: 'Project plan', on: true, paid: true, locked: true } as FeatureSwitch;
+    const plan = pagesFor(PAGES, { project: all, admin: false, features: [locked] }).find((p) => p.id === 'plan')!;
+    expect(lockedBy(plan, [locked])).toBe(locked);
+    expect(lockedBy(plan, [{ ...locked, locked: false }])).toBeUndefined();
+    // Turned off by an admin comes first: then it isn't in the menus at all.
+    expect(lockedBy(plan, [{ ...locked, on: false }])).toBeUndefined();
   });
 
   it('refuses two pages with one id', () => {

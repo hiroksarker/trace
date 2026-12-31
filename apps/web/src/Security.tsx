@@ -15,6 +15,7 @@ const GROUPS: { id: string; label: string }[] = [
   { id: 'app', label: tr('Apps') },
   { id: 'automation', label: tr('Automation') },
   { id: 'feature', label: tr('Features') },
+  { id: 'licence', label: tr('Licence') },
   { id: 'import', label: tr('Imports') },
   { id: 'project', label: tr('Projects') },
   { id: 'audit', label: tr('Exports of this log') },
@@ -73,6 +74,7 @@ function describe(e: AuditEvent): string {
     case 'import.jira': return tr(`Imported ${d.created} items from Jira into ${e.target}`);
     case 'import.testrail': return tr(`Imported ${d.created} cases from TestRail into ${e.target}`);
     case 'feature.changed': return tr(`Turned ${d.on ? 'on' : 'off'} the feature “${e.target}”`);
+    case 'licence.added': return tr(`Added a licence for ${e.target}, until ${String(d.until).slice(0, 10)}`);
     case 'app.installed': return tr(`Installed ${e.target}, sending to ${d.host}`);
     case 'app.changed': return tr(`Changed ${e.target} (${(d.fields ?? []).join(', ')})`);
     case 'app.removed': return tr(`Removed ${e.target}`);
