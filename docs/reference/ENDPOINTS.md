@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 464 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 465 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -430,6 +430,14 @@ them, with examples.
 | --- | --- | --- | --- | --- |
 | GET | `/v1/projects/:key/issue-types` | `browse` | Get: issue types |  |
 | PUT | `/v1/projects/:key/issue-types` | `administer` | Set: issue types | Body: `types`, `moves?` |
+
+## mind-map/mind-map
+
+[`apps/api/src/mind-map/mind-map.controller.ts`](../../apps/api/src/mind-map/mind-map.controller.ts)
+
+| Method | Path | Needs | Does | Takes |
+| --- | --- | --- | --- | --- |
+| GET | `/v1/projects/:key/latest-results` | `browse` | The latest result of every test case that has one, for the mind map of a feature. |  |
 
 ## notifications/notifications
 

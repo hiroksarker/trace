@@ -1,0 +1,52 @@
+.mind { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.mind .map-board { height: max(460px, calc(100vh - 290px)); }
+.browser-results .mind .map-board { height: 520px; }
+.mind.large { position: fixed; inset: 0; z-index: 60; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+.browser-results .mind.large .map-board, .mind.large .map-board { flex: 1; height: auto; }
+/* Branch colours keep away from green and red, which say how a test went. */
+.mind-c0 { --c: #2f7fd0; } .mind-c1 { --c: #e08a2c; } .mind-c2 { --c: #7a5cd6; } .mind-c3 { --c: #1a9a9a; }
+.mind-c4 { --c: #c9a50f; } .mind-c5 { --c: #c2529b; } .mind-c6 { --c: #5566c9; } .mind-c7 { --c: #94704a; }
+.mind-lines { position: absolute; overflow: visible; }
+.mind-lines path { fill: none; stroke: var(--c); }
+.mind-root { position: absolute; box-sizing: border-box; width: 290px; height: 104px; display: grid; align-content: center; gap: 4px; padding: 8px 18px; border-radius: 12px; background: var(--dark-solid); color: #fff; text-align: center; }
+.mind-root b { font-size: 24px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.mind-root span { font-size: 14.5px; opacity: 0.82; }
+.mind-node { position: absolute; width: 232px; height: 58px; }
+.mind-node .mind-name { box-sizing: border-box; display: flex; align-items: center; gap: 9px; width: 100%; height: 100%; min-height: 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); text-align: left; font-size: 15px; font-weight: 500; line-height: 1.2; }
+.mind-node .mind-name:hover { border-color: var(--c); }
+.mind-text { min-width: 0; flex: 1; display: grid; }
+.mind-text > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.is-step .mind-text:has(small) > span, .is-case .mind-text:has(small) > span { -webkit-line-clamp: 1; }
+.is-branch .mind-text:has(small) { font-size: 14.5px; }
+.mind-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.mind-node.is-branch .mind-name { align-items: end; justify-content: center; padding: 0 8px 7px; border: 0; border-bottom: 4px solid var(--c); border-radius: 0 0 2px 2px; background: none; text-align: center; font-size: 17px; font-weight: 650; line-height: 1.15; }
+.mind-node.is-step .mind-name, .mind-node.is-question .mind-name { background: var(--surface-2); font-weight: 400; cursor: inherit; }
+.mind-node.is-draft .mind-name { border-style: dashed; border-color: var(--brand); }
+.mind-node.is-gap .mind-name { border-style: dashed; color: var(--ink-3); cursor: inherit; }
+.mind-node.is-more .mind-name { justify-content: center; text-align: center; color: var(--brand); }
+.mind-name .icon { flex: none; width: 15px; height: 15px; }
+.mind-node.is-draft .icon, .mind-draft-key .icon { color: var(--brand); }
+.mind-node.is-gap .icon, .mind-gap-key .icon { color: var(--retest); }
+.mind-count { position: absolute; z-index: 1; left: calc(100% + 5px); top: 17px; display: grid; place-items: center; box-sizing: border-box; min-width: 24px; height: 24px; min-height: 0; padding: 0 5px; border: 1.5px solid var(--c); border-radius: 12px; background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mind-node.is-branch .mind-count { top: 44px; }
+.mind-node.left .mind-count { left: auto; right: calc(100% + 5px); }
+.mind-count.failed { border-color: var(--fail); color: var(--fail); }
+.mind-count .icon { width: 10px; height: 10px; }
+.mind-dot { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--untested); }
+.mind-dot.passed { background: var(--pass); }
+.mind-dot.failed { background: var(--fail); }
+.mind-dot.blocked { background: var(--blocked); }
+.mind-dot.retest { background: var(--retest); }
+.mind-dot.running { background: var(--brand); animation: mind-beat 1.3s infinite; }
+@keyframes mind-beat { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 28%, transparent); } }
+.mind-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.mind-key span { display: inline-flex; align-items: center; gap: 6px; }
+.mind-key .icon { width: 13px; height: 13px; }
+.mind-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.mind-bar select { width: auto; max-width: min(420px, 100%); }
+.mind-bar .mind-find { flex: 1; min-width: 240px; max-width: 520px; }
+.mind-find > *, .mind-find input { width: 100%; max-width: none; box-sizing: border-box; }
+.mind-start { padding: 34px 24px; text-align: center; }
+.mind-start h3 { margin: 0 0 6px; }
+.mind-start p { margin: 0 auto 6px; max-width: 560px; }
+@media (prefers-reduced-motion: reduce) { .mind-dot.running { animation: none; } }

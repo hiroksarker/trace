@@ -39,9 +39,9 @@ const ORACLE: Record<string, string> = {
 
 const when = (d: string) => new Date(d).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-type Props = { api: Api; projectKey: string; onOpen: (ref: string) => void; canGenerate: boolean };
+type Props = { api: Api; projectKey: string; /** The ticket to start with. */ start?: string; /** Shows a ticket as a mind map. */ onMap: (ref: string) => void; onOpen: (ref: string) => void; canGenerate: boolean };
 
-export function TestDesignPage({ api, projectKey, onOpen, canGenerate }: Props) {
+export function TestDesignPage({ api, projectKey, start = '', onMap, onOpen, canGenerate }: Props) {
   const [ai, setAi] = useState<AiSettings | null>(null);
   const [recent, setRecent] = useState<RecentDesign[]>([]);
   const [ref, setRef] = useState('');
@@ -80,6 +80,11 @@ export function TestDesignPage({ api, projectKey, onOpen, canGenerate }: Props) 
     }, () => undefined);
     if (canGenerate) read(r);
   };
+
+  useEffect(() => {
+    if (start) pick(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
 
   const read = (r = ref) => {
     setBusy('read');
@@ -211,6 +216,7 @@ export function TestDesignPage({ api, projectKey, onOpen, canGenerate }: Props) 
               <button className="primary" disabled={!ref || !aiReady || !canGenerate || !!busy} onClick={generate}>
                 <Icon name="sparkle" /> {busy === 'generate' ? 'Reading and writing cases…' : design ? 'Generate again' : 'Generate test cases'}
               </button>
+              {ref && <button onClick={() => onMap(ref)}><Icon name="subtask" /> Mind map</button>}
               {!canGenerate && <span className="meta">You need "Manage test cases" in this project to generate.</span>}
             </div>
             {error && <p className="error">{error}</p>}

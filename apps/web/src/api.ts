@@ -1359,6 +1359,8 @@ export interface DesignedDraft extends TestDraft {
   designId: string;
   priority: 'high' | 'medium' | 'low';
   tracesTo: string[];
+  /** The ticket's own criteria among them. */
+  criterionIds?: string[];
   oracle: { kind: 'ac' | 'br' | 'never' | 'observed'; ref: string; question: string };
   motivatingRisk: string;
   findings: { level: 'fail' | 'warn'; rule: string; message: string }[];
@@ -3024,6 +3026,8 @@ export class Api {
     this.call<TestPicks>(`/projects/${key}/test-picks`, { method: 'POST', body: JSON.stringify({ files }) });
   features = (key: string) => this.call<FeatureNode[]>(`/projects/${key}/features`);
   caseList = (key: string, deleted = false) => this.call<TestCaseRow[]>(`/projects/${key}/cases${deleted ? '?deleted=true' : ''}`);
+  /** The newest result of each test case that has one. */
+  latestResults = (key: string) => this.call<{ ref: string; status: ResultStatus }[]>(`/projects/${key}/latest-results`);
   testCase = (ref: string) => this.call<TestCaseDetail>(`/cases/${ref}`);
   createCase = (key: string, body: CaseFields & { title: string; itemRefs?: string[] }) =>
     this.call<TestCaseRow>(`/projects/${key}/cases`, { method: 'POST', body: JSON.stringify(body) });

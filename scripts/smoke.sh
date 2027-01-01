@@ -1059,6 +1059,7 @@ call POST /v1/runs/$MRUN/results "{\"caseRef\":\"$QC1\",\"status\":\"retest\",\"
 expect "Retest is a status, with the comment and time kept" "$(call POST /v1/runs/$MRUN/results "{\"caseRef\":\"$QC1\",\"status\":\"failed\",\"message\":\"Gift card refused\"}" | jq -r ".results[] | select(.caseRef == \"$QC1\") | [.status, .duration_ms] | join(\" \")")" "failed 300000"
 expect "every result in the run is kept, newest first" "$(call GET /v1/runs/$MRUN/tests/$QC1 | jq -r '[.results[].status] | join(" ")')" "failed retest"
 expect "the story shows its failing test and the run it failed in" "$(call GET /v1/items/$ESTORY/tests | jq -r '.tests[0] | [.ref, .status, .last.run, .last.source] | join(" ")')" "$QC1 failed $MRUN manual"
+expect "a mind map knows how each test went last" "$(call GET /v1/projects/$KEY/latest-results | jq -r ".[] | select(.ref == \"$QC1\") | .status")" failed
 expect "the epic rolls up its stories' tests" "$(call GET /v1/items/$EPIC/tests | jq -r '[.summary.total, .summary.failed, .tests[0].via[0]] | join(" ")')" "2 1 $ESTORY"
 expect "viewers cannot close a run" "$(TOKEN=$VIEWER_TOKEN status POST /v1/runs/$MRUN/close)" 403
 expect "a run can be closed" "$(call POST /v1/runs/$MRUN/close | jq -r '[.closed, .closed_by != null] | join(" ")')" "true true"
