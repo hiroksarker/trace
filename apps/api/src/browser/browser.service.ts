@@ -41,6 +41,8 @@ export interface StartedBy {
   scheduleId?: string;
   /** A case that signs in. Every other case starts from where it ended. */
   firstCaseRef?: string;
+  /** The id of the run whose tests run again. */
+  rerunOf?: string;
 }
 
 /** A button or field found under another name than the step gives. */
@@ -272,10 +274,10 @@ export class BrowserService {
       );
       const name = dto.name?.trim() || `Browser run on ${new URL(baseUrl).host}`;
       const { rows } = await tx.query(
-        `INSERT INTO test_runs (project_id, number, name, source, base_url, environment_id, heal, suite_id, schedule_id, first_case_id, first_steps)
-         VALUES ($1, $2, $3, 'browser', $4, $5, $6, $7, $8, $9, $10) RETURNING id, number`,
+        `INSERT INTO test_runs (project_id, number, name, source, base_url, environment_id, heal, suite_id, schedule_id, first_case_id, first_steps, rerun_of)
+         VALUES ($1, $2, $3, 'browser', $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, number`,
         [project.id, counter[0].n, name, baseUrl, environment?.id ?? null, dto.heal ?? false, by.suiteId ?? null, by.scheduleId ?? null,
-          first?.id ?? null, JSON.stringify(first?.plan ?? [])],
+          first?.id ?? null, JSON.stringify(first?.plan ?? []), by.rerunOf ?? null],
       );
       const runId = rows[0].id;
       for (const p of planned) {

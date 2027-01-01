@@ -222,6 +222,7 @@ const SHOTS = {
   'visual-changes': { steps: [tests, side('Visual changes'), see('Approved'), wait(1200)], size: { width: 1536, height: 1180 } },
   'visual-slider': { steps: [tests, side('Visual changes'), async (p) => p.getByRole('radio', { name: 'Slider' }).first().click(), async (p) => p.getByLabel('Approved on the left, now on the right').first().fill('30'), wait(1000)], size: { width: 1536, height: 900 } },
   'play-steps': { steps: [tests, side('Automated tests'), button(/Smoke on Staging/), view('List'), button('Watch the video'), wait(1500)], size: { width: 1536, height: 940 } },
+  'failed-test': { steps: [tests, side('Automated tests'), button(/Regression on Staging/), view('Screens'), async (p) => p.locator('.browser-results').evaluate((e) => { e.style.scrollMarginTop = '110px'; e.scrollIntoView(); }), wait(1500)], size: { width: 1536, height: 760 } },
   'why-it-failed': { steps: [tests, side('Automated tests'), button(/Smoke on Staging/), view('List'), see(/Likely cause/), async (p) => p.locator('.step-problems').first().scrollIntoViewIfNeeded(), wait(1500)], size: { width: 1536, height: 1180 } },
   'test-map': { steps: [tests, side('Automated tests'), button(/Regression on Staging/), view('Map'), async (p) => p.locator('.test-map').scrollIntoViewIfNeeded(), wait(1500)], size: { width: 1536, height: 900 } },
   'test-map-live': { steps: [tests, running('Regression', 'A coupon lowers the total')], size: { width: 1440, height: 760 } },

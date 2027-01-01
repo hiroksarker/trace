@@ -61,10 +61,10 @@ export function SinceLastTime({ found }: { found: RunFailures }) {
   );
 }
 
-const CAUSE: Record<RunFailure['cause'], string> = {
+export const CAUSE: Record<RunFailure['cause'], string> = {
   product_bug: tr('Product bug'), test_bug: tr('Test bug'), environment: tr('Environment'), flaky: tr('Flaky test'),
 };
-const SURE: Record<RunFailure['confidence'], string> = { high: tr('quite sure'), medium: tr('likely'), low: tr('a guess') };
+export const SURE: Record<RunFailure['confidence'], string> = { high: tr('quite sure'), medium: tr('likely'), low: tr('a guess') };
 
 export function WhyItFailed({ f, onOpenRun }: { f: RunFailure; onOpenRun?: (ref: string) => void }) {
   return (

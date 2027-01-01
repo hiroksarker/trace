@@ -7,6 +7,7 @@ import {
 import { Ctx, type RequestContext } from '../common/context.js';
 import { FailuresService } from './failures.service.js';
 import { MOVE_KINDS, type MoveKind } from './run-map.js';
+import { RerunService } from './rerun.service.js';
 import { RunMapService } from './run-map.service.js';
 import { PicturesService } from './pictures.service.js';
 import { runnerVersion } from './runner-version.js';
@@ -22,6 +23,11 @@ export class StartBrowserRunDto {
   @IsOptional() @IsBoolean() heal?: boolean;
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_BROWSER_CASES) @IsString({ each: true }) caseRefs?: string[];
   @IsOptional() @IsString() @Length(1, 100) tag?: string;
+}
+
+export class RerunTestsDto {
+  /** Tests of this run, such as ["WEB-TC-4"]; every failed one when left out. */
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(500) @IsString({ each: true }) caseRefs?: string[];
 }
 
 export class VariableDto {
@@ -128,6 +134,7 @@ export class BrowserController {
     private readonly pictures: PicturesService,
     private readonly failures: FailuresService,
     private readonly maps: RunMapService,
+    private readonly reruns: RerunService,
   ) {}
 
   /** Plans the cases and queues the readable ones for a runner. dryRun shows the plan only. */
@@ -301,6 +308,13 @@ export class BrowserController {
   @Get('runs/:ref/failures')
   runFailures(@Ctx() ctx: RequestContext, @Param('ref') ref: string) {
     return this.failures.ofRun(ctx, ref);
+  }
+
+  /** Runs the failed tests of an automated run again, the same way: a new run with only those tests. */
+  @Perm('manage_runs')
+  @Post('runs/:ref/rerun-tests')
+  rerunTests(@Ctx() ctx: RequestContext, @Param('ref') ref: string, @Body() dto: RerunTestsDto) {
+    return this.reruns.start(ctx, ref, dto.caseRefs);
   }
 
   @Post('runner/jobs/:id/result')

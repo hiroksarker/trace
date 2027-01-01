@@ -39,6 +39,11 @@ export class FailuresService {
       [results.map((r) => r.test_case_id), run.base_url, run.created_at, run.number]);
     const before = new Map<string, Past[]>();
     for (const p of past) before.set(p.test_case_id, [...(before.get(p.test_case_id) ?? []), p]);
+    // Where each test ran again from this run, the newest time.
+    const { rows: later } = await this.db.query<{ test_case_id: string; status: string; number: number }>(
+      `SELECT DISTINCT ON (r.test_case_id) r.test_case_id, r.status, tr.number FROM test_results r JOIN test_runs tr ON tr.id = r.run_id
+       WHERE tr.rerun_of = $1 AND tr.source = 'browser' ORDER BY r.test_case_id, tr.number DESC`, [run.id]);
+    const again = new Map(later.map((l) => [l.test_case_id, { run: formatRef('run', project.key, l.number), status: l.status }]));
     const caseRef = (n: number) => formatRef('case', project.key, n);
 
     const failed = results.filter((r) => r.status === 'failed').map((r) => {
@@ -52,7 +57,7 @@ export class FailuresService {
       };
       // How many times in a row, this one included.
       const streak = history.findIndex((h) => h.status === 'passed');
-      return { fact, change: !history.length ? 'first' as const : history[0].status === 'passed' ? 'new' as const : 'still' as const, times: (streak < 0 ? history.length : streak) + 1 };
+      return { fact, again: again.get(r.test_case_id) ?? null, change: !history.length ? 'first' as const : history[0].status === 'passed' ? 'new' as const : 'still' as const, times: (streak < 0 ? history.length : streak) + 1 };
     });
     const head = { ref: formatRef('run', project.key, run.number), name: run.name as string, baseUrl: run.base_url as string | null };
     return {

@@ -1908,6 +1908,8 @@ export interface RunFailure {
   /** How many times in a row it failed, this one included. */
   times: number;
   lastPassed: string | null;
+  /** The newest run it ran again in from here; untested while it waits or runs. */
+  again: { run: string; status: ResultStatus } | null;
   /** To paste into a coding agent. */
   prompt: string;
 }
@@ -2993,6 +2995,9 @@ export class Api {
     if (!res.ok) throw new Error(tr(`screenshot ${res.status}`));
     return URL.createObjectURL(await res.blob());
   };
+  /** Runs these tests of an automated run again, the same way, in a new run. */
+  rerunTests = (ref: string, caseRefs: string[]) =>
+    this.call<{ run: string; tests: number }>(`/runs/${ref}/rerun-tests`, { method: 'POST', body: JSON.stringify({ caseRefs }) });
   runFailures = (ref: string) => this.call<RunFailures>(`/runs/${ref}/failures`);
   run = (ref: string) => this.call<RunDetail>(`/runs/${ref}`);
   triage = (ref: string) => this.call<TriageReport>(`/runs/${ref}/triage`);

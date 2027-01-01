@@ -11,7 +11,13 @@ const counts = (step: any): boolean => {
   for (let p = step.parent; p; p = p.parent) if (KINDS.has(p.category) || p.category === 'fixture') return false;
   return true;
 };
-const words = (e: any) => (e ? String(e.message ?? e.value ?? 'It stopped with an error') : undefined);
+/** What was wrong, with the line in the code under its first line, as in a stack. */
+const words = (e: any): string | undefined => {
+  if (!e) return undefined;
+  const said = String(e.message ?? e.value ?? 'It stopped with an error');
+  const at = e.location && `\n    at ${e.location.file}:${e.location.line}:${e.location.column}`;
+  return at ? said.replace(/$|\n/, (end) => `${at}${end}`) : said;
+};
 
 module.exports = class {
   private steps = new Map<any, { id: string; n: number }>();

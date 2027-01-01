@@ -305,7 +305,7 @@ export function Runs({
                 onOpenRun={setSelected}
                 onOpenPlan={setSelected}
                 canManage={canAdd}
-                show={run.source === 'browser' && <BrowserResults key={run.ref} api={api} run={run} onOpenRun={setSelected} />}
+                show={run.source === 'browser' && <BrowserResults key={run.ref} api={api} run={run} onOpenRun={setSelected} canRun={canAdd} onRerun={(ref) => (loadRuns().catch(() => {}), setSelected(ref))} />}
               />
               {failed.length > 0 && (
                 <div className="triage-box">

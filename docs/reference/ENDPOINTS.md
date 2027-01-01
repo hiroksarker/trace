@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 463 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 464 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -241,6 +241,7 @@ them, with examples.
 | GET | `/v1/runs/:ref/map` | `browse` | The pages a browser run went to, the ways between them, and where each test is now. |  |
 | GET | `/v1/run-pages/:id` | viewer | The picture of a page on a run's map. |  |
 | GET | `/v1/runs/:ref/failures` | `browse` | What failed in a browser run and why, what failed or was fixed since the time before, and a prompt for a coding agent. |  |
+| POST | `/v1/runs/:ref/rerun-tests` | `manage_runs` | Runs the failed tests of an automated run again, the same way: a new run with only those tests. | Body: `caseRefs?` |
 | POST | `/v1/runner/jobs/:id/result` | member | Report: result | Body: `status`, `message?`, `durationMs?`, `steps`, `runner?` |
 | GET | `/v1/shots/:id` | viewer | Image: shots |  |
 
