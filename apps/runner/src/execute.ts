@@ -6,7 +6,7 @@ import { Trail, type Watcher } from './moves.js';
 import { sameThing } from './names.js';
 import { listen, type Problem } from './problems.js';
 import { AskedForLogin, open } from './site-login.js';
-import { blockedReason } from './reachable.js';
+import { blockedReason, installReachabilityGuard, type Routable } from './reachable.js';
 import { compare, steadyPicture, type Area } from './visual.js';
 
 /** The actions Trace sends; the same shapes as apps/api/src/browser/steps.ts. */
@@ -538,6 +538,8 @@ export async function runCase(
 ): Promise<CaseOutcome> {
   const started = Date.now();
   const s = new Session(page, baseUrl, options);
+  // A public run can't reach the machine itself or a private network, even via a redirect or subresource.
+  await installReachabilityGuard(page.context() as unknown as Routable, baseUrl);
   const heard = listen(page, baseUrl, s.safe);
   const out: StepOutcome[] = [];
   let failure: string | null = null;
