@@ -62,32 +62,6 @@ export class DesignRequestDto {
   /** Where the tests run, such as Web, iOS or API; the first is the main one. */
   @IsOptional() @IsArray() @ArrayMaxSize(6) @IsString({ each: true }) @Length(1, 30, { each: true })
   surfaces?: string[];
-
-  /** Other tickets of the same project chosen together with this one, read for what they share with it. */
-  @IsOptional() @IsArray() @ArrayMaxSize(9) @Matches(/^[A-Za-z][A-Za-z0-9]{1,9}-\d+$/, { each: true })
-  with?: string[];
-}
-
-export class DesignVersionQuery {
-  /** Which version to read; the newest when left out. */
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) version?: number;
-}
-
-export class DesignLineDto {
-  /** The line that is changed, such as BR-2. Left out for a new one. */
-  @IsOptional() @Matches(/^(AC|BR|NV)-\d+$/) id?: string;
-  @IsString() @Length(1, 1000) text!: string;
-}
-
-/** What a design says after a person changed it. A line that is left out is taken out. */
-export class EditDesignDto {
-  /** The newest version, which these changes were made to. */
-  @IsInt() @Min(1) version!: number;
-  /** Criteria that were worked out; the ticket's own are changed on the ticket. */
-  @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => DesignLineDto) criteria!: DesignLineDto[];
-  @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => DesignLineDto) rules!: DesignLineDto[];
-  @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => DesignLineDto) never!: DesignLineDto[];
-  @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) @Length(1, 1000, { each: true }) questions!: string[];
 }
 
 export class AssistDto {

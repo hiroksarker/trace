@@ -100,7 +100,7 @@ const TEXTS: Record<string, string> = {
   created: 'created the ticket', imported: 'imported the ticket', claimed: 'claimed the ticket', released: 'released the ticket',
   unlinked: 'removed a link', criterion_added: 'added an acceptance criterion', coverage_linked: 'linked a test to a criterion',
   attachment_added: 'added an attachment', attachment_removed: 'removed an attachment', work_logged: 'logged work', work_removed: 'removed logged work',
-  code_summarized: 'summarised the code changes', ai_tests_drafted: 'drafted tests with AI', ai_tests_designed: 'designed tests with AI', test_design_edited: 'changed the test design',
+  code_summarized: 'summarised the code changes', ai_tests_drafted: 'drafted tests with AI', ai_tests_designed: 'designed tests with AI',
 };
 
 /** Shown as comments, or only there to send a notification. */

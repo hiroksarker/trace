@@ -488,12 +488,6 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
     setOpen('');
     setView('docs');
   }, [key]);
-  const mapOf = (ref: string) => {
-    const k = ref.replace(/-\d+$/, '');
-    if (k !== key) openProject(k);
-    closeItem();
-    go('storymap', { item: ref });
-  };
   const openProject = (k: string) => {
     setKey(k);
     setComponent('');
@@ -948,7 +942,7 @@ function Board({ token, onSignOut }: { token: string; onSignOut: () => void }) {
       {renderPage()}
       {/* Their own boundary, so the page behind stays while the panel's code arrives. */}
       <Suspense fallback={null}>
-      {open && <Boundary key={open} what="This ticket" onClose={closeItem}><StoryPanel key={open} api={api} itemRef={open} meId={mine?.user_id} viewer={mine?.role === 'viewer'} pulse={pulse} onClose={closeItem} onOpenItem={setOpen} onOpenDoc={openDoc} onMap={() => mapOf(open)} /></Boundary>}
+      {open && <Boundary key={open} what="This ticket" onClose={closeItem}><StoryPanel key={open} api={api} itemRef={open} meId={mine?.user_id} viewer={mine?.role === 'viewer'} pulse={pulse} onClose={closeItem} onOpenItem={setOpen} onOpenDoc={openDoc} /></Boundary>}
       {editing && (
         <BoardSettings
           api={api}

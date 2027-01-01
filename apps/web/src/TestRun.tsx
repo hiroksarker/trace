@@ -991,7 +991,7 @@ export function AddTestRun({
 }
 
 /** A story's, epic's or task's Tests section: every linked case with its latest result, failing first. */
-export function ItemTestsSection({ api, itemRef, onOpenRun, onMap }: { api: Api; itemRef: string; /** Shows the ticket as a mind map. */ onMap?: () => void; onOpenRun?: (run: string) => void }) {
+export function ItemTestsSection({ api, itemRef, onOpenRun }: { api: Api; itemRef: string; onOpenRun?: (run: string) => void }) {
   const [data, setData] = useState<import('./api').ItemTests | null>(null);
   useEffect(() => {
     setData(null);
@@ -1009,7 +1009,6 @@ export function ItemTestsSection({ api, itemRef, onOpenRun, onMap }: { api: Api;
             {s.failed ? `${s.failed} failing` : s.blocked ? `${s.blocked} blocked` : s.untested + s.retest ? `${s.passed}/${s.total} passed` : 'all passing'}
           </span>
         )}
-        {onMap && <button className="link tests-map" onClick={onMap}>Mind map</button>}
       </h4>
       {!data.tests.length && <p className="meta">No test cases are mapped to {itemRef}. QA maps them on the Test cases page.</p>}
       {data.tests.length > 0 && (

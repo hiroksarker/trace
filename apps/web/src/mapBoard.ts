@@ -5,7 +5,7 @@ export interface View { x: number; y: number; k: number }
 export const inside = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
 /** Moving around a map of pages: drag, zoom, and following the page where something happens until a person takes over. */
-export function useBoard(placed: Map<string, Placed>, nowAt: string, large: boolean, node: { width: number; height: number } = NODE) {
+export function useBoard(placed: Map<string, Placed>, nowAt: string, large: boolean) {
   const [view, setView] = useState<View>({ x: 40, y: 60, k: 0.7 });
   const [follow, setFollow] = useState(true);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -20,19 +20,16 @@ export function useBoard(placed: Map<string, Placed>, nowAt: string, large: bool
   }, []);
 
   const spots = [...placed.values()];
-  // Not Math.max(...spots): a map can have more things than a call takes.
-  const edge = (pick: (p: Placed) => number, of: typeof Math.max) => spots.reduce((n, p) => of(n, pick(p)), 0);
-  const [left, top] = [edge((p) => p.x, Math.min), edge((p) => p.y, Math.min)];
-  const right = edge((p) => p.x, Math.max) + node.width;
-  const bottom = edge((p) => p.y, Math.max) + node.height;
+  const right = Math.max(0, ...spots.map((p) => p.x)) + NODE.width;
+  const bottom = Math.max(0, ...spots.map((p) => p.y)) + NODE.height;
   const all = useCallback((): View => {
-    const [w, h] = [right - left + 130, bottom - top + 110];
+    const [w, h] = [right + 130, bottom + 110];
     const k = inside(Math.min(size.width / w, size.height / h), 0.2, 1);
-    return { k, x: (size.width - w * k) / 2 + (90 - left) * k, y: (size.height - h * k) / 2 + (50 - top) * k };
-  }, [left, top, right, bottom, size]);
+    return { k, x: (size.width - w * k) / 2 + 90 * k, y: (size.height - h * k) / 2 + 50 * k };
+  }, [right, bottom, size]);
   const centre = (path: string, k: number): View => {
     const p = placed.get(path)!;
-    return { k, x: size.width / 2 - (p.x + node.width / 2) * k, y: size.height / 2 - (p.y + node.height / 2) * k };
+    return { k, x: size.width / 2 - (p.x + NODE.width / 2) * k, y: size.height / 2 - (p.y + NODE.height / 2) * k };
   };
   useEffect(() => {
     if (!follow || !size.width) return;
@@ -64,8 +61,6 @@ export function useBoard(placed: Map<string, Placed>, nowAt: string, large: bool
   const up = () => void (drag.current = null);
   return {
     view, setView, follow, setFollow, size, board, zoom, centre,
-    /** Shows everything, however small it gets. */
-    fit: () => (setFollow(false), setView(all())),
     /** A drag that ends on a page is not a click. */
     dragged: () => !!drag.current?.moved,
     look: {
