@@ -774,11 +774,9 @@ if [ "$(call GET /v1/ai/settings | jq -r .serverReady)" = true ]; then
   expect "a linked item in a project you can't open is not read for you" "$(call POST /v1/items/$STORY2/requirements '{}' | jq '[.sources[] | select(.ref == "'"$SECRET_ITEM"'")] | length') $(TOKEN=$DEV_TOKEN call POST /v1/items/$STORY2/requirements '{}' | jq '[.sources[] | select(.ref == "'"$SECRET_ITEM"'")] | length')" "1 0"
   # Test cases from a ticket's requirements (Test Management > Generate from requirements).
   STORY3=$(call POST /v1/projects/$KEY/items '{"type":"story","title":"Pay by card","description":"Shoppers pay at checkout. Old spec: https://example.com/wiki/spaces/PAY/pages/77/Spec","criteria":["A valid card is charged","A declined card keeps the cart","The receipt shows the last four digits"]}' | jq -r .ref)
-  expect "a story from another project can't be read along" "$(TOKEN=$DEV_TOKEN status POST /v1/items/$STORY3/requirements "{\"with\":[\"$SECRET_ITEM\"]}")" 400
   expect "viewers cannot generate from requirements" "$(TOKEN=$VIEWER_TOKEN status POST /v1/items/$STORY3/test-design '{}')" 403
   PREV=$(TOKEN=$DEV_TOKEN call POST /v1/items/$STORY3/requirements '{"notes":"Product, 12 Dec: a failed payment never creates an order."}')
-  expect "the preview lists the ticket and notes, and an off-site page as not read" "$(echo "$PREV" | jq -r '[([.sources[].kind | select(IN("wiki", "code", "flow", "tests") | not)] | join(",")), (.criteria | length), (.skipped | length)] | join(" ")')" "ticket,notes 3 1"
-  expect "and says what it looked through in the project" "$(echo "$PREV" | jq -r '[.checked[].kind] | join(",")')" "wiki,code,flow,tests"
+  expect "the preview lists the ticket and notes, and an off-site page as not read" "$(echo "$PREV" | jq -r '[([.sources[].kind] | join(",")), (.criteria | length), (.skipped | length)] | join(" ")')" "ticket,notes 3 1"
   DESIGN=$(TOKEN=$DEV_TOKEN call POST /v1/items/$STORY3/test-design '{"surfaces":["Web","API"]}')
   expect "the gate fails a criterion with no case" "$(echo "$DESIGN" | jq -r '[.design.gate.verdict, (.design.gate.findings[] | select(.rule == "coverage") | .message)] | join(" | ")')" "FAIL | AC-3 has no test case: The receipt shows the last four digits"
   expect "cases come acceptance criteria first, must-never last" "$(echo "$DESIGN" | jq -r '[(.drafts | length), .drafts[0].tracesTo[0], .drafts[-1].tracesTo[0], .drafts[-1].title] | join(" | ")')" "4 | AC-1 | NV-1 | [API] Verify a double submit charges once"
@@ -787,20 +785,9 @@ if [ "$(call GET /v1/ai/settings | jq -r .serverReady)" = true ]; then
   expect "an accepted case keeps its priority and covers its criterion" "$(echo "$DC" | jq -r .testCase.priority) $(call GET /v1/items/$STORY3 | jq -r '.criteria[0].covered_by | length')" "high 1"
   expect "the latest design shows what was accepted" "$(call GET /v1/items/$STORY3/test-design | jq -r '[.design.id == "'"$(echo "$DESIGN" | jq -r .design.id)"'", (.drafts[0].caseRef != null), ([.drafts[] | select(.status == "pending")] | length)] | join(" ")')" "true true 3"
   expect "the page lists the ticket as recently generated" "$(call GET /v1/projects/$KEY/test-designs | jq -r '.[0] | [.item, .verdict, .accepted, .pending] | join(" ")')" "$STORY3 FAIL 1 3"
-  # A design keeps its versions: one for each time it is generated, and one for each time a person changes it.
-  CHANGE=$(echo "$DESIGN" | jq -c '{version: 1, criteria: [], never: [.design.analysis.must_never_happen[] | {id, text}], rules: [{text: "Gift cards are charged first"}], questions: []}')
-  expect "viewers cannot change a design" "$(TOKEN=$VIEWER_TOKEN status PUT /v1/items/$STORY3/test-design "$CHANGE")" 403
-  expect "a person's change makes a new version and keeps the cases" "$(TOKEN=$DEV_TOKEN call PUT /v1/items/$STORY3/test-design "$CHANGE" | jq -r '[.design.version, .design.sources.editedFrom, .difference.added[0], (.drafts | length)] | join(" ")')" "2 1 BR-1 4"
-  expect "a change to a version that is no longer the newest is refused" "$(TOKEN=$DEV_TOKEN status PUT /v1/items/$STORY3/test-design "$CHANGE")" 409
-  call POST /v1/items/$STORY3/criteria '{"text":"An expired card says so"}' >/dev/null
-  expect "a criterion added later is named as a change" "$(call GET /v1/items/$STORY3/test-design | jq -r '[.changes[].what] | join(",")')" "criteria"
-  AGAIN=$(TOKEN=$DEV_TOKEN call POST /v1/items/$STORY3/test-design "{\"with\":[\"$STORY2\"]}")
-  expect "generating again keeps what the person wrote and reads the story chosen with it" "$(echo "$AGAIN" | jq -r '[.design.version, ([.design.analysis.business_rules[] | select(.edited_by != null) | .text] | join(",")), ([.design.sources.read[] | select(.kind == "selected")] | length), (.changes | length)] | join(" | ")')" "3 | Gift cards are charged first | 1 | 0"
-  expect "drafts of the older versions no longer wait for a review" "$(call GET /v1/items/$STORY3/test-drafts | jq -c 'map(.id) | sort')" "$(echo "$AGAIN" | jq -c '[.drafts[].id] | sort')"
-  expect "the first version can still be read" "$(call GET "/v1/items/$STORY3/test-design?version=1" | jq -r '[.design.version, (.drafts | length), (.versions | length)] | join(" ")')" "1 4 3"
   if [ -n "${JS:-}" ]; then
     FJD=$(call POST /v1/items/FJ-1013/requirements '{}')
-    expect "a ticket from Jira reads its parent and its linked Confluence page, and says why Figma is not read" "$(echo "$FJD" | jq -r '[([.sources[].kind | select(IN("wiki", "code", "flow", "tests") | not)] | join(",")), (.sources[] | select(.kind == "page") | .label), (.skipped[0] | "\(.label): \(.reason)")] | join(" | ")')" "ticket,parent,page | Checkout payment spec | Checkout designs: Trace reads only Confluence pages"
+    expect "a ticket from Jira reads its parent and its linked Confluence page, and says why Figma is not read" "$(echo "$FJD" | jq -r '[([.sources[].kind] | join(",")), (.sources[] | select(.kind == "page") | .label), (.skipped[0] | "\(.label): \(.reason)")] | join(" | ")')" "ticket,parent,page | Checkout payment spec | Checkout designs: Trace reads only Confluence pages"
     FJG=$(call POST /v1/items/FJ-1013/test-design '{}')
     expect "the wiki page's rule becomes a business rule with a boundary case" "$(echo "$FJG" | jq -r '[.design.analysis.business_rules[0].text, ([.drafts[] | select(.kind == "boundary")] | length)] | join(" | ")')" "Orders above 5000 need an extra confirmation step | 1"
   fi
@@ -1072,7 +1059,6 @@ call POST /v1/runs/$MRUN/results "{\"caseRef\":\"$QC1\",\"status\":\"retest\",\"
 expect "Retest is a status, with the comment and time kept" "$(call POST /v1/runs/$MRUN/results "{\"caseRef\":\"$QC1\",\"status\":\"failed\",\"message\":\"Gift card refused\"}" | jq -r ".results[] | select(.caseRef == \"$QC1\") | [.status, .duration_ms] | join(\" \")")" "failed 300000"
 expect "every result in the run is kept, newest first" "$(call GET /v1/runs/$MRUN/tests/$QC1 | jq -r '[.results[].status] | join(" ")')" "failed retest"
 expect "the story shows its failing test and the run it failed in" "$(call GET /v1/items/$ESTORY/tests | jq -r '.tests[0] | [.ref, .status, .last.run, .last.source] | join(" ")')" "$QC1 failed $MRUN manual"
-expect "a mind map knows how each test went last" "$(call GET /v1/projects/$KEY/latest-results | jq -r ".[] | select(.ref == \"$QC1\") | .status")" failed
 expect "the epic rolls up its stories' tests" "$(call GET /v1/items/$EPIC/tests | jq -r '[.summary.total, .summary.failed, .tests[0].via[0]] | join(" ")')" "2 1 $ESTORY"
 expect "viewers cannot close a run" "$(TOKEN=$VIEWER_TOKEN status POST /v1/runs/$MRUN/close)" 403
 expect "a run can be closed" "$(call POST /v1/runs/$MRUN/close | jq -r '[.closed, .closed_by != null] | join(" ")')" "true true"

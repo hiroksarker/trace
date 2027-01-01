@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 133 of them, made by the 84 files in [`db/migrations`](../../db/migrations), up to
-`20270101101500_test_design_versions.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 133 of them, made by the 83 files in [`db/migrations`](../../db/migrations), up to
+`20270101075130_ai_per_actor_daily_token_cap.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -584,7 +584,7 @@ A workspace's model and encrypted key.
 
 Drafted cases waiting for a person, and why the rejected ones were.
 
-**id** `uuid` · project_id `uuid` → [projects](#projects) · work_item_id `uuid` → [work_items](#work_items) · kind `text` · status `text` · payload `jsonb` · model `text` · created_by `text` · created_at `timestamptz` · *decided_by* `text` · *decided_at* `timestamptz` · *result_id* `uuid` · *design_id* `uuid` → [test_designs](#test_designs) · *call_id* `uuid` → [ai_calls](#ai_calls) · *edited* `boolean` · *reject_reason* `text` · *reject_note* `text` · *replaced_at* `timestamptz`
+**id** `uuid` · project_id `uuid` → [projects](#projects) · work_item_id `uuid` → [work_items](#work_items) · kind `text` · status `text` · payload `jsonb` · model `text` · created_by `text` · created_at `timestamptz` · *decided_by* `text` · *decided_at* `timestamptz` · *result_id* `uuid` · *design_id* `uuid` → [test_designs](#test_designs) · *call_id* `uuid` → [ai_calls](#ai_calls) · *edited* `boolean` · *reject_reason* `text` · *reject_note* `text`
 
 ### ai_calls
 

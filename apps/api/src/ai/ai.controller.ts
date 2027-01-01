@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query }
 import { Perm, ProjectFrom } from '../access/permissions.js';
 import { MinRole, PeopleOnly } from '../auth/auth.guard.js';
 import { Ctx, type RequestContext } from '../common/context.js';
-import { AcceptDraftDto, AiOutcomeDto, AiUsageQuery, AssistDto, DesignRequestDto, DesignVersionQuery, EditDesignDto, ListDraftsQuery, RejectDraftDto, UpdateAiSettingsDto } from './ai.dto.js';
+import { AcceptDraftDto, AiOutcomeDto, AiUsageQuery, AssistDto, DesignRequestDto, ListDraftsQuery, RejectDraftDto, UpdateAiSettingsDto } from './ai.dto.js';
 import { AiService } from './ai.service.js';
 import { TestDesignService } from './design.service.js';
 import { AiUsageService } from './usage.service.js';
@@ -90,15 +90,8 @@ export class AiController {
   }
 
   @Get('items/:ref/test-design')
-  designVersion(@Ctx() ctx: RequestContext, @Param('ref') ref: string, @Query() q: DesignVersionQuery) {
-    return this.design.version(ctx, ref, q.version);
-  }
-
-  /** Changes what the newest version says; the result is a new version. */
-  @Perm('manage_tests')
-  @Put('items/:ref/test-design')
-  editDesign(@Ctx() ctx: RequestContext, @Param('ref') ref: string, @Body() dto: EditDesignDto) {
-    return this.design.edit(ctx, ref, dto);
+  latestDesign(@Ctx() ctx: RequestContext, @Param('ref') ref: string) {
+    return this.design.latest(ctx, ref);
   }
 
   @Get('projects/:key/test-designs')

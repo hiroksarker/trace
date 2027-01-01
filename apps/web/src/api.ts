@@ -1306,16 +1306,13 @@ export interface TestDraft {
 
 /** Where a ticket's requirement was read from. */
 export interface RequirementSource {
-  kind: 'ticket' | 'parent' | 'linked_item' | 'selected' | 'page' | 'notes' | 'wiki' | 'code' | 'flow' | 'tests';
+  kind: 'ticket' | 'parent' | 'linked_item' | 'page' | 'notes';
   label: string;
   ref?: string | null;
   chars: number;
   /** The start of the text, in a preview. */
   text?: string;
 }
-
-/** What a project knows about a ticket, looked through before AI designs its tests. */
-export interface CheckedSource { kind: 'wiki' | 'code' | 'flow' | 'tests'; state: 'found' | 'nothing' | 'not_set_up'; count: number; /** The repositories or apps it was found in. */ from?: string[] }
 
 export interface RequirementPreview {
   item: string;
@@ -1325,7 +1322,6 @@ export interface RequirementPreview {
   jiraKey: string | null;
   sources: RequirementSource[];
   skipped: { label: string; reason: string }[];
-  checked: CheckedSource[];
 }
 
 export interface GateFinding {
@@ -1338,25 +1334,19 @@ export interface GateFinding {
 /** A test design: the requirement as understood, and the gate's verdict on the cases. */
 export interface TestDesign {
   id: string;
-  /** 1 is the first design of the ticket. */
-  version: number;
   item: string;
   model: string;
   createdBy: string;
   createdAt: string;
-  sources: { read: RequirementSource[]; skipped: { label: string; reason: string }[]; surfaces: string[]; checked?: CheckedSource[]; /** The version a person changed to make this one. */ editedFrom?: number };
+  sources: { read: RequirementSource[]; skipped: { label: string; reason: string }[]; surfaces: string[] };
   analysis: {
     summary: string;
     actor: string;
-    acceptance_criteria: { id: string; text: string; derived: boolean; source: string; edited_by?: string }[];
-    business_rules: { id: string; text: string; source: string; edited_by?: string }[];
-    must_never_happen: { id: string; text: string; why: string; edited_by?: string }[];
+    acceptance_criteria: { id: string; text: string; derived: boolean; source: string }[];
+    business_rules: { id: string; text: string; source: string }[];
+    must_never_happen: { id: string; text: string; why: string }[];
     open_questions: string[];
     assumptions: string[];
-    /** What AI found in each source. Versions from before sources were weighed have none. */
-    evaluation?: { source: string; finding: string; verdict: 'agrees' | 'adds' | 'conflicts' | 'not_relevant' }[];
-    /** The tests there were, and whether they still fit. */
-    tests?: { ref: string; verdict: 'keep' | 'update' | 'outdated'; why: string; traces_to: string[] }[];
   };
   gate: {
     verdict: 'PASS' | 'FAIL';
@@ -1369,41 +1359,19 @@ export interface DesignedDraft extends TestDraft {
   designId: string;
   priority: 'high' | 'medium' | 'low';
   tracesTo: string[];
-  /** The ticket's own criteria among them. */
-  criterionIds?: string[];
   oracle: { kind: 'ac' | 'br' | 'never' | 'observed'; ref: string; question: string };
   motivatingRisk: string;
   findings: { level: 'fail' | 'warn'; rule: string; message: string }[];
   caseRef?: string | null;
 }
 
-/** What a version added, by id, and what it no longer says. */
-export interface DesignDifference { added: string[]; removed: string[] }
-
-/** One version of a ticket's design, and what there is to know about the others. */
-export interface DesignVersion {
-  design: TestDesign | null;
-  drafts: DesignedDraft[];
-  /** Newest first. */
-  versions: { version: number; at: string; by: string; verdict: 'PASS' | 'FAIL'; editedFrom: number | null }[];
-  /** What changed in the requirement since the newest version was made. */
-  changes: { what: 'title' | 'description' | 'criteria' | 'wiki'; label?: string }[];
-  difference: DesignDifference | null;
-}
-
-export interface DesignLine { id?: string; text: string }
-export interface DesignEdit { version: number; criteria: DesignLine[]; rules: DesignLine[]; never: DesignLine[]; questions: string[] }
-
 export interface DesignRequest {
   pages?: string[];
   notes?: string;
   surfaces?: string[];
-  /** Other tickets chosen together with this one. */
-  with?: string[];
 }
 
 export interface RecentDesign {
-  version: number;
   item: string;
   title: string;
   type: string;
@@ -2898,9 +2866,8 @@ export class Api {
   requirementSources = (ref: string, req: DesignRequest) =>
     this.call<RequirementPreview>(`/items/${ref}/requirements`, { method: 'POST', body: JSON.stringify(req) });
   designTests = (ref: string, req: DesignRequest) =>
-    this.call<DesignVersion & { design: TestDesign }>(`/items/${ref}/test-design`, { method: 'POST', body: JSON.stringify(req) });
-  testDesign = (ref: string, version?: number) => this.call<DesignVersion>(`/items/${ref}/test-design${version ? `?version=${version}` : ''}`);
-  editDesign = (ref: string, edit: DesignEdit) => this.call<DesignVersion & { design: TestDesign }>(`/items/${ref}/test-design`, { method: 'PUT', body: JSON.stringify(edit) });
+    this.call<{ design: TestDesign; drafts: DesignedDraft[] }>(`/items/${ref}/test-design`, { method: 'POST', body: JSON.stringify(req) });
+  testDesign = (ref: string) => this.call<{ design: TestDesign | null; drafts: DesignedDraft[] }>(`/items/${ref}/test-design`);
   recentDesigns = (key: string) => this.call<RecentDesign[]>(`/projects/${key}/test-designs`);
   aiEvals = (key: string) => this.call<AiEvalList>(`/projects/${key}/ai-evals`);
   aiEval = (key: string, id: string) => this.call<AiEval>(`/projects/${key}/ai-evals/${id}`);
@@ -3067,8 +3034,6 @@ export class Api {
     this.call<TestPicks>(`/projects/${key}/test-picks`, { method: 'POST', body: JSON.stringify({ files }) });
   features = (key: string) => this.call<FeatureNode[]>(`/projects/${key}/features`);
   caseList = (key: string, deleted = false) => this.call<TestCaseRow[]>(`/projects/${key}/cases${deleted ? '?deleted=true' : ''}`);
-  /** The newest result of each test case that has one. */
-  latestResults = (key: string) => this.call<{ ref: string; status: ResultStatus }[]>(`/projects/${key}/latest-results`);
   testCase = (ref: string) => this.call<TestCaseDetail>(`/cases/${ref}`);
   createCase = (key: string, body: CaseFields & { title: string; itemRefs?: string[] }) =>
     this.call<TestCaseRow>(`/projects/${key}/cases`, { method: 'POST', body: JSON.stringify(body) });

@@ -155,17 +155,12 @@ function matchAnswer(request) {
 }
 
 // Designs tests from a ticket's requirements: keeps the ticket's criteria, adds a rule
-// from any wiki page it was shown, weighs every source, judges the ticket's own tests, leaves one criterion uncovered when there are three
+// from any wiki page it was shown, leaves one criterion uncovered when there are three
 // or more (so the gate's FAIL can be seen), and writes one weak check for the lint.
 function designAnswer(request) {
   const prompt = request.messages.map((m) => (typeof m.content === 'string' ? m.content : '')).join('\n');
   const acs = [...prompt.matchAll(/^AC-(\d+)\. (.+)$/gm)].map((m) => ({ id: `AC-${m[1]}`, text: m[2] }));
-  const pages = [...prompt.matchAll(/<source kind="(page|wiki)" label="([^"]*)">\n([\s\S]*?)\n<\/source>/g)]
-    .filter((m) => m[1] === 'page' || /\babove \d/.test(m[3])).map((m) => [m[0], m[2], m[3]]);
-  const read = [...prompt.matchAll(/<source kind="([^"]*)" label="([^"]*)">\n([\s\S]*?)\n<\/source>/g)].map((m) => ({ kind: m[1], source: m[2], text: m[3] }));
-  const own = [...(read.find((x) => x.kind === 'tests')?.text ?? '').matchAll(/^([A-Z][A-Z0-9]*-TC-\d+) (.+?)(?: \[last: \w+\])?$/gm)].map((m) => ({ ref: m[1], title: m[2] }));
-  const same = (x, y) => x.toLowerCase().includes(y.toLowerCase().replace(/\.$/, ''));
-  const wordsOf = (x) => x.toLowerCase().match(/[a-z0-9]{4,}/g) ?? [];
+  const pages = [...prompt.matchAll(/<source kind="page" label="([^"]*)">\n([\s\S]*?)\n<\/source>/g)];
   const surfaces = (/<surfaces>([^<]*)<\/surfaces>/.exec(prompt)?.[1] ?? 'Web').split(',').map((x) => x.trim());
   const web = surfaces[0];
   const api = surfaces.find((x) => /api/i.test(x));
@@ -220,18 +215,7 @@ function designAnswer(request) {
     traces_to: ['NV-1'], oracle: { kind: 'never', ref: 'NV-1', question: '' },
     motivating_risk: 'A slow response lets a second click through',
   });
-  const says = { ticket: 'States what is asked for', code: 'Shows the fields and messages the page has today', flow: 'Shows how a shopper reaches the page today', tests: `${own.length} of them are this ticket's own` };
   return {
-    evaluation: read.map((x) => ({
-      source: x.source, finding: x.text === '(empty)' ? 'Says nothing yet' : says[x.kind] ?? x.text.split('\n').find((l) => /^[\w"]/.test(l) && l.length > 25)?.slice(0, 160) ?? 'Names the feature',
-      verdict: x.kind === 'page' || x.kind === 'wiki' ? 'adds' : x.text === '(empty)' ? 'not_relevant' : 'agrees',
-    })),
-    // A test that shares two words with a criterion fits it, and one word means that it was about something near it.
-    existing_tests: own.flatMap((t) => {
-      const near = acs.map((a) => ({ id: a.id, n: wordsOf(a.text).filter((w) => wordsOf(t.title).includes(w)).length })).sort((x, y) => y.n - x.n)[0];
-      if (!near?.n) return [];
-      return [{ ref: t.ref, verdict: near.n > 1 ? 'keep' : 'update', why: near.n > 1 ? '' : 'Its steps are about the old wording of the criterion', traces_to: [near.id] }];
-    }),
     analysis: {
       summary: `The change lets a shopper ${acs[0]?.text.toLowerCase().replace(/\.$/, '') ?? 'do what the ticket describes'}.`,
       actor: 'Shopper',
@@ -244,7 +228,7 @@ function designAnswer(request) {
       open_questions: ['The ticket says checkout should be "fast": how many seconds is acceptable?', ...(pages.length ? [] : ['Is there a spec page with the limits?'])],
       assumptions: pages.length ? [] : ['No wiki page was linked; rules come from the ticket alone.'],
     },
-    cases: cases.filter((c) => !own.some((t) => same(t.title, c.title))),
+    cases,
   };
 }
 
