@@ -91,6 +91,7 @@ export class AiService {
         ? {
             monthlyTokenLimit: s?.monthly_token_limit ? Number(s.monthly_token_limit) : null,
             tokensThisMonth: await this.tokensThisMonth(ctx.workspaceId),
+            dailyTokenLimitPerActor: s?.daily_token_limit_per_actor ? Number(s.daily_token_limit_per_actor) : null,
           }
         : {}),
     };
@@ -104,17 +105,19 @@ export class AiService {
     const sealed = apiKey ? box.seal(apiKey) : null;
     const hint = apiKey ? keyHint(apiKey) : null;
     await this.db.query(
-      `INSERT INTO ai_settings (workspace_id, model, api_key_enc, key_hint, updated_by, monthly_token_limit)
-       VALUES ($1, $2, $3, $4, $5, $10)
+      `INSERT INTO ai_settings (workspace_id, model, api_key_enc, key_hint, updated_by, monthly_token_limit, daily_token_limit_per_actor)
+       VALUES ($1, $2, $3, $4, $5, $10, $12)
        ON CONFLICT (workspace_id) DO UPDATE SET
          model = COALESCE($6, ai_settings.model),
          api_key_enc = COALESCE($7, ai_settings.api_key_enc),
          key_hint = COALESCE($8, ai_settings.key_hint),
          monthly_token_limit = CASE WHEN $9 THEN $10 ELSE ai_settings.monthly_token_limit END,
+         daily_token_limit_per_actor = CASE WHEN $11 THEN $12 ELSE ai_settings.daily_token_limit_per_actor END,
          updated_by = $5, updated_at = now()`,
       [
         ctx.workspaceId, dto.model ?? DEFAULT_MODEL, sealed ?? '', hint ?? '', ctx.actor, dto.model ?? null, sealed, hint,
         dto.monthlyTokenLimit !== undefined, dto.monthlyTokenLimit ?? null,
+        dto.dailyTokenLimitPerActor !== undefined, dto.dailyTokenLimitPerActor ?? null,
       ],
     );
     // The key itself is never logged, only its hint.
@@ -123,6 +126,7 @@ export class AiService {
       details: {
         model: dto.model ?? null, keyChanged: !!apiKey, keyHint: hint,
         ...(dto.monthlyTokenLimit !== undefined ? { monthlyTokenLimit: dto.monthlyTokenLimit } : {}),
+        ...(dto.dailyTokenLimitPerActor !== undefined ? { dailyTokenLimitPerActor: dto.dailyTokenLimitPerActor } : {}),
       },
     });
     return this.getSettings(ctx);
@@ -146,15 +150,31 @@ export class AiService {
     return Number(rows[0].used);
   }
 
+  /** Tokens sent and received by one actor since the start of the day, in UTC. */
+  private async tokensTodayByActor(workspaceId: string, actor: string): Promise<number> {
+    const { rows } = await this.db.query(
+      `SELECT COALESCE(sum(input_tokens::bigint + output_tokens), 0) AS used FROM ai_calls
+       WHERE workspace_id = $1 AND actor = $2 AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
+      [workspaceId, actor],
+    );
+    return Number(rows[0].used);
+  }
+
   /**
-   * Asks the workspace's model, for every AI feature in Trace: checks the monthly limit, hides secrets
-   * (guard.ts) and keeps one row about the request in `ai_calls`, without the words sent or received.
+   * Asks the workspace's model, for every AI feature in Trace: checks the monthly limit and the
+   * per-actor daily limit, hides secrets (guard.ts) and keeps one row about the request in
+   * `ai_calls`, without the words sent or received.
    */
   async ask<T>(ctx: RequestContext, req: AskRequest<T>): Promise<{ output: T; model: string; callId: string | null }> {
-    const { apiKey, model, tokenLimit } = await this.credentials(ctx.workspaceId);
+    const { apiKey, model, tokenLimit, dailyCap } = await this.credentials(ctx.workspaceId);
     if (tokenLimit !== null && (await this.tokensThisMonth(ctx.workspaceId)) >= tokenLimit) {
       throw new HttpException(
         "this workspace has used its AI tokens for this month; an admin can raise the limit in Apps, on Claude's page", 429,
+      );
+    }
+    if (dailyCap !== null && (await this.tokensTodayByActor(ctx.workspaceId, ctx.actor)) >= dailyCap) {
+      throw new HttpException(
+        'you have used your AI tokens for today; an admin can raise the daily per-person limit in Apps, on Claude\'s page', 429,
       );
     }
     const started = Date.now();
@@ -200,15 +220,17 @@ export class AiService {
   /** The workspace's model and decrypted key; throws if AI is not set up. */
   private async credentials(workspaceId: string) {
     const box = this.requireBox();
-    const { rows } = await this.db.query('SELECT model, api_key_enc, monthly_token_limit FROM ai_settings WHERE workspace_id = $1', [
-      workspaceId,
-    ]);
+    const { rows } = await this.db.query(
+      'SELECT model, api_key_enc, monthly_token_limit, daily_token_limit_per_actor FROM ai_settings WHERE workspace_id = $1',
+      [workspaceId],
+    );
     if (!rows[0]) throw new BadRequestException('AI is not set up for this workspace; an admin can add a key');
     try {
       return {
         model: rows[0].model as string,
         apiKey: box.open(rows[0].api_key_enc),
         tokenLimit: rows[0].monthly_token_limit === null ? null : Number(rows[0].monthly_token_limit),
+        dailyCap: rows[0].daily_token_limit_per_actor === null ? null : Number(rows[0].daily_token_limit_per_actor),
       };
     } catch {
       throw new ServiceUnavailableException('the stored key cannot be read; TRACE_SECRET_KEY may have changed');

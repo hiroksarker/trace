@@ -6,6 +6,7 @@ import { Trail, type Watcher } from './moves.js';
 import { sameThing } from './names.js';
 import { listen, type Problem } from './problems.js';
 import { AskedForLogin, open } from './site-login.js';
+import { blockedReason } from './reachable.js';
 import { compare, steadyPicture, type Area } from './visual.js';
 
 /** The actions Trace sends; the same shapes as apps/api/src/browser/steps.ts. */
@@ -135,6 +136,12 @@ export class Session {
     if (!this.answer) throw new StepFailure('no request was sent before this check');
     return this.answer;
   }
+
+  /** Refuses an address a test of a public site has no business reaching (the machine itself, a private network). */
+  reachable = async (url: URL): Promise<void> => {
+    const reason = await blockedReason(url, this.baseUrl);
+    if (reason) throw new StepFailure(reason);
+  };
 }
 
 export interface StepOutcome {
@@ -327,6 +334,7 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
   switch (a.do) {
     case 'goto': {
       const url = s.url(a.url);
+      await s.reachable(url);
       const res = await open(page, url, STEP_TIMEOUT * 3).catch((e: Error) => {
         throw e instanceof AskedForLogin ? new StepFailure(e.message) : e;
       });
@@ -441,8 +449,10 @@ export async function act(s: Session, a: BrowserAction): Promise<void> {
       return;
     case 'request': {
       s.answer = null;
+      const target = s.url(a.url);
+      await s.reachable(target);
       // Shares the browser's cookies, so a signed-in page and the API are the same person.
-      s.answer = await send(page.context().request, s.url(a.url), a.method, s.headers, a.body && s.json(a.body), STEP_TIMEOUT * 3).catch((e: Error) => {
+      s.answer = await send(page.context().request, target, a.method, s.headers, a.body && s.json(a.body), STEP_TIMEOUT * 3).catch((e: Error) => {
         throw new StepFailure(e.message);
       });
       return;

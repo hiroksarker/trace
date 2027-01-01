@@ -15,6 +15,9 @@ ticket). Trace encrypts it and never shows it again. The server needs `TRACE_SEC
 The same page has a **Monthly token limit**. At the limit, AI help stops until the next month (UTC) or until an admin
 raises it. Everything else in Trace carries on.
 
+There is also a **Daily limit per person**. It caps how many tokens one person or [agent token](../CLI.md#ai-agents) may use in a
+day (UTC), so a single runaway or misused caller can't drain the whole month's budget on its own. Leave it blank to turn it off.
+
 ## Draft tests from a story
 
 ![Two AI drafts on a story, each waiting to be accepted or rejected](../images/guide/ticket-drafts.webp)

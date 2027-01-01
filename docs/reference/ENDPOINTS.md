@@ -89,7 +89,7 @@ them, with examples.
 | Method | Path | Needs | Does | Takes |
 | --- | --- | --- | --- | --- |
 | GET | `/v1/ai/settings` | viewer | Settings: settings |  |
-| PUT | `/v1/ai/settings` | admin | Update settings | Body: `model?`, `apiKey?`, `monthlyTokenLimit?` |
+| PUT | `/v1/ai/settings` | admin | Update settings | Body: `model?`, `apiKey?`, `monthlyTokenLimit?`, `dailyTokenLimitPerActor?` |
 | DELETE | `/v1/ai/settings` | admin | Delete settings |  |
 | POST | `/v1/items/:ref/test-drafts` | `manage_tests` | Draft: test drafts |  |
 | GET | `/v1/items/:ref/test-drafts` | `browse` | List: test drafts | Query: `status?` |

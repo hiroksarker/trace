@@ -14,7 +14,8 @@ import type { Principal, Role } from './auth.guard.js';
 import { hashPassword, hashToken, newToken, verifyPassword } from './crypto.js';
 import { inviteEmail, resetEmail, mailOn, queueEmail } from './emails.js';
 import { MfaService } from './mfa.service.js';
-import { AuditService } from '../audit/audit.service.js';
+import { LoginThrottle } from './login-throttle.js';
+import { AuditService, requestInfo } from '../audit/audit.service.js';
 import type { AddMemberDto, CreateTokenDto, SignupDto } from './auth.dto.js';
 
 export const SESSION_DAYS = 30;
@@ -54,6 +55,7 @@ export class AuthService {
     private readonly db: DbService,
     private readonly audit: AuditService,
     private readonly mfa: MfaService,
+    private readonly throttle: LoginThrottle,
   ) {}
 
   /**
@@ -87,17 +89,28 @@ export class AuthService {
   }
 
   async login(email: string, password: string, code?: string) {
+    const ip = requestInfo.getStore()?.ip;
+    // Too many recent failures from this address and email are refused before the password is checked.
+    this.throttle.check(ip, email);
     const { rows } = await this.db.query('SELECT id, email, name, password_hash FROM accounts WHERE email = $1', [
       email.toLowerCase(),
     ]);
     // Same message and similar work whether or not the account exists, or has a password.
     const ok = await verifyPassword(password, rows[0]?.password_hash);
     if (!rows[0] || !ok) {
+      this.throttle.fail(ip, email);
       // Only known accounts are logged: their workspaces' admins can see repeated failures.
       if (rows[0]) await this.audit.record({ accountId: rows[0].id, actor: rows[0].email, action: 'auth.login_failed' });
       throw new UnauthorizedException('wrong email or password');
     }
-    await this.mfa.require(rows[0].id, rows[0].email, code);
+    // A wrong or missing two-step code still counts, so the code itself cannot be guessed freely.
+    try {
+      await this.mfa.require(rows[0].id, rows[0].email, code);
+    } catch (err) {
+      this.throttle.fail(ip, email);
+      throw err;
+    }
+    this.throttle.clear(ip, email);
     const session = await issueToken(this.db, {
       accountId: rows[0].id, kind: 'session', name: 'web', days: SESSION_DAYS, authMethod: 'password',
     });
