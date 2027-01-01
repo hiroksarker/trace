@@ -68,3 +68,46 @@ export async function blockedReason(target: URL, baseUrl: string, resolve: Resol
   }
   return null;
 }
+
+/** Just enough of a Playwright route to block a request; also satisfied by a test double. */
+export interface RouteLike {
+  request(): { url(): string };
+  abort(errorCode?: string): Promise<void> | void;
+  continue(): Promise<void> | void;
+}
+export interface Routable {
+  route(url: string, handler: (route: RouteLike) => unknown): Promise<void> | void;
+}
+
+/**
+ * Closes the gap the per-step check leaves: a page of a public site that *redirects* to an internal
+ * address, or pulls a subresource from one, is refused at the browser context itself. Every request
+ * — navigation, redirect target or subresource — whose host is the machine itself or a private
+ * network is aborted. A run whose own site is local/internal installs no guard, so development and
+ * internal testing are unchanged.
+ */
+export async function installReachabilityGuard(context: Routable, baseUrl: string, resolve: Resolve = realResolve): Promise<void> {
+  let baseHost = '';
+  try {
+    baseHost = new URL(baseUrl).hostname;
+  } catch {
+    baseHost = '';
+  }
+  if (baseHost && (await internalHost(baseHost, resolve))) return;
+  const seen = new Map<string, boolean>();
+  await context.route('**/*', async (route) => {
+    let host = '';
+    try {
+      host = new URL(route.request().url()).hostname;
+    } catch {
+      return route.continue();
+    }
+    if (!host) return route.continue();
+    let internal = seen.get(host);
+    if (internal === undefined) {
+      internal = await internalHost(host, resolve);
+      seen.set(host, internal);
+    }
+    return internal ? route.abort('blockedbyclient') : route.continue();
+  });
+}
