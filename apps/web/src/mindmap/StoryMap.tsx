@@ -202,7 +202,7 @@ function Generate({ api, stories, onDone, onClose }: { api: Api; stories: Story[
                   {plan.checked.map((c) => (
                     <li key={c.kind} className={c.state === 'found' ? '' : 'none'} title={plan.sources.filter((s) => s.kind === c.kind).map((s) => s.label).join('\n') || undefined}>
                       <Icon name={c.state === 'found' ? 'check' : 'minus'} /> {LOOKED[c.kind]}{' '}
-                      <span className="meta">{c.state === 'found' ? tr(`${c.count} found`) : c.state === 'nothing' ? tr('nothing about this story') : MISSING[c.kind]}</span>
+                      <span className="meta">{c.state === 'found' ? [tr(`${c.count} found`), ...(c.from?.length ? [c.from.join(', ')] : [])].join(' · ') : c.state === 'nothing' ? tr('nothing about this story') : MISSING[c.kind]}</span>
                     </li>
                   ))}
                 </ul>

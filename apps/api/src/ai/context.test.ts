@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeSource, flowSource, testsNear, testSource, topics } from './context.js';
+import { codeSource, flowSource, inTurn, testsNear, testSource, topics } from './context.js';
 
 const story = topics('As a shopper I want to pay for my orders with a saved card at checkout');
 
@@ -35,4 +35,9 @@ test("the story's own tests come first, then the ones about the same things", ()
   const near = testsNear(story, [t('S-TC-1', 'Change the language'), t('S-TC-2', 'Saved card at checkout'), t('S-TC-3', 'Anything', true), t('S-TC-4', 'Checkout opens')]);
   assert.deepEqual(near.map((x) => x.ref), ['S-TC-3', 'S-TC-2']);
   assert.match(testSource(near)[0].text, /S-TC-2 Saved card at checkout \(not linked to this ticket\)\n {2}- Pay => Paid/);
+});
+
+test('every repository gets its turn', () => {
+  assert.deepEqual(inTurn([['a1', 'a2', 'a3', 'a4'], ['b1'], ['c1', 'c2']], 5), ['a1', 'b1', 'c1', 'a2', 'c2']);
+  assert.deepEqual(inTurn([], 5), []);
 });
