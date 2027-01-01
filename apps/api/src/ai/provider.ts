@@ -59,6 +59,8 @@ export interface StructuredRequest<T> {
   task: string;
   /** The answer is shown as Markdown: take out links that were not in the prompt. */
   markdown?: boolean;
+  /** Room for thinking and the answer together, for answers that are long. */
+  maxTokens?: number;
 }
 
 const shapeNote = (schema: unknown) =>
@@ -102,7 +104,7 @@ export async function askStructured<T>(
     try {
       response = await client.beta.messages.create({
         model,
-        max_tokens: 16000,
+        max_tokens: req.maxTokens ?? 16000,
         // Other models may not know these two, so they read the shape of the answer in the instructions as well.
         ...(claude ? { thinking: { type: 'adaptive' as const }, output_config: { effort: 'medium' as const, format } } : { output_config: { format } }),
         system: [req.system, safe.hidden.size ? MASK_NOTE : '', claude ? '' : shapeNote(format.schema)].filter(Boolean).join('\n\n'),

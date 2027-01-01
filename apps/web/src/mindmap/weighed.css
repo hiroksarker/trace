@@ -1,0 +1,9 @@
+.weighed { margin: 14px 0 0; }
+.weighed > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; }
+.weighed ul { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.weighed li { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: start; gap: 12px; }
+.weighed-tag { padding: 2px 8px; border-radius: 5px; background: var(--page-soft); color: var(--ink-2); font-size: 12px; font-weight: 600; text-align: center; }
+.weighed-tag.conflicts, .weighed-tag.outdated { color: var(--fail); }
+.weighed-tag.update { color: var(--retest); }
+.weighed-tag.adds { background: var(--brand-soft); color: var(--brand-dark); }
+@media (max-width: 700px) { .weighed li { grid-template-columns: 1fr; gap: 3px; } .weighed-tag { justify-self: start; } }

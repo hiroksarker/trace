@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { AiSettings, Api, DesignedDraft, RecentDesign, RequirementPreview, TestDesign as Design } from './api';
 import { Icon } from './icons';
 import { ItemSearch } from './ItemSearch';
+import { Weighed } from './mindmap/Weighed';
 import { RejectDraft, type RejectWhy } from './RejectDraft';
 
 /**
@@ -20,6 +21,11 @@ const SOURCE_KIND: Record<string, string> = {
   linked_item: tr('Linked item'),
   page: tr('Wiki page'),
   notes: tr('Notes'),
+  selected: tr('Chosen together'),
+  wiki: tr('Wiki'),
+  code: tr('Code base'),
+  flow: tr('Existing flow'),
+  tests: tr('Existing tests'),
 };
 
 const KIND: Record<DesignedDraft['kind'], string> = {
@@ -39,9 +45,9 @@ const ORACLE: Record<string, string> = {
 
 const when = (d: string) => new Date(d).toLocaleString(locale, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-type Props = { api: Api; projectKey: string; onOpen: (ref: string) => void; canGenerate: boolean };
+type Props = { api: Api; projectKey: string; /** The ticket to start with. */ start?: string; /** Shows a ticket as a mind map. */ onMap: (ref: string) => void; onOpen: (ref: string) => void; canGenerate: boolean };
 
-export function TestDesignPage({ api, projectKey, onOpen, canGenerate }: Props) {
+export function TestDesignPage({ api, projectKey, start = '', onMap, onOpen, canGenerate }: Props) {
   const [ai, setAi] = useState<AiSettings | null>(null);
   const [recent, setRecent] = useState<RecentDesign[]>([]);
   const [ref, setRef] = useState('');
@@ -80,6 +86,11 @@ export function TestDesignPage({ api, projectKey, onOpen, canGenerate }: Props) 
     }, () => undefined);
     if (canGenerate) read(r);
   };
+
+  useEffect(() => {
+    if (start) pick(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start]);
 
   const read = (r = ref) => {
     setBusy('read');
@@ -142,8 +153,8 @@ export function TestDesignPage({ api, projectKey, onOpen, canGenerate }: Props) 
             <Icon name="sparkle" /> Generate test cases from a ticket's requirements
           </h3>
           <p className="meta">
-            Pick a ticket. Trace reads its description and acceptance criteria, its parent, the items linked to it and
-            its requirement pages, writes down what the requirement says and what must never happen, then drafts cases
+            Pick a ticket. Trace reads its description and acceptance criteria, its parent, the items linked to it, its
+            requirement pages, and what the project's wiki, code, app and tests already say about it. AI weighs each one, writes down what the requirement says and what must never happen, then drafts cases
             acceptance criteria first. Fixed checks mark any criterion left without a case and any check that would pass
             whatever the app does. Nothing becomes a test case until you accept it.
           </p>
@@ -211,6 +222,7 @@ export function TestDesignPage({ api, projectKey, onOpen, canGenerate }: Props) 
               <button className="primary" disabled={!ref || !aiReady || !canGenerate || !!busy} onClick={generate}>
                 <Icon name="sparkle" /> {busy === 'generate' ? 'Reading and writing cases…' : design ? 'Generate again' : 'Generate test cases'}
               </button>
+              {ref && <button onClick={() => onMap(ref)}><Icon name="subtask" /> Mind map</button>}
               {!canGenerate && <span className="meta">You need "Manage test cases" in this project to generate.</span>}
             </div>
             {error && <p className="error">{error}</p>}
@@ -360,7 +372,7 @@ function Result({
           <span>open questions</span>
         </div>
         <p className="meta note">
-          {design.model} · {when(design.createdAt)} · read {design.sources.read.length} source{design.sources.read.length === 1 ? '' : 's'}
+          Version {design.version} · {design.sources.editedFrom ? `edited by ${design.createdBy}` : design.model} · {when(design.createdAt)} · read {design.sources.read.length} source{design.sources.read.length === 1 ? '' : 's'}
           {design.sources.skipped.length ? `, ${design.sources.skipped.length} not read` : ''}
         </p>
       </section>
@@ -451,6 +463,8 @@ function Result({
           </div>
         </div>
       </section>
+
+      <Weighed design={design} />
 
       <section className="tile td-cases">
         <div className="tm-title">

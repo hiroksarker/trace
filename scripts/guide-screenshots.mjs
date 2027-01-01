@@ -84,6 +84,13 @@ const lockedOut = async () => {
   await api(`/runner/explorations/${id}/result`, 'POST', { pages: [], problems: [], error: 'uat.example.com asks the browser for a user and a password before it opens. Add them to the environment, under "Login the browser asks for", or check the ones that are there.' });
 };
 const see = (t) => async (p) => p.getByText(t).first().waitFor();
+/** Adds a story to the story map. */
+const pickStory = (title) => async (p) => {
+  await p.locator('.mind-find input').fill(title);
+  await p.locator('.mind-find [role=option]').getByText(title).first().click();
+  await p.locator('.mind-chosen').getByText(title).waitFor();
+  await p.waitForTimeout(500);
+};
 /** Scrolls to a heading or text, near the top of the picture. */
 const to = (t) => async (p) => p.getByText(t).first().evaluate((e) => {
   e.style.scrollMarginTop = '130px';
@@ -235,6 +242,11 @@ const SHOTS = {
   'environment-login': { steps: [tests, side('Environments'), button('Add environment'), async (p) => { await p.getByLabel('Name', { exact: true }).first().fill('UAT'); await p.getByLabel('App address').fill('https://uat.example.com'); await p.getByLabel('User', { exact: true }).fill('ann'); await p.getByLabel('Password', { exact: true }).fill('made-up'); }], size: { width: 1536, height: 860 } },
   environments: { steps: [tests, side('Environments')], size: { width: 1536, height: 700 } },
   'api-run': { steps: [tests, side('Automated tests'), button(/Orders API on Staging/), to(/^Ran against/)], size: { width: 1536, height: 1100 } },
+  'mind-feature': { steps: [tests, side('Feature map'), async (p) => p.getByLabel('Feature', { exact: true }).selectOption('Checkout'), wait(600)] },
+  'mind-story': { steps: [tests, side('Story map'), async (p) => p.locator('.mind-find input').fill('Save cards'), wait(900), async (p) => p.locator('.mind-find input').press('Enter'), see('Open questions'), wait(600)] },
+  'mind-generate': { steps: [tests, side('Story map'), pickStory('Save cards'), pickStory('Pay by card at'), button(/^Generate (with AI|a new version)/), see('3 criteria'), wait(900)], size: { width: 1536, height: 1000 } },
+  'mind-edit': { steps: [tests, side('Story map'), pickStory('Save cards'), button(/^Edit$/), wait(600)], size: { width: 1536, height: 1000 } },
+  'mind-run': { steps: [tests, side('Automation map'), async (p) => p.getByLabel('Run', { exact: true }).selectOption({ index: 0 }), wait(900)] },
   'test-cases': { steps: [tests, side('Test cases')] },
   'test-case': { steps: [tests, side('Test cases'), button(/expand all/i), text('Pay with a saved card that needs 3-D Secure')] },
   'shared-steps': { steps: [tests, side('Shared steps'), button('Sign in as a shopper')] },

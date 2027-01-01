@@ -842,8 +842,8 @@ function CaseActivity({ api, caseRef, tab, onOpen }: { api: Api; caseRef: string
 
 /** The test case repository, TestRail style: feature folders on the left, cases on the right. */
 export function TestCases({
-  api, projectKey, onOpen, canAdd = true, canApprove = false, me = '',
-}: { api: Api; projectKey: string; onOpen: (ref: string) => void; canAdd?: boolean; canApprove?: boolean; me?: string }) {
+  api, projectKey, start = '', onMap, onOpen, canAdd = true, canApprove = false, me = '',
+}: { api: Api; projectKey: string; /** The case to open first. */ start?: string; /** Shows a folder as a mind map. */ onMap: (folder: string) => void; onOpen: (ref: string) => void; canAdd?: boolean; canApprove?: boolean; me?: string }) {
   const [tree, setTree] = useState<FeatureNode[]>([]);
   const [cases, setCases] = useState<TestCaseRow[]>([]);
   const [folder, setFolder] = useState<string | null>(null);
@@ -888,7 +888,7 @@ export function TestCases({
     if (p) setOpenFolders((s) => (ancestors(p).every((a) => s.has(a)) ? s : new Set([...s, ...ancestors(p)])));
   };
   const [adding, setAdding] = useState(false);
-  const [open, setOpenCase] = useState('');
+  const [open, setOpenCase] = useState(start);
   const [find, setFind] = useState('');
   const [status, setStatus] = useState<CaseStatus | ''>('');
   const [rules, setRules] = useState<CaseRules | null>(null);
@@ -1047,6 +1047,9 @@ export function TestCases({
             Show deleted ({deleted.length})
           </label>
           <span className="spacer" />
+          <button className="ghost" onClick={() => onMap(folder ?? '')} title="These test cases as a mind map">
+            <Icon name="subtask" /> Mind map
+          </button>
           <button className="ghost" onClick={download} title="All test cases as CSV, with steps and expected results">
             Export CSV
           </button>

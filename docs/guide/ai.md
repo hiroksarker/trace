@@ -57,12 +57,16 @@ so it writes the way your team does. Nothing goes from one project to another.
 
 For a careful job, use **Test Management > Generate from requirements**:
 
-1. Pick a ticket. Trace lists what it will read: the ticket, its epic, linked items and linked Confluence pages.
-   Paste notes to add more.
-2. The model writes down the requirement: criteria, rules, what must never happen, open questions and assumptions.
+1. Pick a ticket. Trace lists what it will read: the ticket, its epic, linked items and linked Confluence pages, and what the
+   project's wiki, code, app and tests already say about it. Paste notes to add more.
+2. The model weighs each source first: does it agree with the ticket, add to it, or conflict with it? It also says which of your
+   tests need an update. Then it writes down the requirement: criteria, rules, what must never happen, open questions and assumptions.
 3. It then drafts cases. Each one names the criterion it traces to and the risk it guards against.
 4. **Fixed checks give the verdict**, not the model. In the picture it is a FAIL, because one criterion has no case.
 5. Accept, edit or reject each case.
+
+Each time makes a new version, and older ones stay. To see them, change what one says, or do several stories together, use the
+[story map](mind-maps.md#story-map).
 
 ## Where else AI can help
 
@@ -113,6 +117,7 @@ your own tries as JSON Lines. [`examples/ai-eval`](../../examples/ai-eval) has a
 - **You can trust the numbers**, since no model produces them.
 - **Your key, your account.** Trace has no key of its own and sends nothing to a model until someone asks it to.
 - **It sees little.** Story text, failure messages, commit messages and file names, never code diffs.
+  Generating from requirements also sees the project's wiki pages, tests, and the names, fields and messages of the app's pages.
 - **Secrets stay home.** Before a request leaves, keys, passwords, card numbers and email addresses that Trace recognises
   are swapped for placeholders such as `[[EMAIL_1]]`, and put back in the answer. It finds the common shapes, not every
   secret, so keep real ones out of tickets.

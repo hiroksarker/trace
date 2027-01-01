@@ -569,3 +569,4 @@ td.num { width: 28px; color: var(--ink-4); text-align: right; }
 }
 .show-more { display: block; margin: 12px auto 4px; }
 .boundary-over { position: fixed; top: 56px; right: 0; bottom: 0; width: 460px; max-width: 100%; z-index: 20; align-content: start; background: #fff; border-left: 1px solid var(--line); }
+.tests-map { float: right; font-size: 13px; }

@@ -43,6 +43,7 @@ Looking for a quick answer? Try [Questions and answers](../FAQ.md).
 | [Browser tests in plain English](browser-tests.md) | Steps a browser follows, with screenshots |
 | [Results from your test tools](test-tools.md) | Playwright, Cypress, WebdriverIO, Selenium, Appium, JUnit, Pytest, Cucumber, Robot Framework: the steps for each |
 | [Test automation](test-automation.md) | Suites, schedules, exploring an app for tests, API tests, visual changes, steps that heal, environments |
+| [Mind maps](mind-maps.md) | A feature, a story or a run as a picture, with its tests and what nothing tests |
 | [Reports](reports.md) | Coverage, traceability, comparison, activity |
 | [QA practice](qa-practice.md) | Case review, sign-off, exploratory sessions |
 | [AI help](ai.md) | Drafts, generating tests, and testing your own AI |

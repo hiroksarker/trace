@@ -39,7 +39,7 @@ export default definePages(
   }),
   manage({
     id: 'cases', title: tr('Test cases'), icon: 'folder', order: 340,
-    render: (c) => <TestCases api={c.api} projectKey={c.projectKey} onOpen={c.open} canAdd={can(c.project, 'manage_tests')} canApprove={can(c.project, 'approve_tests')} me={c.me.account.email} />,
+    render: (c) => <TestCases key={`${c.projectKey} ${c.params.case ?? ''}`} api={c.api} projectKey={c.projectKey} start={c.params.case} onMap={(folder) => c.go('featuremap', { folder })} onOpen={c.open} canAdd={can(c.project, 'manage_tests')} canApprove={can(c.project, 'approve_tests')} me={c.me.account.email} />,
   }),
   manage({
     id: 'sharedsteps', title: tr('Shared steps'), icon: 'link', order: 345,
@@ -47,7 +47,7 @@ export default definePages(
   }),
   manage({
     id: 'generate', title: tr('Generate from requirements'), command: tr('Generate test cases from requirements'), icon: 'sparkle', order: 350,
-    render: (c) => <TestDesignPage api={c.api} projectKey={c.projectKey} onOpen={c.open} canGenerate={can(c.project, 'manage_tests')} />,
+    render: (c) => <TestDesignPage key={`${c.projectKey} ${c.params.item ?? ''}`} api={c.api} projectKey={c.projectKey} start={c.params.item} onMap={(item) => c.go('storymap', { item })} onOpen={c.open} canGenerate={can(c.project, 'manage_tests')} />,
   }),
   manage({
     id: 'reports', title: tr('Reports'), command: tr('Test reports'), icon: 'trend', order: 360,

@@ -365,6 +365,10 @@ pictures, see the [guide](guide/README.md).
 - **Why it failed:** the likely cause of each failure from rules (no AI key), with the requests that failed
   and the errors the page wrote during that step. A run says what is newly failed, still failing and
   fixed since the time before. One button copies a prompt with all of it for a coding agent.
+- **Mind maps:** a feature, a story or an automated run as a mind map: its tests, their latest results, and criteria that
+  no test checks. Choose one or several stories and press Generate: AI first weighs the wiki, the code, the app's flow
+  and the tests there are, then adds the rules and what must never happen. Each time is a new version, the map says when
+  the requirement changed since, and people can edit it at any time. A run fills in its map while it goes on.
 - **Explore an app:** a runner walks through every page of your app without pressing anything, and you watch
   the map grow. Each page is split into its parts, such as a menu, a form or a table, with the tests that are
   possible in each: works, turns down bad input, leads on, looks right. Flows over several pages are drawn on
