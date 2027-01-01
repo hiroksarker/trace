@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Cucumber" time="0.096" tests="8" skipped="0" failures="2" errors="0">
+<testcase classname="Pizza cart" name="Prices load" time="0.015">
+<system-out><![CDATA[
+Given an empty cart.........................................................passed
+When I add a Funghi pizza...................................................passed
+Then the cart total is 10 dollars...........................................passed
+]]></system-out>
+</testcase>
+<testcase classname="Pizza cart" name="Order two pizzas" time="0">
+<system-out><![CDATA[
+Given an empty cart.........................................................passed
+When I add a Margherita pizza...............................................passed
+And I add a Funghi pizza....................................................passed
+Then the cart total is 18 dollars...........................................passed
+]]></system-out>
+</testcase>
+<testcase classname="Pizza cart" name="Discount applied" time="0.002">
+<failure type="org.opentest4j.AssertionFailedError" message="expected: &lt;15&gt; but was: &lt;19&gt;">
+<![CDATA[org.opentest4j.AssertionFailedError: expected: <15> but was: <19>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:145)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:531)
+	at com.pizzashop.steps.ShopSteps.theCartTotalIs(ShopSteps.java:28)
+	at ✽.the cart total is 15 dollars(classpath:features/cart.feature:20)
+]]>
+</failure>
+<system-out><![CDATA[
+Given an empty cart.........................................................passed
+When I add a Margherita pizza...............................................passed
+And I add a Diavola pizza...................................................passed
+Then the cart total is 15 dollars...........................................failed
+]]></system-out>
+</testcase>
+<testcase classname="Pizza cart" name="Gift card payment" time="0">
+<failure/>
+<system-out><![CDATA[
+Given an empty cart.........................................................passed
+When I pay with a gift card.................................................undefined
+Then the cart total is 0 dollars............................................skipped
+]]></system-out>
+</testcase>
+<testcase classname="Pizza menu" name="Prices load" time="0">
+<system-out><![CDATA[
+Then the menu has 3 pizzas..................................................passed
+]]></system-out>
+</testcase>
+<testcase classname="Pizza menu" name="Price per pizza - #1.1" time="0">
+<system-out><![CDATA[
+Given an empty cart.........................................................passed
+When I add a Margherita pizza...............................................passed
+Then the cart total is 8 dollars............................................passed
+]]></system-out>
+</testcase>
+<testcase classname="Pizza menu" name="Price per pizza - #1.2" time="0">
+<system-out><![CDATA[
+Given an empty cart.........................................................passed
+When I add a Funghi pizza...................................................passed
+Then the cart total is 10 dollars...........................................passed
+]]></system-out>
+</testcase>
+<testcase classname="Pizza menu" name="Price per pizza - #1.3" time="0">
+<system-out><![CDATA[
+Given an empty cart.........................................................passed
+When I add a Diavola pizza..................................................passed
+Then the cart total is 11 dollars...........................................passed
+]]></system-out>
+</testcase>
+</testsuite>

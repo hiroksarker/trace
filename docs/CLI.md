@@ -107,17 +107,22 @@ trace bug WEB-RUN-9 WEB-TC-4 --severity major
 
 ## In CI
 
-Any tool that writes JUnit XML works: Playwright, Cypress, pytest, Jest, Go and more. For GitHub Actions:
+Any tool that writes JUnit XML works. [Results from your test tools](guide/test-tools.md) has the steps for Playwright, Cypress,
+WebdriverIO, Selenium, Appium, JUnit, Pytest, Cucumber and Robot Framework, and `trace tools` shows them in a terminal. For GitHub Actions:
 
 ```yaml
 - run: npx playwright test --reporter=junit > results.xml
-- if: always()          # failures are what you want to see
-  run: trace upload WEB results.xml --name "CI #${{ github.run_number }}" --commit $GITHUB_SHA
+- if: ${{ !cancelled() }}   # failures are what you want to see
+  run: trace upload WEB results.xml
   env:
     TRACE_URL: https://trace.example.com
     TRACE_INGEST_URL: https://trace-ci.example.com   # the ingest service, port 3001 on one computer
     TRACE_TOKEN: ${{ secrets.TRACE_TOKEN }}
 ```
+
+The run gets its name, such as `GitHub Actions #812`, and its commit from GitHub Actions, GitLab, Bitbucket, CircleCI or Jenkins.
+`--name` and `--commit` say otherwise. A tool that writes many files? Give the folder, or a pattern in quotes:
+`trace upload WEB "target/surefire-reports/TEST-*.xml"`.
 
 `--items WEB-3,WEB-4` shows the results on those tickets.
 

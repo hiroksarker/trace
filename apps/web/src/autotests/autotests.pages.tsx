@@ -8,6 +8,7 @@ const Suites = lazy(() => import('./Suites').then((m) => ({ default: m.Suites })
 const Schedules = lazy(() => import('./Schedules').then((m) => ({ default: m.Schedules })));
 const Explore = lazy(() => import('./Explore').then((m) => ({ default: m.Explore })));
 const CodeTests = lazy(() => import('./CodeTests').then((m) => ({ default: m.CodeTests })));
+const ToolResults = lazy(() => import('./ToolResults').then((m) => ({ default: m.ToolResults })));
 const TestPlan = lazy(() => import('./TestPlan').then((m) => ({ default: m.TestPlan })));
 const Heals = lazy(() => import('./Heals').then((m) => ({ default: m.Heals })));
 const Pictures = lazy(() => import('./Pictures').then((m) => ({ default: m.Pictures })));
@@ -24,6 +25,10 @@ export default definePages(
   page({
     id: 'codetests', title: tr('Tests in your code'), icon: 'branch', order: 381,
     render: (c) => <CodeTests api={c.api} projectKey={c.projectKey} canRun={can(c.project, 'manage_runs')} onOpenRun={c.openRun} onView={c.go} />,
+  }),
+  page({
+    id: 'toolresults', title: tr('Results from your tools'), command: tr('Results from your tools: Playwright, Cypress, Selenium and more'), icon: 'plug', order: 381.2,
+    render: (c) => <ToolResults api={c.api} projectKey={c.projectKey} canRun={can(c.project, 'execute_tests')} onView={c.go} />,
   }),
   page({
     id: 'codeplan', title: tr('Test plan from code'), command: tr('Test plan from your code'), icon: 'roadmap', order: 381.5,

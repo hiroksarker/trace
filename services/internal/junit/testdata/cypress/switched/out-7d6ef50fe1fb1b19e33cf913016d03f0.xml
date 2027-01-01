@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="0.662" tests="4" failures="0" skipped="1">
+  <testsuite name="Root Suite" timestamp="2027-01-01T09:35:53" tests="0" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Pizza shop" timestamp="2027-01-01T09:35:53" tests="4" file="/tmp/fixtures-js/cypress/test/checkout.spec.js" time="0.557" failures="0">
+    <testcase name="loads the page" time="0.017" classname="Pizza shop loads the page">
+    </testcase>
+    <testcase name="places an order" time="0.105" classname="Pizza shop places an order">
+    </testcase>
+    <testcase name="cart button shows the count" time="0.052" classname="Pizza shop cart button shows the count">
+    </testcase>
+  </testsuite>
+</testsuites>

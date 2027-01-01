@@ -1,4 +1,4 @@
-// Package ingest receives JUnit XML from CI, authenticated with a Trace
+// Package ingest receives JUnit XML from CI, as one report or as several files of one run, authenticated with a Trace
 // personal or agent token of someone with at least the member role, maps each test to a Trace test
 // case by its automation key (creating cases it has not seen), and records a
 // CI test run with one result per test.
@@ -13,7 +13,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"mime"
 	"net/http"
 	"os"
 	"os/signal"
@@ -33,7 +35,10 @@ import (
 	"github.com/hiroksarker/trace/services/internal/platform"
 )
 
-const maxReportBytes = 50 << 20
+const (
+	maxReportBytes = 50 << 20
+	maxReports     = 2000
+)
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
@@ -48,6 +53,10 @@ type runSummary struct {
 	Counts  map[string]int `json:"counts"`
 	Created int            `json:"createdCases"`
 	Failed  []string       `json:"failed"`
+	// Flaky lists the cases that passed only when their tool ran them again.
+	Flaky []string `json:"flaky"`
+	// Files counts the reports that made this run.
+	Files int `json:"files"`
 	// Mapped counts new links from cases to the stories or epics they test.
 	Mapped int `json:"mapped"`
 }
@@ -115,7 +124,9 @@ func (s *server) handleJUnit(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusInternalServerError, "could not check the workspace")
 		return
 	}
-	cases, err := junit.Parse(http.MaxBytesReader(w, r.Body, maxReportBytes))
+	q := r.URL.Query()
+	r.Body = http.MaxBytesReader(w, r.Body, maxReportBytes)
+	cases, files, err := readReports(r, q.Get("root"))
 	if err != nil {
 		httpError(w, http.StatusBadRequest, err.Error())
 		return
@@ -124,7 +135,6 @@ func (s *server) handleJUnit(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusBadRequest, "report has no test cases")
 		return
 	}
-	q := r.URL.Query()
 	name := q.Get("name")
 	if name == "" {
 		name = "CI run " + time.Now().UTC().Format(time.RFC3339)
@@ -165,6 +175,7 @@ func (s *server) handleJUnit(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusInternalServerError, "could not store the run")
 		return
 	}
+	sum.Files = files
 	s.announce(workspace, key, p.Actor, sum)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -172,6 +183,62 @@ func (s *server) handleJUnit(w http.ResponseWriter, r *http.Request) {
 }
 
 var errNotFound = errors.New("not found")
+
+// readReports reads the body as one report, or as a form with a file for each report: Cypress, WebdriverIO, Maven and
+// Gradle write one for each spec, class or worker. root is the folder the tests ran in.
+func readReports(r *http.Request, root string) ([]junit.Case, int, error) {
+	set := junit.Set{Root: root}
+	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if kind != "multipart/form-data" {
+		_, err := set.Add(r.Body)
+		return set.Cases(), 1, err
+	}
+	form, err := r.MultipartReader()
+	if err != nil {
+		return nil, 0, fmt.Errorf("could not read the files: %w", err)
+	}
+	files := 0
+	for {
+		part, err := form.NextPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, 0, fmt.Errorf("could not read the files: %w", err)
+		}
+		if part.FileName() == "" {
+			continue
+		}
+		if files++; files > maxReports {
+			return nil, 0, fmt.Errorf("at most %d files in one upload", maxReports)
+		}
+		if _, err := set.Add(part); err != nil {
+			return nil, 0, fmt.Errorf("%s: %w", part.FileName(), err)
+		}
+	}
+	if files == 0 {
+		return nil, 0, errors.New("the form has no files")
+	}
+	return set.Cases(), files, nil
+}
+
+// caseNumber finds the test case a test names, such as SHOP-TC-4, in its test_id property or its name.
+func caseNumber(key string, c junit.Case) int {
+	re := regexp.MustCompile(`(?i)(?:^|[^A-Za-z0-9])` + regexp.QuoteMeta(key) + `-TC-(\d{1,7})(?:[^0-9]|$)`)
+	for _, text := range []string{c.TestID, c.Name} {
+		if m := re.FindStringSubmatch(text); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			return n
+		}
+	}
+	return 0
+}
+
+// worse says whether a result should replace another for the same test case in one run.
+func worse(a, b junit.Status) bool {
+	rank := map[junit.Status]int{junit.Skipped: 0, junit.Passed: 1, junit.Failed: 2}
+	return rank[a] > rank[b]
+}
 
 // refsIn finds the item numbers a test names for this project, such as SHOP-12
 // in "SHOP-12 pays by card"; test case and run ids (SHOP-TC-4) are not items.
@@ -216,7 +283,7 @@ func mergeNumbers(a, b []int) []int {
 
 // store writes the run and its results in one transaction.
 func (s *server) store(ctx context.Context, workspace, key, name, commit, release, actor string, cases []junit.Case, items []int) (runSummary, error) {
-	sum := runSummary{Total: len(cases), Counts: map[string]int{}, Failed: []string{}}
+	sum := runSummary{Counts: map[string]int{}, Failed: []string{}, Flaky: []string{}}
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		var projectID string
 		err := tx.QueryRow(ctx, `SELECT id FROM projects WHERE workspace_id = $1 AND key = $2`, workspace, key).Scan(&projectID)
@@ -256,23 +323,20 @@ func (s *server) store(ctx context.Context, workspace, key, name, commit, releas
 		}
 		sum.Run = fmt.Sprintf("%s-RUN-%d", key, runNumber)
 
+		// Two tests can name the same test case. It gets one result in a run: the worst.
+		type result struct {
+			junit.Case
+			number int
+		}
+		var order []string
+		byCase := map[string]*result{}
 		for _, c := range cases {
-			caseID, caseNumber, created, err := upsertCase(ctx, tx, projectID, c)
+			caseID, number, created, err := upsertCase(ctx, tx, projectID, key, actor, c)
 			if err != nil {
 				return err
 			}
 			if created {
 				sum.Created++
-			}
-			var msg *string
-			if c.Message != "" {
-				msg = &c.Message
-			}
-			if _, err := tx.Exec(ctx,
-				`INSERT INTO test_results (run_id, test_case_id, status, duration_ms, message, recorded_by)
-				 VALUES ($1, $2, $3, $4, $5, $6)`,
-				runID, caseID, string(c.Status), c.DurationMs, msg, actor); err != nil {
-				return err
 			}
 			// Map the case to the stories or epics the pipeline named, or the test names.
 			for _, n := range mergeNumbers(items, refsIn(key, c.Name+" "+c.Key)) {
@@ -286,27 +350,80 @@ func (s *server) store(ctx context.Context, workspace, key, name, commit, releas
 				}
 				sum.Mapped += int(tag.RowsAffected())
 			}
+			if had, ok := byCase[caseID]; ok {
+				c.DurationMs += had.DurationMs
+				c.Retries += had.Retries
+				if !worse(c.Status, had.Status) {
+					c.Status, c.Message, c.Flaky = had.Status, had.Message, had.Flaky
+				}
+				had.Case = c
+				continue
+			}
+			order = append(order, caseID)
+			byCase[caseID] = &result{Case: c, number: number}
+		}
+		for _, caseID := range order {
+			c := byCase[caseID]
+			var msg *string
+			if c.Message != "" {
+				msg = &c.Message
+			}
+			if _, err := tx.Exec(ctx,
+				`INSERT INTO test_results (run_id, test_case_id, status, duration_ms, message, recorded_by, attempts)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+				runID, caseID, string(c.Status), c.DurationMs, msg, actor, 1+c.Retries); err != nil {
+				return err
+			}
+			sum.Total++
 			sum.Counts[string(c.Status)]++
+			ref := fmt.Sprintf("%s-TC-%d", key, c.number)
 			if c.Status == junit.Failed {
-				sum.Failed = append(sum.Failed, fmt.Sprintf("%s-TC-%d", key, caseNumber))
+				sum.Failed = append(sum.Failed, ref)
+			}
+			if c.Flaky && c.Status == junit.Passed {
+				sum.Flaky = append(sum.Flaky, ref)
 			}
 		}
 		_, err = tx.Exec(ctx,
 			`INSERT INTO history (project_id, entity_type, entity_id, actor, action, changes)
 			 VALUES ($1, 'test_run', $2, $3, 'created', $4)`,
-			projectID, runID, actor, map[string]any{"name": name, "cases": len(cases), "counts": sum.Counts})
+			projectID, runID, actor, map[string]any{"name": name, "cases": sum.Total, "counts": sum.Counts})
 		return err
 	})
 	return sum, err
 }
 
-// upsertCase finds the test case with this automation key, or creates one
-// tagged "automated" so new tests show up in Trace without manual setup.
-func upsertCase(ctx context.Context, tx pgx.Tx, projectID string, c junit.Case) (id string, number int, created bool, err error) {
+// upsertCase finds the test case a test belongs to, or creates one tagged "automated" so new tests show up in Trace
+// without manual setup. A test belongs to the case it names (SHOP-TC-4), else to the case with its automation key.
+func upsertCase(ctx context.Context, tx pgx.Tx, projectID, key, actor string, c junit.Case) (id string, number int, created bool, err error) {
+	if n := caseNumber(key, c); n > 0 {
+		err = tx.QueryRow(ctx, `SELECT id FROM test_cases WHERE project_id = $1 AND number = $2`, projectID, n).Scan(&id)
+		if err == nil || !errors.Is(err, pgx.ErrNoRows) {
+			return id, n, false, err
+		}
+	}
 	err = tx.QueryRow(ctx, `SELECT id, number FROM test_cases WHERE project_id = $1 AND automation_key = $2`,
 		projectID, c.Key).Scan(&id, &number)
 	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
 		return id, number, false, err
+	}
+	if c.OldKey != "" && c.OldKey != c.Key {
+		// The case this test made before Trace knew its tool keeps its history under the key that lasts.
+		err = tx.QueryRow(ctx,
+			`UPDATE test_cases SET automation_key = $3, updated_at = now()
+			 WHERE id = (SELECT id FROM test_cases WHERE project_id = $1 AND automation_key = $2 ORDER BY number LIMIT 1)
+			 RETURNING id, number`,
+			projectID, c.OldKey, c.Key).Scan(&id, &number)
+		if err == nil {
+			_, err = tx.Exec(ctx,
+				`INSERT INTO history (project_id, entity_type, entity_id, actor, action, changes)
+				 VALUES ($1, 'test_case', $2, $3, 'updated', $4)`,
+				projectID, id, actor, map[string]any{"automationKey": map[string]any{"from": c.OldKey, "to": c.Key}})
+			return id, number, false, err
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", 0, false, err
+		}
 	}
 	if err = tx.QueryRow(ctx,
 		`UPDATE projects SET next_case_number = next_case_number + 1 WHERE id = $1 RETURNING next_case_number - 1`,

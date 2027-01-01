@@ -40,14 +40,36 @@ func TestParse(t *testing.T) {
 	}
 }
 
-func TestParseSingleSuiteAndRetries(t *testing.T) {
-	doc := `<testsuite><testcase name="flaky"><failure message="timeout"/></testcase><testcase name="flaky"/></testsuite>`
+func TestParseSingleSuite(t *testing.T) {
+	doc := `<testsuite><testcase name="alone" time="2"/></testsuite>`
 	cases, err := Parse(strings.NewReader(doc))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cases) != 1 || cases[0].Status != Passed {
-		t.Fatalf("retried test should keep the last result, got %+v", cases)
+	if len(cases) != 1 || cases[0].Status != Passed || cases[0].DurationMs != 2000 {
+		t.Fatalf("got %+v", cases)
+	}
+}
+
+// A name that is there twice can be two rows of data or two browsers as well as a
+// second try, so a pass must not hide a failure.
+func TestParseKeepsTheWorstOfTwoResults(t *testing.T) {
+	for _, doc := range []string{
+		`<testsuite><testcase name="twice"><failure message="timeout"/></testcase><testcase name="twice" time="1"/></testsuite>`,
+		`<testsuite><testcase name="twice" time="1"/><testcase name="twice"><failure message="timeout"/></testcase></testsuite>`,
+		`<testsuite><testcase name="twice"><skipped/></testcase><testcase name="twice"><error message="timeout"/></testcase></testsuite>`,
+	} {
+		cases, err := Parse(strings.NewReader(doc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(cases) != 1 || cases[0].Status != Failed || cases[0].Message != "timeout" {
+			t.Fatalf("want one failed case, got %+v", cases)
+		}
+	}
+	cases, _ := Parse(strings.NewReader(`<testsuite><testcase name="twice"><skipped/></testcase><testcase name="twice"/></testsuite>`))
+	if len(cases) != 1 || cases[0].Status != Passed || cases[0].Flaky {
+		t.Fatalf("a skip and a pass is a pass, got %+v", cases)
 	}
 }
 

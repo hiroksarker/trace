@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="1" tests="10" time="3.312" timestamp="2027-01-01T09:34:48.602404+00:00" hostname="vm"><testcase classname="tests.test_checkout_page" name="test_page_loads" time="0.423" /><testcase classname="tests.test_checkout_page" name="test_place_order" time="0.444" /><testcase classname="tests.test_checkout_page" name="test_empty_cart_message" time="0.348"><failure message="AssertionError: assert 'Cart is empty' == 'Please add a pizza first'&#10;  &#10;  - Please add a pizza first&#10;  + Cart is empty">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="1df63756a752ebb927269154e69c02bb")&gt;
+base_url = 'http://localhost:8765'
+
+    def test_empty_cart_message(driver, base_url):
+        # genuinely failing: the site says "Cart is empty"
+        driver.get(base_url)
+        driver.find_element(By.ID, "place-order").click()
+&gt;       assert driver.find_element(By.ID, "order-status").text == "Please add a pizza first"
+E       AssertionError: assert 'Cart is empty' == 'Please add a pizza first'
+E         
+E         - Please add a pizza first
+E         + Cart is empty
+
+tests/test_checkout_page.py:26: AssertionError</failure></testcase><testcase classname="tests.test_checkout_page" name="test_flaky_cart_count" time="0.326"><failure message="AssertionError: assert '0' == '1'&#10;  &#10;  - 1&#10;  + 0">driver = &lt;selenium.webdriver.chrome.webdriver.WebDriver (session="e3d09069f64d7120cb9cae9910185e7a")&gt;
+base_url = 'http://localhost:8765'
+
+    def test_flaky_cart_count(driver, base_url):
+        n = int(COUNTER.read_text()) if COUNTER.exists() else 0
+        COUNTER.write_text(str(n + 1))
+        driver.get(base_url)
+        if n &gt;= 1:
+            driver.find_element(By.CSS_SELECTOR, "button[data-name='Diavola']").click()
+&gt;       assert driver.find_element(By.ID, "cart-count").text == "1"
+E       AssertionError: assert '0' == '1'
+E         
+E         - 1
+E         + 0
+
+tests/test_checkout_page.py:35: AssertionError</failure></testcase><testcase classname="tests.test_menu_page" name="test_page_loads" time="0.312" /><testcase classname="tests.test_menu_page" name="test_menu_has_three_items" time="0.309" /><testcase classname="tests.test_menu_page" name="test_add_pizza_updates_total[Margherita-8]" time="0.365" /><testcase classname="tests.test_menu_page" name="test_add_pizza_updates_total[Funghi-10]" time="0.311" /><testcase classname="tests.test_menu_page" name="test_add_pizza_updates_total[Diavola-11]" time="0.358" /><testcase classname="tests.test_menu_page" name="test_vegan_section" time="0.000"><skipped type="pytest.skip" message="vegan menu not on the site yet">/tmp/fixtures-py/selenium-pytest/tests/test_menu_page.py:24: vegan menu not on the site yet</skipped></testcase></testsuite></testsuites>
