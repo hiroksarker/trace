@@ -1453,6 +1453,16 @@ call PUT /v1/features/plan '{"on":true}' >/dev/null
 expect "its data is there when it is back" "$(plan GET "" | jq -r '.baseline.number')" 1
 expect "a feature that is always on can't be turned off" "$(status PUT /v1/features/auth '{"on":false}')" 404
 
+# Deleting a project: only an admin who is a person, and only with its key typed.
+GONE_KEY=DEL$((n % 1000))
+call POST /v1/projects "{\"key\":\"$GONE_KEY\",\"name\":\"To delete\",\"access\":\"open\"}" >/dev/null
+GONE_REF=$(call POST /v1/projects/$GONE_KEY/items '{"type":"task","title":"Goes with its project"}' | jq -r .ref)
+expect "members and agents can't delete a project" "$(TOKEN=$DEV_TOKEN status DELETE /v1/projects/$GONE_KEY "{\"confirm\":\"$GONE_KEY\"}") $(TOKEN=$AGENT_TOKEN WS= status DELETE /v1/projects/$GONE_KEY "{\"confirm\":\"$GONE_KEY\"}")" "403 403"
+expect "nor an admin who types another key" "$(status DELETE /v1/projects/$GONE_KEY "{\"confirm\":\"$KEY\"}")" 400
+expect "typing its key deletes it, its tickets too" "$(status DELETE /v1/projects/$GONE_KEY "{\"confirm\":\"$GONE_KEY\"}") $(status GET /v1/projects/$GONE_KEY) $(status GET /v1/items/$GONE_REF)" "200 404 404"
+expect "and the audit log has it" "$(call GET '/v1/audit?action=project.deleted' | jq -r '[.. | objects | select(.action? == "project.deleted") | .target][0]')" "$GONE_KEY"
+expect "no other project is touched" "$(status GET /v1/items/$SREF)" 200
+
 if command -v mosquitto_sub >/dev/null; then
   sub() { timeout 3 mosquitto_sub -h "$MQTT_HOST" -u x -P "$1" -t "$2" -C 1 -W 2 2>&1 || true; }
   expect "broker refuses a bad token" "$(sub nope "trace/$WS/$KEY/events" | grep -ci 'not authorised\|refused')" 1

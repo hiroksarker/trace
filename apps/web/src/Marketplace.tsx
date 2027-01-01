@@ -219,6 +219,7 @@ function BuiltinActions({ api, app, admin, onView, onChanged }: { api: Api; app:
         {error && <p className="error">{error}</p>}
         <div className="app-actions"><button className="primary" disabled={busy || key.trim().length < 20}>Save key</button></div>
       </form>
+      {app.status?.on && <AiModel api={api} />}
       {app.status?.on && <AiLimit api={api} />}
       </>
     );
@@ -234,6 +235,52 @@ function BuiltinActions({ api, app, admin, onView, onChanged }: { api: Api; app:
     return <div className="app-actions"><button className="primary" onClick={() => onView('runs')}>Go to test runs</button></div>;
   }
   return null;
+}
+
+/** Which model writes: a Claude model from a list, or any name when the server has a model server of its own. */
+function AiModel({ api }: { api: Api }) {
+  const [settings, setSettings] = useState<AiSettings | null>(null);
+  const [model, setModel] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const show = (s: AiSettings) => (setSettings(s), setModel(s.model));
+  useEffect(() => void api.aiSettings().then(show, (e) => setError(e.message)), [api]);
+  if (!settings) return error ? <p className="error">{error}</p> : null;
+  return (
+    <form
+      className="app-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError('');
+        try {
+          show(await api.setAiModel(model.trim()));
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label>
+        Model
+        {settings.ownServer ? (
+          <input required maxLength={100} spellCheck={false} placeholder="qwen3:8b" value={model} onChange={(e) => setModel(e.target.value)} />
+        ) : (
+          <select value={model} onChange={(e) => setModel(e.target.value)}>
+            {[...new Set([settings.model, ...settings.models])].map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        )}
+      </label>
+      <p className="meta">
+        {settings.ownServer
+          ? 'This Trace uses its own model server. Type the name the model has there.'
+          : 'Opus writes best. Sonnet and Haiku cost less.'}
+      </p>
+      {error && <p className="error">{error}</p>}
+      <div className="app-actions"><button disabled={busy || !model.trim() || model.trim() === settings.model}>Save model</button></div>
+    </form>
+  );
 }
 
 /** The most tokens the workspace may use in a month, and how much of it is gone. */

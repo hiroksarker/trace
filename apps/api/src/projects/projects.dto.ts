@@ -9,6 +9,11 @@ export class CreateProjectDto {
   @IsOptional() @IsIn(['open', 'private']) access?: 'open' | 'private';
 }
 
+export class DeleteProjectDto {
+  /** The project's key, typed again, so nobody deletes one by mistake. */
+  @IsString() @Length(1, 20) confirm!: string;
+}
+
 export class CreateReleaseDto {
   @IsString() @Length(1, 120) name!: string;
   /** The release date. */

@@ -98,12 +98,20 @@ and change them later in [Project settings](project-settings.md).
 Coming from Jira? Give the project **the same key** and its tickets keep their numbers. See
 [Moving from Jira and TestRail](imports.md).
 
-**Want something to click on first?** `scripts/seed-demo.sh` fills a workspace with the made-up web shop that
-these pages show. See [Contributing](../CONTRIBUTING.md#demo-data). To add a demo project to the workspace you
-use now, run `node scripts/demo-project.mjs https://trace.example.com` with your Trace address: an online shop with
-tickets, test cases and a Wiki that documents it.
+**Want something to click on first?** Choose **Add a demo project** under **Create project**, or on For you while you
+have no project yet. It makes an online shop with tickets, test cases, a test run and a Wiki that documents it. When you
+are done with it, [delete it](project-settings.md#delete-a-project).
+
+The shop that these pages show is another one, for a server of its own: see [Contributing](../CONTRIBUTING.md#demo-data).
 
 ![The demo project's Wiki: a start page with links to the requirements, the guide and the test strategy](../images/guide/demo-project.webp)
+
+## On a phone
+
+![The board, the backlog and the test cases on a phone](../images/guide/phone.webp)
+
+Open the same address in the phone's browser. The button at the top left opens the menu. The board's columns scroll
+sideways.
 
 ## Why it works this way
 

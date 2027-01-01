@@ -104,6 +104,8 @@ run: live screens, videos, the map and why one failed. Nothing in your code chan
 | Vitest, Jest | Yes | No, as they open no page. You see results and errors |
 | Cypress | Not yet: Trace says that it is there | |
 
+Another tool, or tests that run in CI? [Send their results](test-tools.md) instead: that works for any tool.
+
 Good to know:
 
 - Trace uses the tools installed in the project. When one is missing it says so; run `npm install` there and read the tests again.

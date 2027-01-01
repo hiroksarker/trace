@@ -1545,6 +1545,10 @@ export interface AiSettings {
   serverReady: boolean;
   configured: boolean;
   model: string;
+  /** Claude models to choose from. */
+  models: string[];
+  /** Whether the server sends AI requests to a model server of its own, which has other models too. */
+  ownServer: boolean;
   keyHint: string | null;
   /** For admins: the most tokens the workspace may use in a month (null is no limit), and what it has used. */
   monthlyTokenLimit?: number | null;
@@ -2728,6 +2732,11 @@ export class Api {
   projects = () => this.call<{ id: string; key: string; name: string }[]>('/projects');
   createProject = (body: { key: string; name: string; access: 'open' | 'private' }) =>
     this.call<{ key: string }>('/projects', { method: 'POST', body: JSON.stringify(body) });
+  /** For the demo project, which is made with the same plain requests a script sends. */
+  demoCall = (method: string, path: string, body?: unknown) =>
+    this.call<any>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  deleteProject = (key: string, confirm: string) =>
+    this.call<{ deleted: string }>(`/projects/${key}`, { method: 'DELETE', body: JSON.stringify({ confirm }) });
   /** Copying a project to another Trace; admins only. */
   copyTo = (key: string) => this.call<CopyTo>(`/projects/${key}/copy-to`);
   connectCopy = (key: string, body: ConnectCopy) =>
@@ -2871,6 +2880,7 @@ export class Api {
   aiSettings = () => this.call<AiSettings>('/ai/settings');
   setAiKey = (apiKey: string) =>
     this.call<AiSettings>('/ai/settings', { method: 'PUT', body: JSON.stringify({ apiKey }) });
+  setAiModel = (model: string) => this.call<AiSettings>('/ai/settings', { method: 'PUT', body: JSON.stringify({ model }) });
   setAiLimit = (monthlyTokenLimit: number | null, dailyTokenLimitPerActor: number | null) =>
     this.call<AiSettings>('/ai/settings', { method: 'PUT', body: JSON.stringify({ monthlyTokenLimit, dailyTokenLimitPerActor }) });
   aiUsage = (key: string, days: number) => this.call<AiUsage>(`/projects/${key}/ai-usage?days=${days}`);
@@ -2960,6 +2970,11 @@ export class Api {
   /** A token of its own for a browser runner. It is shown once and can be ended like any other. */
   runnerToken = async () => {
     const { token } = await this.call<{ token: string }>('/tokens', { method: 'POST', body: JSON.stringify({ kind: 'agent', name: 'Browser runner', workspaceId: this.workspaceId }) });
+    return { token, workspace: this.workspaceId };
+  };
+  /** A token of its own for sending test results from CI. It is shown once and can be ended like any other. */
+  resultsToken = async () => {
+    const { token } = await this.call<{ token: string }>('/tokens', { method: 'POST', body: JSON.stringify({ kind: 'agent', name: 'CI results', workspaceId: this.workspaceId }) });
     return { token, workspace: this.workspaceId };
   };
   environments = (key: string) => this.call<TestEnvironment[]>(`/projects/${key}/environments`);

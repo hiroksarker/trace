@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="4" failures="1" errors="0" skipped="0">
+  <testsuite name="Pizza shop" timestamp="2027-01-01T09:37:09" time="1.865" tests="4" failures="1" errors="0" skipped="0">
+    <properties>
+      <property name="specId" value="0"/>
+      <property name="suiteName" value="Pizza shop"/>
+      <property name="capabilities" value="chrome.159_0_8154_112.linux"/>
+      <property name="file" value="file://./test/menu.spec.js"/>
+    </properties>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="loads the page" time="0.063">
+      <system-out><![CDATA[
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/title - {}
+RESULT: {}
+]]></system-out>
+    </testcase>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="shows three pizzas on the menu" time="0.031"/>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="adds a pizza to the cart" time="0.076">
+      <system-out><![CDATA[
+COMMAND: POST /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.EB518871793F196BEC1227EC5CBD4DAB.e.16/click - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.EB518871793F196BEC1227EC5CBD4DAB.e.18/text - {}
+RESULT: {}
+]]></system-out>
+    </testcase>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="shows the cart total" time="1.693">
+      <failure message="Expect $(`#cart-total`) to have text&#xA;&#xA;Expected: &quot;99.00&quot;&#xA;Received: &quot;18.00&quot;"/>
+      <system-out><![CDATA[
+COMMAND: POST /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.23/click - {}
+RESULT: {}
+COMMAND: POST /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.25/click - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: GET /session/fc1cc9049b6ea0d5eb575d73dd0005ba/element/f.FFC165FC6E6A115B3C705A80A983EE07.d.53548EEB7426060B35C03D840410D889.e.26/text - {}
+RESULT: {}
+COMMAND: DELETE /session/fc1cc9049b6ea0d5eb575d73dd0005ba - {}
+RESULT: {}
+]]></system-out>
+      <system-err><![CDATA[
+Error: Expect $(`#cart-total`) to have text
+
+Expected: "99.00"
+Received: "18.00"
+    at Context.<anonymous> (file:///tmp/fixtures-js/webdriverio/test/menu.spec.js:24:44)
+]]></system-err>
+    </testcase>
+  </testsuite>
+</testsuites>

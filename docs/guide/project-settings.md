@@ -76,6 +76,14 @@ was assigned.
 | Repositories | [GitHub and code](github.md) |
 | Imports and sync | [Moving from Jira and TestRail](imports.md) |
 
+## Delete a project
+
+![Delete project: a field to type the project's key in](../images/guide/delete-project.webp)
+
+An admin of the project opens **Delete project** and types its key. Its tickets, test cases, runs, Wiki pages and files
+go with it, for everyone. **This can't be undone**: after it, only a [backup](../INSTALL.md#day-to-day) of the whole server has them.
+Agents and scripts can't do it. The audit log keeps who deleted it, and how many tickets and test cases it had.
+
 ## Technical notes
 
 | | |

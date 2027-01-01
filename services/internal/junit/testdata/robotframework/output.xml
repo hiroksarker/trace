@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot generator="Robot 7.5.1 (Python 3.13.18 on linux)" generated="2027-01-01T09:36:37.097808" rpa="false" schemaversion="5">
+<suite id="s1" name="Robotframework" source="/tmp/fixtures-py/robotframework">
+<suite id="s1-s1" name="Cart" source="/tmp/fixtures-py/robotframework/cart.robot">
+<test id="s1-s1-t1" name="Prices Load" line="10">
+<kw name="Price Of">
+<kw name="Create Dictionary" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.140349" level="INFO">&amp;{menu} = { Margherita=8 | Funghi=10 | Diavola=11 }</msg>
+<var>&amp;{menu}</var>
+<arg>Margherita=8</arg>
+<arg>Funghi=10</arg>
+<arg>Diavola=11</arg>
+<doc>Creates and returns a dictionary based on the given `items`.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.140071" elapsed="0.000303"/>
+</kw>
+<return>
+<value>${menu}[${name}]</value>
+<status status="PASS" start="2027-01-01T09:36:37.140420" elapsed="0.000028"/>
+</return>
+<msg time="2027-01-01T09:36:37.140530" level="INFO">${price} = 10</msg>
+<var>${price}</var>
+<arg>Funghi</arg>
+<status status="PASS" start="2027-01-01T09:36:37.139755" elapsed="0.000831"/>
+</kw>
+<kw name="Should Be Equal As Integers" owner="BuiltIn">
+<arg>${price}</arg>
+<arg>10</arg>
+<doc>Fails if objects are unequal after converting them to integers.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.140668" elapsed="0.000185"/>
+</kw>
+<tag>cart</tag>
+<tag>smoke</tag>
+<status status="PASS" start="2027-01-01T09:36:37.139365" elapsed="0.001547"/>
+</test>
+<test id="s1-s1-t2" name="Order Two Pizzas" line="15">
+<kw name="Price Of">
+<kw name="Create Dictionary" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.141619" level="INFO">&amp;{menu} = { Margherita=8 | Funghi=10 | Diavola=11 }</msg>
+<var>&amp;{menu}</var>
+<arg>Margherita=8</arg>
+<arg>Funghi=10</arg>
+<arg>Diavola=11</arg>
+<doc>Creates and returns a dictionary based on the given `items`.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.141409" elapsed="0.000225"/>
+</kw>
+<return>
+<value>${menu}[${name}]</value>
+<status status="PASS" start="2027-01-01T09:36:37.141663" elapsed="0.000021"/>
+</return>
+<msg time="2027-01-01T09:36:37.141748" level="INFO">${first} = 8</msg>
+<var>${first}</var>
+<arg>Margherita</arg>
+<status status="PASS" start="2027-01-01T09:36:37.141260" elapsed="0.000500"/>
+</kw>
+<kw name="Price Of">
+<kw name="Create Dictionary" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.142105" level="INFO">&amp;{menu} = { Margherita=8 | Funghi=10 | Diavola=11 }</msg>
+<var>&amp;{menu}</var>
+<arg>Margherita=8</arg>
+<arg>Funghi=10</arg>
+<arg>Diavola=11</arg>
+<doc>Creates and returns a dictionary based on the given `items`.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.141956" elapsed="0.000161"/>
+</kw>
+<return>
+<value>${menu}[${name}]</value>
+<status status="PASS" start="2027-01-01T09:36:37.142147" elapsed="0.000040"/>
+</return>
+<msg time="2027-01-01T09:36:37.142247" level="INFO">${second} = 10</msg>
+<var>${second}</var>
+<arg>Funghi</arg>
+<status status="PASS" start="2027-01-01T09:36:37.141825" elapsed="0.000434"/>
+</kw>
+<kw name="Evaluate" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.142525" level="INFO">${total} = 18</msg>
+<var>${total}</var>
+<arg>${first} + ${second}</arg>
+<doc>Evaluates the given expression in Python and returns the result.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.142327" elapsed="0.000240"/>
+</kw>
+<kw name="Log" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.142766" level="INFO">Cart total is 18</msg>
+<arg>Cart total is ${total}</arg>
+<doc>Logs the given message with the given level.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.142653" elapsed="0.000135"/>
+</kw>
+<kw name="Should Be Equal As Integers" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.142942" level="INFO">Argument types are:
+&lt;class 'int'&gt;
+&lt;class 'str'&gt;</msg>
+<arg>${total}</arg>
+<arg>18</arg>
+<doc>Fails if objects are unequal after converting them to integers.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.142843" elapsed="0.000125"/>
+</kw>
+<kw name="Should Be True" owner="BuiltIn">
+<arg>${total} &gt; 10</arg>
+<doc>Fails if the given condition is not true.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.143024" elapsed="0.000126"/>
+</kw>
+<doc>Several keywords in one test.</doc>
+<tag>cart</tag>
+<tag>SHOP-TC-4</tag>
+<tag>smoke</tag>
+<status status="PASS" start="2027-01-01T09:36:37.141057" elapsed="0.002143"/>
+</test>
+<test id="s1-s1-t3" name="Discount Applied" line="25">
+<kw name="Evaluate" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.143680" level="INFO">${total} = 19</msg>
+<var>${total}</var>
+<arg>8 + 11</arg>
+<doc>Evaluates the given expression in Python and returns the result.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.143508" elapsed="0.000185"/>
+</kw>
+<kw name="Should Be Equal As Integers" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.143850" level="INFO">Argument types are:
+&lt;class 'int'&gt;
+&lt;class 'str'&gt;</msg>
+<msg time="2027-01-01T09:36:37.143912" level="FAIL">19 != 15</msg>
+<arg>${total}</arg>
+<arg>15</arg>
+<doc>Fails if objects are unequal after converting them to integers.</doc>
+<status status="FAIL" start="2027-01-01T09:36:37.143750" elapsed="0.000244">19 != 15</status>
+</kw>
+<doc>Genuinely failing: no discount is implemented.</doc>
+<tag>cart</tag>
+<status status="FAIL" start="2027-01-01T09:36:37.143334" elapsed="0.000736">19 != 15</status>
+</test>
+<test id="s1-s1-t4" name="Flaky Delivery Estimate" line="30">
+<kw name="Wait Until Keyword Succeeds" owner="BuiltIn">
+<kw name="Delivery Estimate Is Ready">
+<kw name="Run Keyword And Return Status" owner="BuiltIn">
+<kw name="File Should Exist" owner="OperatingSystem">
+<msg time="2027-01-01T09:36:37.145042" level="FAIL">File '/tmp/fixtures-py/robotframework/flaky_counter.txt' does not exist.</msg>
+<arg>${COUNTER}</arg>
+<doc>Fails unless the given `path` points to an existing file.</doc>
+<status status="FAIL" start="2027-01-01T09:36:37.144935" elapsed="0.000153">File '/tmp/fixtures-py/robotframework/flaky_counter.txt' does not exist.</status>
+</kw>
+<msg time="2027-01-01T09:36:37.145138" level="INFO">${exists} = False</msg>
+<var>${exists}</var>
+<arg>OperatingSystem.File Should Exist</arg>
+<arg>${COUNTER}</arg>
+<doc>Runs the specified keyword and returns the status as a Boolean value.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.144787" elapsed="0.000361"/>
+</kw>
+<if>
+<branch type="IF" condition="not ${exists}">
+<kw name="Create File" owner="OperatingSystem">
+<msg time="2027-01-01T09:36:37.145407" level="INFO" html="true">Created file '&lt;a href="file:///tmp/fixtures-py/robotframework/flaky_counter.txt"&gt;/tmp/fixtures-py/robotframework/flaky_counter.txt&lt;/a&gt;'.</msg>
+<arg>${COUNTER}</arg>
+<arg>1</arg>
+<doc>Creates a file with the given content and encoding.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.145292" elapsed="0.000142"/>
+</kw>
+<kw name="Fail" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.145681" level="FAIL">first attempt always fails</msg>
+<arg>first attempt always fails</arg>
+<doc>Fails the test or task with the given message and optionally alters its tags.</doc>
+<status status="FAIL" start="2027-01-01T09:36:37.145492" elapsed="0.000222">first attempt always fails</status>
+</kw>
+<status status="FAIL" start="2027-01-01T09:36:37.145192" elapsed="0.000555">first attempt always fails</status>
+</branch>
+<status status="FAIL" start="2027-01-01T09:36:37.145177" elapsed="0.000588">first attempt always fails</status>
+</if>
+<status status="FAIL" start="2027-01-01T09:36:37.144670" elapsed="0.001145">first attempt always fails</status>
+</kw>
+<kw name="Delivery Estimate Is Ready">
+<kw name="Run Keyword And Return Status" owner="BuiltIn">
+<kw name="File Should Exist" owner="OperatingSystem">
+<msg time="2027-01-01T09:36:37.146271" level="INFO" html="true">File '&lt;a href="file:///tmp/fixtures-py/robotframework/flaky_counter.txt"&gt;/tmp/fixtures-py/robotframework/flaky_counter.txt&lt;/a&gt;' exists.</msg>
+<arg>${COUNTER}</arg>
+<doc>Fails unless the given `path` points to an existing file.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.146202" elapsed="0.000094"/>
+</kw>
+<msg time="2027-01-01T09:36:37.146336" level="INFO">${exists} = True</msg>
+<var>${exists}</var>
+<arg>OperatingSystem.File Should Exist</arg>
+<arg>${COUNTER}</arg>
+<doc>Runs the specified keyword and returns the status as a Boolean value.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.146032" elapsed="0.000337"/>
+</kw>
+<if>
+<branch type="IF" condition="not ${exists}">
+<kw name="Create File" owner="OperatingSystem">
+<arg>${COUNTER}</arg>
+<arg>1</arg>
+<doc>Creates a file with the given content and encoding.</doc>
+<status status="NOT RUN" start="2027-01-01T09:36:37.146506" elapsed="0.000009"/>
+</kw>
+<kw name="Fail" owner="BuiltIn">
+<arg>first attempt always fails</arg>
+<doc>Fails the test or task with the given message and optionally alters its tags.</doc>
+<status status="NOT RUN" start="2027-01-01T09:36:37.146599" elapsed="0.000011"/>
+</kw>
+<status status="NOT RUN" start="2027-01-01T09:36:37.146410" elapsed="0.000216"/>
+</branch>
+<status status="PASS" start="2027-01-01T09:36:37.146398" elapsed="0.000240"/>
+</if>
+<status status="PASS" start="2027-01-01T09:36:37.145915" elapsed="0.000748"/>
+</kw>
+<arg>2x</arg>
+<arg>0s</arg>
+<arg>Delivery Estimate Is Ready</arg>
+<doc>Runs the specified keyword and retries if it fails.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.144375" elapsed="0.002305"/>
+</kw>
+<tag>cart</tag>
+<tag>flaky</tag>
+<status status="PASS" start="2027-01-01T09:36:37.144208" elapsed="0.002519"/>
+</test>
+<doc>Made-up pizza shop cart checks.</doc>
+<status status="FAIL" start="2027-01-01T09:36:37.130004" elapsed="0.016930"/>
+</suite>
+<suite id="s1-s2" name="Menu" source="/tmp/fixtures-py/robotframework/menu.robot">
+<test id="s1-s2-t1" name="Prices Load" line="9">
+<kw name="Should Be Equal" owner="BuiltIn">
+<arg>${MENU}[Margherita]</arg>
+<arg>8</arg>
+<doc>Fails if the given objects are unequal.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.147882" elapsed="0.000434"/>
+</kw>
+<tag>menu</tag>
+<tag>smoke</tag>
+<status status="PASS" start="2027-01-01T09:36:37.147694" elapsed="0.000686"/>
+</test>
+<test id="s1-s2-t2" name="Menu Has Three Pizzas" line="13">
+<kw name="Length Should Be" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.148932" level="INFO">Length is 3.</msg>
+<arg>${MENU}</arg>
+<arg>3</arg>
+<doc>Verifies that the length of the given item is correct.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.148694" elapsed="0.000265"/>
+</kw>
+<tag>menu</tag>
+<status status="PASS" start="2027-01-01T09:36:37.148506" elapsed="0.000508"/>
+</test>
+<test id="s1-s2-t3" name="Price Per Pizza" line="16">
+<kw name="Price Should Be">
+<kw name="Should Be Equal" owner="BuiltIn">
+<arg>${MENU}[${name}]</arg>
+<arg>${price}</arg>
+<doc>Fails if the given objects are unequal.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.149465" elapsed="0.000190"/>
+</kw>
+<arg>Margherita</arg>
+<arg>8</arg>
+<status status="PASS" start="2027-01-01T09:36:37.149313" elapsed="0.000373"/>
+</kw>
+<kw name="Price Should Be">
+<kw name="Should Be Equal" owner="BuiltIn">
+<arg>${MENU}[${name}]</arg>
+<arg>${price}</arg>
+<doc>Fails if the given objects are unequal.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.149880" elapsed="0.000135"/>
+</kw>
+<arg>Funghi</arg>
+<arg>10</arg>
+<status status="PASS" start="2027-01-01T09:36:37.149741" elapsed="0.000302"/>
+</kw>
+<kw name="Price Should Be">
+<kw name="Should Be Equal" owner="BuiltIn">
+<arg>${MENU}[${name}]</arg>
+<arg>${price}</arg>
+<doc>Fails if the given objects are unequal.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.150277" elapsed="0.000130"/>
+</kw>
+<arg>Diavola</arg>
+<arg>11</arg>
+<status status="PASS" start="2027-01-01T09:36:37.150095" elapsed="0.000338"/>
+</kw>
+<tag>menu</tag>
+<status status="PASS" start="2027-01-01T09:36:37.149148" elapsed="0.001324"/>
+</test>
+<test id="s1-s2-t4" name="Gluten Free Menu" line="22">
+<kw name="Skip" owner="BuiltIn">
+<msg time="2027-01-01T09:36:37.150851" level="SKIP">gluten-free menu not launched yet</msg>
+<arg>gluten-free menu not launched yet</arg>
+<doc>Stops the current test or task and sets its status to SKIP.</doc>
+<status status="SKIP" start="2027-01-01T09:36:37.150730" elapsed="0.000159">gluten-free menu not launched yet</status>
+</kw>
+<kw name="Should Contain" owner="BuiltIn">
+<arg>${MENU}</arg>
+<arg>Gluten Free</arg>
+<doc>Fails if the `container` does not contain the `item` one or more times.</doc>
+<status status="NOT RUN" start="2027-01-01T09:36:37.150946" elapsed="0.000009"/>
+</kw>
+<tag>menu</tag>
+<tag>wip</tag>
+<status status="SKIP" start="2027-01-01T09:36:37.150592" elapsed="0.000420">gluten-free menu not launched yet</status>
+</test>
+<doc>Made-up pizza shop menu checks.</doc>
+<status status="PASS" start="2027-01-01T09:36:37.147133" elapsed="0.004024"/>
+</suite>
+<status status="FAIL" start="2027-01-01T09:36:37.098313" elapsed="0.053092"/>
+</suite>
+<statistics>
+<total>
+<stat pass="6" fail="1" skip="1">All Tests</stat>
+</total>
+<tag>
+<stat pass="3" fail="1" skip="0">cart</stat>
+<stat pass="1" fail="0" skip="0">flaky</stat>
+<stat pass="3" fail="0" skip="1">menu</stat>
+<stat pass="1" fail="0" skip="0">SHOP-TC-4</stat>
+<stat pass="3" fail="0" skip="0">smoke</stat>
+<stat pass="0" fail="0" skip="1">wip</stat>
+</tag>
+<suite>
+<stat name="Robotframework" id="s1" pass="6" fail="1" skip="1">Robotframework</stat>
+<stat name="Cart" id="s1-s1" pass="3" fail="1" skip="0">Robotframework.Cart</stat>
+<stat name="Menu" id="s1-s2" pass="3" fail="0" skip="1">Robotframework.Menu</stat>
+</suite>
+</statistics>
+<errors>
+</errors>
+</robot>

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="5" failures="0" errors="0" skipped="2">
+  <testsuite name="Pizza shop" timestamp="2027-01-01T09:38:55" time="2.082" tests="5" failures="0" errors="0" skipped="2">
+    <properties>
+      <property name="specId" value="0"/>
+      <property name="suiteName" value="Pizza shop"/>
+      <property name="capabilities" value="chrome.159_0_8154_112.linux"/>
+      <property name="file" value="file://./test/checkout.spec.js"/>
+    </properties>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="loads the page" time="0.088">
+      <system-out><![CDATA[
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/url - {"url":"http://127.0.0.1:4177/"}
+RESULT: {"url":"http://127.0.0.1:4177/"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"h1"}
+RESULT: {"using":"css selector","value":"h1"}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.DF212E04088F2FD5821559AE133AF460.e.5/text - {}
+RESULT: {}
+]]></system-out>
+    </testcase>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="places an order" time="0.301">
+      <system-out><![CDATA[
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/url - {"url":"http://127.0.0.1:4177/"}
+RESULT: {"url":"http://127.0.0.1:4177/"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#menu li[data-id=\"margherita\"] .add"}
+RESULT: {"using":"css selector","value":"#menu li[data-id=\"margherita\"] .add"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.11/click - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#name"}
+RESULT: {"using":"css selector","value":"#name"}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.8/property/type - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.8/clear - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.8/property/value - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.8/value - {"text":"Mina Testdottir"}
+RESULT: {"text":"Mina Testdottir"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#address"}
+RESULT: {"using":"css selector","value":"#address"}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.9/property/type - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.9/clear - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.9/property/value - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.9/value - {"text":"1 Example Lane"}
+RESULT: {"text":"1 Example Lane"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#place-order"}
+RESULT: {"using":"css selector","value":"#place-order"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.15/click - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#confirmation"}
+RESULT: {"using":"css selector","value":"#confirmation"}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.D33DBA89981159F0FCB44B0507207ECA.e.16/text - {}
+RESULT: {}
+]]></system-out>
+    </testcase>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="applies a coupon code" time="0">
+      <skipped/>
+    </testcase>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="cart button shows the count" time="1.613">
+      <skipped/>
+      <system-out><![CDATA[
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/url - {"url":"http://127.0.0.1:4177/"}
+RESULT: {"url":"http://127.0.0.1:4177/"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#menu li[data-id=\"diavola\"] .add"}
+RESULT: {"using":"css selector","value":"#menu li[data-id=\"diavola\"] .add"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.21/click - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#cart-button"}
+RESULT: {"using":"css selector","value":"#cart-button"}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.B7D01A1004ACA095FD4AC61A94068BEC.e.22/text - {}
+RESULT: {}
+]]></system-out>
+      <system-err><![CDATA[
+Error: Expect $(`#cart-button`) to have text
+
+Expected: "Cart (7)"
+Received: "Cart (1)"
+    at Context.<anonymous> (file:///tmp/fixtures-js/appium/test/checkout.spec.js:36:45)
+]]></system-err>
+    </testcase>
+    <testcase classname="chrome.159_0_8154_112.linux.Pizza_shop" name="cart button shows the count" time="0.079">
+      <system-out><![CDATA[
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/url - {"url":"http://127.0.0.1:4177/"}
+RESULT: {"url":"http://127.0.0.1:4177/"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#menu li[data-id=\"diavola\"] .add"}
+RESULT: {"using":"css selector","value":"#menu li[data-id=\"diavola\"] .add"}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.633C4451C0F044A91C9A7AF3182212A3.e.57/click - {}
+RESULT: {}
+COMMAND: POST /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/elements - {"using":"css selector","value":"#cart-button"}
+RESULT: {"using":"css selector","value":"#cart-button"}
+COMMAND: GET /session/a8f4872e-a507-4480-9767-f51a8e03ccd2/element/f.EA4484FBAD290811025D403553AE16EE.d.633C4451C0F044A91C9A7AF3182212A3.e.59/text - {}
+RESULT: {}
+COMMAND: DELETE /session/a8f4872e-a507-4480-9767-f51a8e03ccd2 - {}
+RESULT: {}
+]]></system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

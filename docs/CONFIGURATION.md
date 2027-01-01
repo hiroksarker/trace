@@ -73,7 +73,7 @@ network. The outgoing JSON webhook format and its `x-trace-signature` check are 
 | `TRACE_DOCS_MIN_FREE_GB` | api | Disk guard: below this much free disk (at `TRACE_DOCS_DISK_PATH`, default `/`), a Confluence sync links new files to Confluence instead of copying them, and copies them on a later sync once there is room. Default `5`. |
 | `TRACE_DOCS_MAX_DB_GB` | api | Disk guard: the same, once the database is larger than this. Useful where the API can't see the database's disk. Default off. |
 | `TRACE_DOCS_MAX_PAGES` | api | Most pages one project's Wiki can hold. Default `20000`. |
-| `ANTHROPIC_BASE_URL` | api | Send AI calls to a model gateway instead of Anthropic, such as one inside an air-gapped network. Each workspace still uses its own key. |
+| `ANTHROPIC_BASE_URL` | api | Send AI calls to a model gateway or [a model server of your own](guide/ai.md#use-a-model-of-your-own), such as Ollama, instead of Anthropic. Each workspace still sets its own key and model. |
 
 GitHub needs no server setting: an admin turns it on under Settings > Security > GitHub, which shows the
 webhook address (`/v1/hooks/github/<workspace id>`) and a secret to paste into GitHub.

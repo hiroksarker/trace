@@ -10,6 +10,17 @@ type Sdk = Awaited<ReturnType<typeof loadSdk>>['Anthropic'];
 
 export const DEFAULT_MODEL = 'claude-opus-5-5';
 
+/** Claude models to choose from in Trace, the most capable first. Any other Claude model ID works through the API. */
+export const CLAUDE_MODELS = ['claude-opus-5-6', 'claude-opus-5-5', 'claude-sonnet-5-6', 'claude-haiku-5-5'];
+
+export const isClaude = (model: string) => /^claude-[a-z0-9.-]{1,60}$/.test(model);
+
+/** Your own model server, when the server's settings name one. Only then can a model that isn't Claude be used. */
+export const ownServer = () => {
+  const url = process.env.ANTHROPIC_BASE_URL?.trim();
+  return Boolean(url) && !/^https:\/\/api\.anthropic\.com\/?$/i.test(url!);
+};
+
 /** Models that accept the server-side refusal fallback. */
 const FALLBACK_MODELS = new Set([
   'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5', 'claude-fable-5-1', 'claude-fable-5-2',
@@ -52,6 +63,16 @@ export interface StructuredRequest<T> {
   maxTokens?: number;
 }
 
+const shapeNote = (schema: unknown) =>
+  `Answer with one JSON object and nothing else: no explanation and no code fence. It must fit this JSON Schema:\n${JSON.stringify(schema)}`;
+
+/** The JSON in an answer that has a code fence or a sentence around it. */
+export function bareJson(text: string): string {
+  const from = text.indexOf('{');
+  const to = text.lastIndexOf('}');
+  return from >= 0 && to > from ? text.slice(from, to + 1) : text;
+}
+
 /** An answer that doesn't fit its schema is asked for once more; models are not the same twice. */
 const MAX_ATTEMPTS = 2;
 
@@ -70,7 +91,8 @@ export async function askStructured<T>(
   // The key is always the team's own: never fall back to server credentials.
   // ANTHROPIC_BASE_URL is still honoured, for gateways and tests.
   const client = new Anthropic({ apiKey, authToken: null, maxRetries: 2, timeout: 5 * 60_000 });
-  const useFallback = FALLBACK_MODELS.has(model);
+  const useFallback = FALLBACK_MODELS.has(model) && !ownServer();
+  const claude = isClaude(model);
   const format = betaZodOutputFormat(req.schema);
   const safe = mask(req.prompt);
   const usage: AiUsage = { inputTokens: 0, outputTokens: 0, attempts: 0, masked: safe.hidden.size };
@@ -83,9 +105,9 @@ export async function askStructured<T>(
       response = await client.beta.messages.create({
         model,
         max_tokens: req.maxTokens ?? 16000,
-        thinking: { type: 'adaptive' },
-        output_config: { effort: 'medium', format },
-        system: safe.hidden.size ? `${req.system}\n\n${MASK_NOTE}` : req.system,
+        // Other models may not know these two, so they read the shape of the answer in the instructions as well.
+        ...(claude ? { thinking: { type: 'adaptive' as const }, output_config: { effort: 'medium' as const, format } } : { output_config: { format } }),
+        system: [req.system, safe.hidden.size ? MASK_NOTE : '', claude ? '' : shapeNote(format.schema)].filter(Boolean).join('\n\n'),
         messages: [{ role: 'user', content: `${safe.text}\n\n${REMINDER}` }],
         ...(useFallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
       });
@@ -104,7 +126,7 @@ export async function askStructured<T>(
     if (!text) continue;
     let parsed: T;
     try {
-      parsed = format.parse(text.text) as T;
+      parsed = format.parse(claude ? text.text : bareJson(text.text)) as T;
     } catch {
       continue;
     }
