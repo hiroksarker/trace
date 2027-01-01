@@ -1,7 +1,7 @@
 # Database reference
 
-Every table in Trace: 133 of them, made by the 82 files in [`db/migrations`](../../db/migrations), up to
-`20261231194323_sign_up_with_approval.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
+Every table in Trace: 133 of them, made by the 83 files in [`db/migrations`](../../db/migrations), up to
+`20270101075130_ai_per_actor_daily_token_cap.sql`. [Architecture](../ARCHITECTURE.md#5-data-model) explains how they fit together and the rules behind them.
 
 > Written from a migrated database by `node scripts/docs-reference.mjs`. Add a migration and run it again rather than editing this file.
 
@@ -578,7 +578,7 @@ Buttons and fields found under a new name, and what a person decided.
 
 A workspace's model and encrypted key.
 
-**workspace_id** `uuid` → [workspaces](#workspaces) · provider `text` · model `text` · api_key_enc `text` · key_hint `text` · updated_by `text` · updated_at `timestamptz` · *monthly_token_limit* `bigint`
+**workspace_id** `uuid` → [workspaces](#workspaces) · provider `text` · model `text` · api_key_enc `text` · key_hint `text` · updated_by `text` · updated_at `timestamptz` · *monthly_token_limit* `bigint` · *daily_token_limit_per_actor* `bigint`
 
 ### ai_drafts
 

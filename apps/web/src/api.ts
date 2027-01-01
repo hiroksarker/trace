@@ -1517,6 +1517,8 @@ export interface AiSettings {
   /** For admins: the most tokens the workspace may use in a month (null is no limit), and what it has used. */
   monthlyTokenLimit?: number | null;
   tokensThisMonth?: number;
+  /** For admins: the most tokens one person or agent token may use in a day (null is no limit). */
+  dailyTokenLimitPerActor?: number | null;
 }
 
 /** Why a person turned an AI draft down. */
@@ -2837,8 +2839,8 @@ export class Api {
   aiSettings = () => this.call<AiSettings>('/ai/settings');
   setAiKey = (apiKey: string) =>
     this.call<AiSettings>('/ai/settings', { method: 'PUT', body: JSON.stringify({ apiKey }) });
-  setAiLimit = (monthlyTokenLimit: number | null) =>
-    this.call<AiSettings>('/ai/settings', { method: 'PUT', body: JSON.stringify({ monthlyTokenLimit }) });
+  setAiLimit = (monthlyTokenLimit: number | null, dailyTokenLimitPerActor: number | null) =>
+    this.call<AiSettings>('/ai/settings', { method: 'PUT', body: JSON.stringify({ monthlyTokenLimit, dailyTokenLimitPerActor }) });
   aiUsage = (key: string, days: number) => this.call<AiUsage>(`/projects/${key}/ai-usage?days=${days}`);
   /** Says what became of a text Claude wrote. Best effort: it must never get in the way of the person's own work. */
   aiOutcome = (callId: string | null | undefined, outcome: AiOutcome) => {

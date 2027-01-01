@@ -17,6 +17,10 @@ export class UpdateAiSettingsDto {
   /** Tokens, sent and received, the workspace may use in a calendar month (UTC). Null takes the limit away. */
   @IsOptional() @IsInt() @Min(1000) @Max(1_000_000_000_000)
   monthlyTokenLimit?: number | null;
+
+  /** Tokens one actor (a person or agent token) may use in a day (UTC). Null takes the limit away. */
+  @IsOptional() @IsInt() @Min(1000) @Max(1_000_000_000_000)
+  dailyTokenLimitPerActor?: number | null;
 }
 
 /** Why a draft was turned down; the next drafts in the project learn from it. */

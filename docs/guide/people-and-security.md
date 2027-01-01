@@ -146,6 +146,9 @@ keep theirs, clear the box **Also end the tokens I made for scripts and CI**. Le
 - **Audit log**: sign-ins, tokens, members, settings, imports and more, with who, when and from where. Filter it or export it as
   CSV. Nobody can edit it.
 
+Repeated wrong sign-ins from one address and email are slowed automatically: after too many failures in a short window, the login is
+refused for a few minutes, so a password or two-step code cannot be guessed freely. A correct sign-in clears the count at once.
+
 ### What an agent token can't do
 
 An [agent token](../CLI.md#ai-agents) carries the role of whoever made it, but some things are only for a signed-in person, whatever

@@ -46,6 +46,10 @@ It stops at the first row that fails, and the message shows that row's values.
 Tests can also send [API requests](test-automation.md#test-an-api), use values such as `{{password}}`, and run in
 [suites on a schedule](test-automation.md).
 
+A test that runs against a public site may open and request only public addresses. The machine the runner is on, and private or
+internal networks, are refused, so a step can't turn the shared runner into a probe of services it isn't testing. A test whose own
+site is a local or internal address (handy for development) is exempt: it may reach internal addresses, because that is the point.
+
 With an [AI key](ai.md), a step such as "Sign in as Ann" is rewritten into these forms and shown as **Read by AI
 as**. A step nobody can read blocks the case. Trace never guesses.
 

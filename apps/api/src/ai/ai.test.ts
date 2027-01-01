@@ -48,3 +48,32 @@ test('cleanDrafts drops empty cases and unknown criteria', () => {
   assert.equal(clean.cases[0].steps.length, 1);
   assert.deepEqual(clean.questions, ['Which card brands?']);
 });
+
+test('ask refuses a caller over the per-actor daily token cap', async () => {
+  const prev = process.env.TRACE_SECRET_KEY;
+  process.env.TRACE_SECRET_KEY = 'a-test-secret-that-is-long-enough-123';
+  try {
+    const { AiService } = await import('./ai.service.js');
+    const { SecretBox } = await import('../common/secret-box.js');
+    const sealed = new SecretBox(process.env.TRACE_SECRET_KEY).seal('sk-ant-made-up-key-0001');
+    const db = {
+      query: async (sql: string) => {
+        if (sql.includes('api_key_enc')) {
+          return { rows: [{ model: 'claude-opus-5-5', api_key_enc: sealed, monthly_token_limit: null, daily_token_limit_per_actor: '5000' }] };
+        }
+        if (sql.includes("date_trunc('month'")) return { rows: [{ used: '0' }] };
+        if (sql.includes("date_trunc('day'")) return { rows: [{ used: '9000' }] }; // already over 5000 today
+        return { rows: [] };
+      },
+    };
+    const ai = new AiService(db as any, {} as any, {} as any, {} as any);
+    const ctx = { workspaceId: 'w1', userId: 'u1', role: 'member', products: [], actor: 'agent:claude' };
+    await assert.rejects(
+      ai.ask(ctx as any, { feature: 'triage', system: 's', schema: {} as any, messages: [] } as any),
+      (e: any) => e?.getStatus?.() === 429 && /today/.test(String(e?.message)),
+    );
+  } finally {
+    if (prev === undefined) delete process.env.TRACE_SECRET_KEY;
+    else process.env.TRACE_SECRET_KEY = prev;
+  }
+});

@@ -240,14 +240,21 @@ function BuiltinActions({ api, app, admin, onView, onChanged }: { api: Api; app:
 function AiLimit({ api }: { api: Api }) {
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [limit, setLimit] = useState('');
+  const [daily, setDaily] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const show = (s: AiSettings) => (setSettings(s), setLimit(s.monthlyTokenLimit ? String(s.monthlyTokenLimit) : ''));
+  const show = (s: AiSettings) => (
+    setSettings(s),
+    setLimit(s.monthlyTokenLimit ? String(s.monthlyTokenLimit) : ''),
+    setDaily(s.dailyTokenLimitPerActor ? String(s.dailyTokenLimitPerActor) : '')
+  );
   useEffect(() => void api.aiSettings().then(show, (e) => setError(e.message)), [api]);
   if (!settings) return error ? <p className="error">{error}</p> : null;
   const used = settings.tokensThisMonth ?? 0;
   const max = settings.monthlyTokenLimit ?? null;
+  const dailyMax = settings.dailyTokenLimitPerActor ?? null;
   const next = limit.trim() ? Number(limit) : null;
+  const nextDaily = daily.trim() ? Number(daily) : null;
   return (
     <form
       className="app-form"
@@ -256,7 +263,7 @@ function AiLimit({ api }: { api: Api }) {
         setBusy(true);
         setError('');
         try {
-          show(await api.setAiLimit(next));
+          show(await api.setAiLimit(next, nextDaily));
         } catch (err) {
           setError((err as Error).message);
         } finally {
@@ -273,8 +280,16 @@ function AiLimit({ api }: { api: Api }) {
         month (UTC) or until an admin raises it; the rest of Trace carries on.
       </p>
       {max !== null && <progress className="ai-limit" value={Math.min(used, max)} max={max} aria-label="Tokens used this month" />}
+      <label>
+        Daily limit per person
+        <input type="number" min={1000} step={1} placeholder="No limit" value={daily} onChange={(e) => setDaily(e.target.value)} />
+      </label>
+      <p className="meta">
+        The most tokens one person or agent token may use in a day (UTC). It stops a single runaway or misused caller from draining the
+        month's budget on its own.
+      </p>
       {error && <p className="error">{error}</p>}
-      <div className="app-actions"><button disabled={busy || next === max}>Save limit</button></div>
+      <div className="app-actions"><button disabled={busy || (next === max && nextDaily === dailyMax)}>Save limit</button></div>
     </form>
   );
 }
