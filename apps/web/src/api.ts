@@ -2929,6 +2929,11 @@ export class Api {
     const { token } = await this.call<{ token: string }>('/tokens', { method: 'POST', body: JSON.stringify({ kind: 'agent', name: 'Browser runner', workspaceId: this.workspaceId }) });
     return { token, workspace: this.workspaceId };
   };
+  /** A token of its own for sending test results from CI. It is shown once and can be ended like any other. */
+  resultsToken = async () => {
+    const { token } = await this.call<{ token: string }>('/tokens', { method: 'POST', body: JSON.stringify({ kind: 'agent', name: 'CI results', workspaceId: this.workspaceId }) });
+    return { token, workspace: this.workspaceId };
+  };
   environments = (key: string) => this.call<TestEnvironment[]>(`/projects/${key}/environments`);
   saveEnvironment = (key: string, body: { name: string; baseUrl: string; variables: { name: string; value?: string; secret: boolean }[]; login?: { user: string; password?: string } | null }, id?: string) =>
     this.call<TestEnvironment>(`/projects/${key}/environments${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });

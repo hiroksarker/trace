@@ -1,0 +1,237 @@
+[
+  {
+    "id": "playwright",
+    "name": "Playwright",
+    "about": "Browser tests in JavaScript or TypeScript.",
+    "ways": [
+      {
+        "name": "",
+        "checked": "Playwright 1.63",
+        "steps": [
+          { "do": "Add the JUnit reporter to your settings.", "file": "playwright.config.ts", "code": "reporter: [['junit', { outputFile: 'reports/junit.xml', includeRetries: true }]]," },
+          { "do": "Run your tests.", "code": "npx playwright test" }
+        ],
+        "upload": "reports/junit.xml"
+      }
+    ],
+    "know": [
+      "A test that runs in several browsers is one test case. It fails when it fails in any of them, and says in which.",
+      "For a test case for each browser, add includeProjectInTestName: true to the reporter.",
+      "With includeRetries, a test that passed only on a second try is marked flaky. Leave it out if your Playwright doesn't know it.",
+      "A test is the same test case here and in Tests in your code."
+    ]
+  },
+  {
+    "id": "cypress",
+    "name": "Cypress",
+    "about": "Browser tests in JavaScript or TypeScript.",
+    "ways": [
+      {
+        "name": "",
+        "checked": "mocha-junit-reporter 2.2, the reporter Cypress uses. Cypress itself is not run by us yet",
+        "steps": [
+          { "do": "Run your tests with the JUnit reporter. Cypress writes a file for each spec, and [hash] gives each its own name.", "code": "npx cypress run --reporter junit --reporter-options \"mochaFile=reports/junit-[hash].xml\"" }
+        ],
+        "upload": "reports"
+      }
+    ],
+    "know": [
+      "Trace reads every file in the folder as one run.",
+      "The same words in two spec files are two test cases: the spec file is part of what tells them apart.",
+      "Cypress leaves skipped tests out of its report. Add includePending=true to the reporter options to see them.",
+      "A test that Cypress tried again shows its last result only."
+    ]
+  },
+  {
+    "id": "webdriverio",
+    "name": "WebdriverIO",
+    "about": "Browser and mobile tests in JavaScript or TypeScript.",
+    "ways": [
+      {
+        "name": "",
+        "checked": "WebdriverIO 10.3 with Mocha",
+        "steps": [
+          { "do": "Install the JUnit reporter.", "code": "npm install --save-dev @wdio/junit-reporter" },
+          { "do": "Add it to your settings.", "file": "wdio.conf.js", "code": "reporters: [['junit', { outputDir: './reports' }]]," },
+          { "do": "Run your tests.", "code": "npx wdio run wdio.conf.js" }
+        ],
+        "upload": "reports"
+      }
+    ],
+    "know": [
+      "WebdriverIO writes a file for each spec, named wdio-0-0-junit-reporter.log. Trace reads them as one run.",
+      "A new browser version doesn't make new test cases: Trace tells tests apart by spec file and title, not by browser.",
+      "A test that passed only on a second try is marked flaky."
+    ]
+  },
+  {
+    "id": "selenium",
+    "name": "Selenium",
+    "about": "Selenium drives the browser. The tool that runs your tests writes the results, so choose that one.",
+    "ways": [
+      {
+        "name": "Java with JUnit 5 and Maven",
+        "checked": "Selenium 4.27 for Java, JUnit 5.11, Maven Surefire 3.5",
+        "steps": [
+          { "do": "Run your tests. Maven writes a file for each test class, with nothing to set.", "code": "mvn test" }
+        ],
+        "upload": "\"target/surefire-reports/TEST-*.xml\""
+      },
+      {
+        "name": "Python with pytest",
+        "checked": "Selenium 4.55 for Python, pytest 9.2",
+        "steps": [
+          { "do": "Run your tests and ask for a report.", "code": "pytest --junitxml=reports/junit.xml" }
+        ],
+        "upload": "reports/junit.xml"
+      },
+      {
+        "name": "Java with TestNG and Maven",
+        "checked": "TestNG 7.10, Maven Surefire 3.5",
+        "steps": [
+          { "do": "Run your tests.", "code": "mvn test" }
+        ],
+        "upload": "\"target/surefire-reports/TEST-*.xml\""
+      }
+    ],
+    "know": [
+      "With WebdriverIO or Cucumber, follow that tool's steps instead.",
+      "The quotes matter: they let Trace find the files, so the command is the same on every computer."
+    ]
+  },
+  {
+    "id": "appium",
+    "name": "Appium",
+    "about": "Appium drives the phone or the app. The tool that runs your tests writes the results, so choose that one.",
+    "ways": [
+      {
+        "name": "WebdriverIO",
+        "checked": "Appium 3.9 through WebdriverIO 10.3, with a desktop browser. Not run on a phone by us yet",
+        "steps": [
+          { "do": "Install the JUnit reporter.", "code": "npm install --save-dev @wdio/junit-reporter" },
+          { "do": "Add it to your settings.", "file": "wdio.conf.js", "code": "reporters: [['junit', { outputDir: './reports' }]]," },
+          { "do": "Run your tests.", "code": "npx wdio run wdio.conf.js" }
+        ],
+        "upload": "reports"
+      },
+      {
+        "name": "Python with pytest",
+        "checked": "pytest 9.2. Not run with Appium by us yet",
+        "steps": [
+          { "do": "Run your tests and ask for a report.", "code": "pytest --junitxml=reports/junit.xml" }
+        ],
+        "upload": "reports/junit.xml"
+      },
+      {
+        "name": "Java with JUnit 5 and Maven",
+        "checked": "JUnit 5.11, Maven Surefire 3.5. Not run with Appium by us yet",
+        "steps": [
+          { "do": "Run your tests.", "code": "mvn test" }
+        ],
+        "upload": "\"target/surefire-reports/TEST-*.xml\""
+      }
+    ],
+    "know": [
+      "The results look the same as without Appium: it has no report of its own.",
+      "The same test on two phones is one test case, with the worst of its results."
+    ]
+  },
+  {
+    "id": "junit",
+    "name": "JUnit",
+    "about": "Tests in Java or Kotlin.",
+    "ways": [
+      {
+        "name": "Maven",
+        "checked": "JUnit 5.11, Maven Surefire 3.5",
+        "steps": [
+          { "do": "Run your tests. Maven writes a file for each test class, with nothing to set.", "code": "mvn test" }
+        ],
+        "upload": "\"target/surefire-reports/TEST-*.xml\""
+      },
+      {
+        "name": "Gradle",
+        "checked": "",
+        "steps": [
+          { "do": "Run your tests. Gradle writes a file for each test class, with nothing to set.", "code": "gradle test" }
+        ],
+        "upload": "build/test-results/test"
+      }
+    ],
+    "know": [
+      "Each row of a test with parameters is its own test case, such as pricePerPizza(String, int)[2].",
+      "To mark flaky tests, let Maven try again: <rerunFailingTestsCount>1</rerunFailingTestsCount> in the Surefire settings.",
+      "Trace shows the method's name. A @DisplayName is not in Maven's report."
+    ]
+  },
+  {
+    "id": "pytest",
+    "name": "Pytest",
+    "about": "Tests in Python.",
+    "ways": [
+      {
+        "name": "",
+        "checked": "pytest 9.2, also with pytest-xdist and pytest-rerunfailures",
+        "steps": [
+          { "do": "Run your tests and ask for a report.", "code": "pytest --junitxml=reports/junit.xml" }
+        ],
+        "upload": "reports/junit.xml"
+      }
+    ],
+    "know": [
+      "Each set of parameters is its own test case, such as test_item_price[Funghi-10].",
+      "To send a result to a test case you wrote in Trace, name it in the test: record_property(\"test_id\", \"WEB-TC-4\").",
+      "A test that passed and whose clean-up failed is failed.",
+      "An expected failure (xfail) shows as skipped, as pytest writes it."
+    ]
+  },
+  {
+    "id": "cucumber",
+    "name": "Cucumber",
+    "about": "Scenarios in plain words, with steps in code.",
+    "ways": [
+      {
+        "name": "JavaScript",
+        "checked": "cucumber-js 13.3",
+        "steps": [
+          { "do": "Run your scenarios with the JUnit format.", "code": "npx cucumber-js --format junit:reports/junit.xml" }
+        ],
+        "upload": "reports/junit.xml"
+      },
+      {
+        "name": "Java with Maven",
+        "checked": "Cucumber 7.20 for Java",
+        "steps": [
+          { "do": "Add the JUnit plugin to your settings.", "file": "src/test/resources/junit-platform.properties", "code": "cucumber.plugin=junit:reports/cucumber-junit.xml" },
+          { "do": "Run your scenarios.", "code": "mvn test" }
+        ],
+        "upload": "reports/cucumber-junit.xml"
+      }
+    ],
+    "know": [
+      "Each scenario is a test case, and each row of an outline is one too.",
+      "A scenario with a step that has no code yet is failed, and says which step.",
+      "Give every feature its own name: two features with the same name and the same scenario are one test case."
+    ]
+  },
+  {
+    "id": "robot",
+    "name": "Robot Framework",
+    "about": "Tests written with keywords.",
+    "ways": [
+      {
+        "name": "",
+        "checked": "Robot Framework 7.5",
+        "steps": [
+          { "do": "Run your tests and ask for an xUnit file as well.", "code": "robot --xunit xunit.xml --outputdir reports ." }
+        ],
+        "upload": "reports/xunit.xml"
+      }
+    ],
+    "know": [
+      "Trace reads xunit.xml. Robot's own output.xml is another format, and is left out.",
+      "A test with a template is one test case, whatever its rows.",
+      "Keywords and tags are not in the xUnit file, so Trace shows the test and its error only."
+    ]
+  }
+]
