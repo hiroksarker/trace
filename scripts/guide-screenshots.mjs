@@ -208,8 +208,6 @@ const SHOTS = {
     },
   },
   'code-tests': { steps: [tests, side('Tests in your code')], size: { width: 1536, height: 820 } },
-  'tool-results': { steps: [tests, side('Results from your tools')], size: { width: 1536, height: 1180 } },
-  'tool-results-selenium': { steps: [tests, side('Results from your tools'), async (p) => p.getByRole('radio', { name: 'Selenium' }).click()], size: { width: 1536, height: 1180 } },
   // Needs scripts/demo-code/ running on :4080 from the same folder, its plan made and run once with an environment, and one rule
   // taken out of Checkout.jsx before that run, so there is a failure to show.
   'code-plan': { steps: [tests, side('Test plan from code'), wait(1200)], size: { width: 1536, height: 1000 } },

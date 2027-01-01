@@ -207,16 +207,3 @@ h3 + .auto-next, h3 + .auto-flaky, h3 + .auto-runner, h3 + .explore-problem, h3 
 .auto-folder { display: grid; gap: 6px; max-width: 460px; font-size: 14px; font-weight: 600; }
 .auto-folder .meta { font-weight: 400; }
 @media (max-width: 760px) { .code-file li { flex-wrap: wrap; gap: 6px 12px; } .code-file li label { flex-basis: 100%; } .code-past { min-width: 0; } }
-
-.tool-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
-.tool-pick button { padding: 12px 14px; text-align: left; font: inherit; font-weight: 600; background: none; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
-.tool-pick button:hover { border-color: var(--brand); }
-.tool-pick button.on { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); color: var(--brand); }
-.tool-ways { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
-.tool-ways label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.tool-ways label.on { font-weight: 600; }
-.tool-steps ol { margin: 16px 0 12px; padding-left: 22px; display: grid; gap: 16px; }
-.tool-steps ol p { margin: 0 0 8px; }
-.tool-steps h4 { margin: 18px 0 6px; font-size: 13px; }
-.tool-know { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); }
-.tool-results .auto-connect .meta code, .tool-results p code { font-size: 12.5px; }
