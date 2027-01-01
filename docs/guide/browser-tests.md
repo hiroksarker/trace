@@ -115,6 +115,25 @@ older run, **Play the steps** shows its screenshots one after another.
 
 Values marked secret show as dots when they are typed.
 
+## See where a test failed, and run it again
+
+![A failed test at the top of its run: the step it stopped at, the page, the likely cause and the button to run it again](../images/guide/failed-test.webp)
+
+Failed tests are at the top of a run, each with:
+
+- **The step it failed at**, the two before it and the first one it never came to. Under the step is what was wrong.
+- **The page** it was on and a picture of it. For a test from your own code, also the file and line.
+- **Watch it fail**, which plays the video from just before that step, and **See every step**.
+
+**Run this test again** starts a new run with only that test. It runs the same way: same address, environment, sign-in and steps, or
+the same test in your code. Steps you changed since run as they are now. With more than one failure, **Run these 3 again** takes all
+of them. The tests that passed don't run, so they place no more orders.
+
+The failed test then says where it ran again and how that went. While it waits or runs, it can't be started a second time from that run.
+
+A test that needs one before it to pass can fail when it runs alone. If your Playwright project has retries or a setup project,
+those still run too.
+
 ## Find out why a test failed
 
 ![A failed test: the likely cause, what the server answered and the button that copies a fix prompt](../images/guide/why-it-failed.webp)
@@ -145,5 +164,6 @@ Values marked secret show as dots when they are typed.
 | Screens | The runner sends the newest picture of each running test about once a second to `POST /v1/runner/jobs/:id/screen`. `live_screens` keeps only that one, and it is deleted when the test ends |
 | Videos | Chromium records and encodes them itself, so the runner needs no other program. `RUNNER_VIDEO=off` turns them off |
 | Private data | The map keeps a page's path without what follows the `?`, and the name of a field but not what was typed. A failed request is kept without what follows the `?` in its address, and without its body |
+| Run again | `POST /v1/runs/:ref/rerun-tests` (`apps/api/src/browser/rerun.service.ts`). The new run keeps the old one in `rerun_of` |
 | CLI | `trace browser-run SHOP --url https://staging.example.com --tag smoke --dry-run` |
 | Settings | [Browser runner](../CONFIGURATION.md#browser-runner) |

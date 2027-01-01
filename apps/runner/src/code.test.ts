@@ -115,6 +115,8 @@ test("a project's own Playwright tests are listed, run and followed without a ch
   // Its first try failed too, and only the last one counts.
   assert.deepEqual([soup.result, soup.starts, soup.steps], ['failed', 2, ['Go to /menu', 'See "Soup"']]);
   assert.match(soup.error!, /Soup/);
+  // The line comes right after what was wrong, so a long error never cuts it off.
+  assert.match(soup.error!.split('\n')[1], /^ {4}at e2e\/menu\.spec\.ts:\d+:\d+$/);
   assert.ok(!soup.error!.includes(home));
   assert.equal(cards.result, 'skipped');
 });

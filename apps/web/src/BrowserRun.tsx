@@ -1,5 +1,6 @@
 import { tr } from './i18n';
 import { PictureDialog } from './PictureCompare';
+import { FailedTests } from './failed/FailedTests';
 import { SinceLastTime, StepProblems, useFailures, WhyItFailed } from './RunFailures';
 import { TestMap, useRunMap } from './TestMap';
 import { TestWall } from './TestWall';
@@ -180,7 +181,7 @@ export function Shot({ api, id, alt, onZoom }: { api: Api; id: string; alt: stri
 const STATUS_ICON: Record<StepEvidence['status'], string> = { passed: 'check', failed: 'close', skipped: 'arrow' };
 
 /** Each case of a browser run, step by step, with what the runner saw. */
-export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDetail; onOpenRun?: (ref: string) => void }) {
+export function BrowserResults({ api, run, onOpenRun, canRun, onRerun }: { api: Api; run: RunDetail; onOpenRun?: (ref: string) => void; canRun: boolean; onRerun: (ref: string) => void }) {
   // Until someone picks a case, show the first failure (or the first case), even as results arrive.
   const [picked, setOpenCase] = useState<string | null>(null);
   const openCase = picked ?? run.results.find((r) => r.status === 'failed')?.caseRef ?? run.results.find((r) => r.evidence?.length)?.caseRef ?? '';
@@ -211,6 +212,7 @@ export function BrowserResults({ api, run, onOpenRun }: { api: Api; run: RunDeta
         {waiting ? ` · ${waiting} waiting for a runner` : ''}
       </p>
       {found && <SinceLastTime found={found} />}
+      <FailedTests api={api} run={run} found={found} map={map} canRun={canRun} onRerun={onRerun} onOpenRun={onOpenRun} onSteps={show} onVideo={setPlaying} onZoom={setZoom} />
       {map && (
         <div className="pic-modes run-views" role="radiogroup" aria-label="Show the tests as">
           <button role="radio" aria-checked={shown === 'screens'} onClick={() => pick('screens')}>Screens</button>

@@ -1,0 +1,27 @@
+.failed-tests { margin: 14px 0; display: grid; gap: 10px; }
+.failed-head { display: flex; align-items: center; gap: 10px; }
+.failed-head h4 { margin: 0; }
+.failed-tests button .icon { width: 13px; height: 13px; vertical-align: -2px; }
+.failed-tests > .link { justify-self: start; }
+.failed-test { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; min-width: 0; }
+.failed-test > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.failed-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 12px 14px; }
+.failed-where { min-width: 0; font-size: 13.5px; }
+.failed-where p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.failed-where .failed-at { margin-bottom: 2px; font-size: 15px; font-weight: 600; color: light-dark(#a82822, #ff9c94); }
+.failed-flow { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 2px; }
+.failed-flow li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere; }
+.failed-flow li .icon { width: 13px; height: 13px; margin-top: 3px; }
+.failed-flow li.more { display: block; padding-left: 32px; color: var(--ink-3); }
+.failed-flow li.passed .icon { color: var(--pass); }
+.failed-flow li.skipped { color: var(--ink-3); }
+.failed-flow li.failed { background: light-dark(#fbe7e5, #43211f); }
+.failed-flow li.failed .icon { color: var(--fail); }
+.failed-flow li.failed .meta { display: block; }
+.failed-why { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; white-space: pre-line; font-weight: 600; color: light-dark(#a82822, #ff9c94); }
+.failed-where .failed-cause { margin-bottom: 0; }
+.failed-body .shot { width: 300px; height: 188px; }
+.failed-test > footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); }
+.failed-again { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
+@container (max-width: 640px) { .failed-body { grid-template-columns: minmax(0, 1fr); } .failed-body .shot { width: 100%; height: auto; aspect-ratio: 16 / 10; } }
+.failed-tests { container-type: inline-size; }
