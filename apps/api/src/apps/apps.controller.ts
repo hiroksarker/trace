@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, Length } from 'class-validator';
-import { MinRole } from '../auth/auth.guard.js';
+import { MinRole, PeopleOnly } from '../auth/auth.guard.js';
 import { Ctx, type RequestContext } from '../common/context.js';
 import { AppsService } from './apps.service.js';
 
@@ -36,25 +36,25 @@ export class AppsController {
     return this.apps.installs(ctx, app);
   }
 
-  @Post('installs')
+  @PeopleOnly() @Post('installs')
   @MinRole('admin')
   install(@Ctx() ctx: RequestContext, @Body() dto: InstallAppDto) {
     return this.apps.install(ctx, dto);
   }
 
-  @Patch('installs/:id')
+  @PeopleOnly() @Patch('installs/:id')
   @MinRole('admin')
   update(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateInstallDto) {
     return this.apps.update(ctx, id, dto);
   }
 
-  @Delete('installs/:id')
+  @PeopleOnly() @Delete('installs/:id')
   @MinRole('admin')
   remove(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.apps.remove(ctx, id);
   }
 
-  @Post('installs/:id/test')
+  @PeopleOnly() @Post('installs/:id/test')
   @MinRole('admin')
   test(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.apps.test(ctx, id);
@@ -66,7 +66,7 @@ export class AppsController {
     return this.apps.deliveries(ctx, id, Number(limit) || 50);
   }
 
-  @Post('deliveries/:id/retry')
+  @PeopleOnly() @Post('deliveries/:id/retry')
   @MinRole('admin')
   retry(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.apps.retry(ctx, id);

@@ -47,10 +47,19 @@ export type AuthedRequest = Request & { auth?: AuthState };
 
 const PUBLIC = 'trace:public';
 const MIN_ROLE = 'trace:min-role';
+const PEOPLE_ONLY = 'trace:people-only';
 /** Route needs no token: health, sign-up, sign-in, accepting an invite. */
 export const Public = () => SetMetadata(PUBLIC, true);
 /** Route needs at least this workspace role. Writes default to `member`, reads to `viewer`. */
 export const MinRole = (role: Role) => SetMetadata(MIN_ROLE, role);
+/**
+ * Route an agent token must never reach, whatever role it carries: it changes members, roles,
+ * groups, sign-in rules, keys, apps or automation, or takes a decision meant for a person
+ * (approving test cases, accepting AI drafts). Agent tokens inherit the full role of whoever made
+ * them, so without this an owner's agent token could, for example, invite a human admin.
+ */
+export const PeopleOnly = () => SetMetadata(PEOPLE_ONLY, true);
+export const peopleOnlyKey = PEOPLE_ONLY;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

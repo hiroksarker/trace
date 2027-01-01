@@ -3,7 +3,7 @@ import { IsBoolean } from 'class-validator';
 import { AuditService } from '../audit/audit.service.js';
 import { canControlTunnels, readTunnel, setTunnel } from '../github/repos.js';
 import { Ctx, type RequestContext } from '../common/context.js';
-import { MinRole } from './auth.guard.js';
+import { MinRole, PeopleOnly } from './auth.guard.js';
 
 class TunnelDto {
   @IsBoolean() on!: boolean;
@@ -25,13 +25,13 @@ export class ShareController {
   }
 
   /** Opens the whole app to the internet, so only an owner may. */
-  @MinRole('owner') @Put('server/share')
+  @PeopleOnly() @MinRole('owner') @Put('server/share')
   setShare(@Ctx() ctx: RequestContext, @Body() dto: TunnelDto) {
     return this.set(ctx, 'share', dto.on);
   }
 
   /** The address GitHub posts to; nothing else can be reached through it. */
-  @MinRole('admin') @Put('server/webhook-tunnel')
+  @PeopleOnly() @MinRole('admin') @Put('server/webhook-tunnel')
   setHooks(@Ctx() ctx: RequestContext, @Body() dto: TunnelDto) {
     return this.set(ctx, 'hooks', dto.on);
   }

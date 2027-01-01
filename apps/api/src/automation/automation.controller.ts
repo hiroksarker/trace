@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { MinRole } from '../auth/auth.guard.js';
+import { MinRole, PeopleOnly } from '../auth/auth.guard.js';
 import { Ctx, type RequestContext } from '../common/context.js';
 import { AutomationService } from './automation.service.js';
 
@@ -27,19 +27,19 @@ export class AutomationController {
     return this.automation.get(ctx, id);
   }
 
-  @Post('rules')
+  @PeopleOnly() @Post('rules')
   @MinRole('admin')
   create(@Ctx() ctx: RequestContext, @Body() body: Record<string, unknown>) {
     return this.automation.create(ctx, body);
   }
 
-  @Patch('rules/:id')
+  @PeopleOnly() @Patch('rules/:id')
   @MinRole('admin')
   update(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, unknown>) {
     return this.automation.update(ctx, id, body ?? {});
   }
 
-  @Delete('rules/:id')
+  @PeopleOnly() @Delete('rules/:id')
   @MinRole('admin')
   remove(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.automation.remove(ctx, id);
@@ -51,7 +51,7 @@ export class AutomationController {
   }
 
   /** Runs a rule now: a schedule checks its query; an item rule needs `{"ref": "WEB-12"}`. */
-  @Post('rules/:id/run')
+  @PeopleOnly() @Post('rules/:id/run')
   @MinRole('admin')
   run(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: { ref?: unknown }) {
     return this.automation.runNow(ctx, id, typeof body?.ref === 'string' ? body.ref : undefined);

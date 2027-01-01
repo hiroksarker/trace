@@ -16,7 +16,7 @@ import {
   SignupDto,
   UpdateMemberDto,
 } from './auth.dto.js';
-import { MinRole, Public, type Principal } from './auth.guard.js';
+import { MinRole, PeopleOnly, Public, type Principal } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { MfaService } from './mfa.service.js';
 
@@ -84,7 +84,7 @@ export class AuthController {
   }
 
   /** Requires two-step sign-in of everyone who signs in to this workspace with a password. */
-  @MinRole('owner') @Put('workspace/mfa')
+  @PeopleOnly() @MinRole('owner') @Put('workspace/mfa')
   mfaRequired(@Ctx() ctx: RequestContext, @Me() me: Principal, @Body() dto: MfaRequiredDto) {
     return this.mfa.setRequired(ctx, me, dto.required);
   }
@@ -124,29 +124,29 @@ export class AuthController {
     return this.auth.listMembers(ctx, all === 'true');
   }
 
-  @MinRole('admin') @Post('members')
+  @PeopleOnly() @MinRole('admin') @Post('members')
   addMember(@Ctx() ctx: RequestContext, @Me() me: Principal, @Body() dto: AddMemberDto) {
     return this.auth.addMember(ctx, me, dto);
   }
 
-  @MinRole('admin') @Patch('members/:id')
+  @PeopleOnly() @MinRole('admin') @Patch('members/:id')
   updateMember(@Ctx() ctx: RequestContext, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: UpdateMemberDto) {
     return this.auth.updateMember(ctx, id, dto.role);
   }
 
   /** A new invite link, or for someone who already has a password, a link to set a new one. */
-  @MinRole('admin') @Post('members/:id/link')
+  @PeopleOnly() @MinRole('admin') @Post('members/:id/link')
   memberLink(@Ctx() ctx: RequestContext, @Me() me: Principal, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.auth.memberLink(ctx, me, id);
   }
 
   /** Turns off two-step sign-in for someone who lost their phone and their recovery codes. */
-  @MinRole('admin') @Delete('members/:id/mfa')
+  @PeopleOnly() @MinRole('admin') @Delete('members/:id/mfa')
   resetMfa(@Ctx() ctx: RequestContext, @Me() me: Principal, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.auth.resetMfa(ctx, me, id);
   }
 
-  @MinRole('admin') @Delete('members/:id')
+  @PeopleOnly() @MinRole('admin') @Delete('members/:id')
   removeMember(@Ctx() ctx: RequestContext, @Me() me: Principal, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.auth.removeMember(ctx, me, id);
   }

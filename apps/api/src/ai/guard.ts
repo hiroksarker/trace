@@ -120,7 +120,15 @@ export function unmask<T>(answer: T, hidden: Map<string, string>): T {
 
 // ---- links ----
 
+/** Links given in the prompt are absolute http(s), so that is what the known set is built from. */
 const URL_IN_TEXT = /https?:\/\/[^\s<>()"'\]]+/gi;
+/**
+ * A link target to scrub: absolute http(s), or protocol-relative (`//host`, which a browser opens
+ * over the page's own scheme). A protocol-relative link is never one the prompt gave, so it is
+ * always treated as made-up — without this it slipped past the filter and a hidden secret could be
+ * restored inside it.
+ */
+const ANY_LINK = /(?:https?:)?\/\/[^\s<>()"'\]]+/gi;
 const trimUrl = (u: string) => u.replace(/[.,;:!?*_`]+$/, '');
 
 /**
@@ -130,8 +138,9 @@ const trimUrl = (u: string) => u.replace(/[.,;:!?*_`]+$/, '');
 export function dropUnknownLinks(text: string, prompt: string): string {
   const known = new Set((prompt.match(URL_IN_TEXT) ?? []).map(trimUrl));
   return text
-    .replace(/!\[([^\]]*)\]\(\s*<?(https?:\/\/[^\s)>]+)[^)]*\)/gi, (all, alt: string, url: string) => (known.has(trimUrl(url)) ? all : alt))
-    .replace(URL_IN_TEXT, (url) => (known.has(trimUrl(url)) ? url : '(link removed)'));
+    .replace(/(!?)\[([^\]]*)\]\(\s*<?((?:https?:)?\/\/[^\s)>]+)[^)]*\)/gi, (all, bang: string, label: string, url: string) =>
+      known.has(trimUrl(url)) ? all : bang ? label : label || '(link removed)')
+    .replace(ANY_LINK, (url) => (known.has(trimUrl(url)) ? url : '(link removed)'));
 }
 
 export const checkLinks = <T>(answer: T, prompt: string): T => mapText(answer, (s) => dropUnknownLinks(s, prompt));
