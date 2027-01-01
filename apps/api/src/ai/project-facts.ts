@@ -1,15 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { formatRef } from '../common/refs.js';
 import { DbService } from '../db/db.service.js';
-import { changeSource, codeSource, flowSource, type KnownTest, testsNear, testSource, topics } from './context.js';
+import { changeSource, codeSource, flowSource, inTurn, type KnownTest, testsNear, testSource, topics } from './context.js';
 import type { RequirementSource } from './requirements.js';
 import type { ReadPage } from './versions.js';
 
 const WIKI_PAGES = 4;
-const CODE_PAGES = 6;
+/** Pages of code, over all repositories. */
+const CODE_PAGES = 12;
+/** Apps whose flow is read, the newest walks first. */
+const APPS = 5;
 
 /** What was looked through before generating, and whether anything about the story was there. */
-export interface Checked { kind: 'wiki' | 'code' | 'flow' | 'tests'; state: 'found' | 'nothing' | 'not_set_up'; count: number }
+export interface Checked { kind: 'wiki' | 'code' | 'flow' | 'tests'; state: 'found' | 'nothing' | 'not_set_up'; count: number; /** The repositories or apps it was found in. */ from?: string[] }
 
 /**
  * Reads what a project already knows about a story: its wiki, its code, how the app flows today and its tests.
@@ -27,8 +30,8 @@ export class ProjectFacts {
     const state = (found: RequirementSource[], any: boolean): Checked['state'] => (found.length ? 'found' : any ? 'nothing' : 'not_set_up');
     const checked: Checked[] = [
       { kind: 'wiki', state: state(wiki.sources, wiki.any), count: wiki.sources.length },
-      { kind: 'code', state: state(code.sources, code.any), count: code.sources.length },
-      { kind: 'flow', state: state(flow.sources, flow.any), count: flow.pages },
+      { kind: 'code', state: state(code.sources, code.any), count: code.sources.length, from: code.from },
+      { kind: 'flow', state: state(flow.sources, flow.any), count: flow.pages, from: flow.from },
       { kind: 'tests', state: state(testSource(tests.near), tests.any), count: tests.near.length },
     ];
     return {
@@ -70,26 +73,31 @@ export class ProjectFacts {
       this.db.query<{ name: string; map: unknown }>(
         `SELECT DISTINCT ON (c.name) c.name, l.map FROM code_plans l JOIN code_projects c ON c.id = l.code_project_id
          WHERE c.project_id = $1 AND l.map IS NOT NULL ORDER BY c.name, l.read_at DESC NULLS LAST`, [project.id]),
-      this.db.query<{ kind: string; title: string; state: string }>(
-        'SELECT kind, title, state FROM item_links WHERE work_item_id = $1 ORDER BY updated_at DESC LIMIT 20', [itemId]),
+      this.db.query<{ kind: string; title: string; state: string; repo: string }>(
+        'SELECT kind, title, state, repo FROM item_links WHERE work_item_id = $1 ORDER BY updated_at DESC LIMIT 20', [itemId]),
       this.db.query<{ path: string }>(
         `SELECT DISTINCT f.path FROM item_links l JOIN commit_files f ON f.workspace_id = $2 AND f.sha = l.external_id
          WHERE l.work_item_id = $1 AND l.kind = 'commit' ORDER BY f.path LIMIT 60`, [itemId, project.workspace_id]),
     ]);
+    const pages = maps.map((m) => ({ name: m.name, found: codeSource(m.map, m.name, story) })).filter((m) => m.found.length);
     return {
       any: maps.length > 0 || links.length > 0,
-      sources: [...changeSource(links, files.map((f) => f.path)), ...maps.flatMap((m) => codeSource(m.map, m.name, story))].slice(0, CODE_PAGES),
+      sources: [...changeSource(links, files.map((f) => f.path)), ...inTurn(pages.map((m) => m.found), CODE_PAGES)],
+      from: [...new Set([...links.map((l) => l.repo.split('/').at(-1)!), ...pages.map((m) => m.name)])],
     };
   }
 
   private async flow(projectId: string, story: Set<string>) {
     const { rows } = await this.db.query<{ base_url: string; pages: unknown[] }>(
-      `SELECT base_url, pages FROM app_explorations WHERE project_id = $1 AND status = 'done' AND jsonb_array_length(pages) > 0
-       ORDER BY finished_at DESC NULLS LAST LIMIT 1`, [projectId]);
-    if (!rows[0]) return { any: false, pages: 0, sources: [] };
-    const app = rows[0].base_url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const { sources, pages } = flowSource(rows[0].pages, app, story);
-    return { any: true, pages, sources };
+      `SELECT base_url, pages FROM (
+         SELECT DISTINCT ON (base_url) base_url, pages, finished_at FROM app_explorations
+         WHERE project_id = $1 AND status = 'done' AND jsonb_array_length(pages) > 0 ORDER BY base_url, finished_at DESC NULLS LAST) x
+       ORDER BY finished_at DESC NULLS LAST LIMIT ${APPS}`, [projectId]);
+    const apps = rows.map((r) => {
+      const app = r.base_url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+      return { app, ...flowSource(r.pages, app, story) };
+    }).filter((a) => a.pages);
+    return { any: rows.length > 0, pages: apps.reduce((n, a) => n + a.pages, 0), sources: apps.flatMap((a) => a.sources), from: apps.map((a) => a.app) };
   }
 
   private async tests(project: { id: string; key: string }, itemId: string, story: Set<string>) {

@@ -1315,7 +1315,7 @@ export interface RequirementSource {
 }
 
 /** What a project knows about a ticket, looked through before AI designs its tests. */
-export interface CheckedSource { kind: 'wiki' | 'code' | 'flow' | 'tests'; state: 'found' | 'nothing' | 'not_set_up'; count: number }
+export interface CheckedSource { kind: 'wiki' | 'code' | 'flow' | 'tests'; state: 'found' | 'nothing' | 'not_set_up'; count: number; /** The repositories or apps it was found in. */ from?: string[] }
 
 export interface RequirementPreview {
   item: string;

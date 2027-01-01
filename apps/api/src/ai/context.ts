@@ -50,6 +50,13 @@ const CodePages = z.object({ app: z.string().catch(''), pages: z.array(CodePage)
 
 const quoted = (list: string[]) => list.map((s) => `"${s}"`).join(', ');
 
+/** Takes turns between lists, so that one repository or app with much to say doesn't crowd out the others. */
+export function inTurn<T>(lists: T[][], most: number): T[] {
+  const out: T[] = [];
+  for (let i = 0; out.length < most && lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length && out.length < most) out.push(l[i]);
+  return out;
+}
+
 /** What the code says about the pages a story is about. */
 export function codeSource(map: unknown, project: string, story: Set<string>): RequirementSource[] {
   const read = CodePages.safeParse(map);
@@ -68,11 +75,11 @@ export function codeSource(map: unknown, project: string, story: Set<string>): R
 }
 
 /** The commits and pull requests linked to a story, and the files they changed. */
-export function changeSource(links: { kind: string; title: string; state: string }[], files: string[]): RequirementSource[] {
+export function changeSource(links: { kind: string; title: string; state: string; repo: string }[], files: string[]): RequirementSource[] {
   if (!links.length) return [];
   return [{
     kind: 'code', label: `Linked changes (${links.length})`,
-    text: [...links.map((l) => `${l.kind === 'commit' ? 'Commit' : `Pull request, ${l.state}`}: ${l.title}`), ...(files.length ? ['Files changed:', ...files.map((f) => `- ${f}`)] : [])].join('\n'),
+    text: [...links.map((l) => `${l.kind === 'commit' ? 'Commit' : `Pull request, ${l.state}`} in ${l.repo}: ${l.title}`), ...(files.length ? ['Files changed:', ...files.map((f) => `- ${f}`)] : [])].join('\n'),
   }];
 }
 
