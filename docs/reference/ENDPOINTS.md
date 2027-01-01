@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 464 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 465 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -510,6 +510,7 @@ them, with examples.
 | POST | `/v1/projects` | member | Create: projects | Body: `key`, `name`, `access?` |
 | GET | `/v1/projects` | viewer | List: projects |  |
 | GET | `/v1/projects/:key` | `browse` | Get: projects |  |
+| DELETE | `/v1/projects/:key` | `administer` | Deletes a project and everything in it, for good. | Body: `confirm` |
 | POST | `/v1/projects/:key/releases` | `manage_releases` | Create release | Body: `name`, `targetDate?`, `startDate?`, `description?`, `driverId?` |
 | POST | `/v1/projects/:key/sprints` | `manage_releases` | Create sprint | Body: `name`, `goal?`, `future?`, `startsOn?`, `endsOn?` |
 | PATCH | `/v1/projects/:key/sprints/:id` | `manage_releases` | Update sprint | Body: `name?`, `goal?`, `startsOn?`, `endsOn?` |

@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { Perm } from '../access/permissions.js';
+import { PeopleOnly } from '../auth/auth.guard.js';
 import { Ctx, type RequestContext } from '../common/context.js';
-import { CompleteSprintDto, CreateProductGoalDto, CreateProjectDto, CreateReleaseDto, CreateSprintDto, RankItemDto, SprintRetroDto, StartSprintDto, UpdateProductGoalDto, UpdateSprintDto } from './projects.dto.js';
+import { CompleteSprintDto, CreateProductGoalDto, CreateProjectDto, CreateReleaseDto, CreateSprintDto, DeleteProjectDto, RankItemDto, SprintRetroDto, StartSprintDto, UpdateProductGoalDto, UpdateSprintDto } from './projects.dto.js';
 import { ScrumService } from './scrum.service.js';
 import { SprintsService } from './sprints.service.js';
 import { ProjectsService } from './projects.service.js';
@@ -27,6 +28,13 @@ export class ProjectsController {
   @Get('projects/:key')
   get(@Ctx() ctx: RequestContext, @Param('key') key: string) {
     return this.projects.get(ctx, key);
+  }
+
+  /** Deletes a project and everything in it, for good. */
+  @PeopleOnly() @Perm('administer')
+  @Delete('projects/:key')
+  remove(@Ctx() ctx: RequestContext, @Param('key') key: string, @Body() dto: DeleteProjectDto) {
+    return this.projects.remove(ctx, key, dto.confirm);
   }
 
   @Perm('manage_releases')

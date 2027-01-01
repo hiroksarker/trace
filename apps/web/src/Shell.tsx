@@ -16,6 +16,7 @@ import { NotificationBell, type NotificationsState } from './Notifications';
 const CreateDialog = lazy(() => import('./create/CreateDialog').then((m) => ({ default: m.CreateDialog })));
 
 const CreateProject = lazy(() => import('./projects/CreateProject').then((m) => ({ default: m.CreateProject })));
+const DemoProject = lazy(() => import('./projects/DemoProject').then((m) => ({ default: m.DemoProject })));
 const TwoStepDialog = lazy(() => import('./account/TwoStep').then((m) => ({ default: m.TwoStepDialog })));
 const ChangePassword = lazy(() => import('./People').then((m) => ({ default: m.ChangePassword })));
 
@@ -127,6 +128,11 @@ export function Shell({
   children: ReactNode;
 }) {
   const [projects, setProjects] = useState<{ key: string; name: string }[]>([]);
+  // Until the list has been read, nobody knows whether this is someone's first look at Trace.
+  const [noProjects, setNoProjects] = useState(false);
+  // On a phone the sidebar opens over the page.
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => setDrawer(false), [view, projectKey]);
   const [queries, setQueries] = useState<SavedQuery[]>([]);
   const [boards, setBoards] = useState<DashboardSummary[]>([]);
   const [creating, setCreating] = useState(false);
@@ -189,8 +195,16 @@ export function Shell({
 
   useEffect(() => {
     if (!workspace) return;
-    api.projects().then(setProjects, () => setProjects([]));
+    setNoProjects(false);
+    api.projects().then((list) => (setProjects(list), setNoProjects(!list.length)), () => setProjects([]));
   }, [api, workspace]);
+  const projectMade = (key: string) => {
+    setNewProject(false);
+    setNoProjects(false);
+    api.projects().then(setProjects, () => {});
+    onProject(key);
+    onView('board');
+  };
 
   const name = me?.account.name || me?.account.email || '';
   const initials = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
@@ -198,6 +212,9 @@ export function Shell({
   return (
     <div className="shell">
       <header className="topbar" ref={bar}>
+        <button className="nav-toggle" aria-label={drawer ? 'Close the menu' : 'Open the menu'} aria-expanded={drawer} onClick={() => setDrawer((o) => !o)}>
+          <Icon name={drawer ? 'close' : 'list'} />
+        </button>
         <button className="logo logo-home" title="For you" aria-label="Trace: go to For you" onClick={() => onView('home')}>
           <LogoMark /> Trace
         </button>
@@ -346,7 +363,15 @@ export function Shell({
         </Menu>
       </header>
 
-      <div className="frame">
+      <div
+        className={`frame${drawer ? ' drawer-open' : ''}`}
+        onClick={(e) => {
+          // A choice in the menu closes it, also one that stays on this page, such as another Wiki page; so does a click beside it.
+          const at = e.target as HTMLElement;
+          if (drawer && (at.matches('.drawer-back') || at.closest('.sidebar .side-section button, .docs-side-link, .docs-node-title'))) setDrawer(false);
+        }}
+      >
+        {drawer && <div className="drawer-back" />}
         {(view === 'home' || view === 'mywork' || view === 'notifications') && (
           <aside className="sidebar home">
             <div className="side-section">
@@ -403,6 +428,12 @@ export function Shell({
                 ))}
               </div>
             ))}
+            <div className="side-section phone-only">
+              <button onClick={() => onView('home')}><Icon name="user" /> For you</button>
+              <button onClick={() => onView('dashboards')}><Icon name="grid" /> Dashboards</button>
+              <button onClick={() => onView('automation')}><Icon name="bolt" /> Automation</button>
+              <button onClick={() => onView('apps')}><Icon name="apps" /> Apps</button>
+            </div>
             <div className="side-section bottom">
               {!testing && (
                 <button onClick={() => onView('mywork')}>
@@ -433,6 +464,21 @@ export function Shell({
               <b>{title ?? page?.title}</b>
             )}
           </div>}
+          {view === 'home' && noProjects && makesProjects && (
+            <section className="first-steps">
+              <h2>Start with a project</h2>
+              <p className="meta">
+                A project holds tickets, tests and a Wiki. Make your own, or look around first in a demo: an online shop with tickets,
+                test cases, a test run and a Wiki. You can delete it later.
+              </p>
+              <div className="first-steps-actions">
+                <button className="primary" onClick={() => setNewProject(true)}>Create project</button>
+                <Suspense fallback={null}>
+                  <DemoProject api={api} me={ws?.user_id ?? ''} taken={[]} onCreated={projectMade} />
+                </Suspense>
+              </div>
+            </section>
+          )}
           {!project && !isGlobalView(view) && (
             <div className="empty-state">
               <span className="empty-icon"><Icon name="board" /></span>
@@ -466,12 +512,8 @@ export function Shell({
             api={api}
             taken={projects.map((p) => p.key)}
             onClose={() => setNewProject(false)}
-            onCreated={(key) => {
-              setNewProject(false);
-              api.projects().then(setProjects, () => {});
-              onProject(key);
-              onView('board');
-            }}
+            me={ws?.user_id ?? ''}
+            onCreated={projectMade}
           />
         </Suspense>
       )}

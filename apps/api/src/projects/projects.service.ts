@@ -1,5 +1,5 @@
 import { AuditService } from '../audit/audit.service.js';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DbService, type Queryable } from '../db/db.service.js';
 import type { RequestContext } from '../common/context.js';
 import { accessFor, browsable } from '../access/access.guard.js';
@@ -52,6 +52,23 @@ export class ProjectsService {
       if (isUniqueViolation(err)) throw new ConflictException(`project key ${dto.key} is taken`);
       throw err;
     }
+  }
+
+  /** Deletes a project with its tickets, tests, pages and files. Nothing brings it back but a backup. */
+  async remove(ctx: RequestContext, key: string, confirm: string) {
+    const project = await projectByKey(this.db, ctx.workspaceId, key);
+    if (confirm.trim().toUpperCase() !== project.key) throw new BadRequestException(`type ${project.key} to delete this project`);
+    await this.db.tx(async (tx) => {
+      const { rows } = await tx.query(
+        `SELECT (SELECT count(*)::int FROM work_items WHERE project_id = $1) AS tickets,
+                (SELECT count(*)::int FROM test_cases WHERE project_id = $1) AS cases`,
+        [project.id],
+      );
+      // Everything in a project hangs off its row and goes with it.
+      await tx.query('DELETE FROM projects WHERE id = $1', [project.id]);
+      await this.audit.record({ workspaceId: ctx.workspaceId, action: 'project.deleted', target: project.key, details: { name: project.name, ...rows[0] } }, tx);
+    });
+    return { deleted: project.key };
   }
 
   async list(ctx: RequestContext) {

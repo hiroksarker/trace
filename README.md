@@ -1,7 +1,7 @@
 <p align="center"><img src="apps/web/public/icon-192.png" alt="" width="84" height="84"></p>
 <h1 align="center">Trace</h1>
 <p align="center"><b>Plan the work. Prove it works. Ship with confidence.</b><br>
-Tickets, test management and a wiki in one app you host yourself. Free, open source, 26 MB.</p>
+Tickets, test management and a wiki in one app you host yourself. Free and open source.</p>
 <p align="center">
   <a href="https://runtrace.dev"><b>runtrace.dev</b></a> ·
   <a href="docs/INSTALL.md">Install</a> ·
@@ -22,7 +22,7 @@ puts all three in one place, and imports from them.
 
 | | |
 | --- | --- |
-| **Size** | 26 MB for the whole app |
+| **Size** | About 700 MB on disk with its database. Trace's own code is 26 MB of that |
 | **Memory** | About 100 MB idle, database included |
 | **Outside accounts needed** | None |
 | **Works offline** | Yes: in the browser, sent when you are back, or as a whole Trace on your Mac |

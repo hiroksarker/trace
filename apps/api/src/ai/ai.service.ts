@@ -19,7 +19,7 @@ import { buildPrompt, cleanDrafts, SYSTEM_PROMPT, TestDraftsSchema, type Drafted
 import { loadFeedback, type RejectReason } from './feedback.js';
 import { promptVersion } from './guard.js';
 import { ASSIST_SYSTEM, AssistSchema, assistPrompt, type AssistKind } from './assist.js';
-import { AiProviderError, askStructured, DEFAULT_MODEL, type AiFailure, type AiUsage, type StructuredRequest } from './provider.js';
+import { AiProviderError, askStructured, CLAUDE_MODELS, DEFAULT_MODEL, isClaude, ownServer, type AiFailure, type AiUsage, type StructuredRequest } from './provider.js';
 import { keyHint, SecretBox } from '../common/secret-box.js';
 import { sameSteps } from './usage.js';
 
@@ -84,6 +84,8 @@ export class AiService {
       configured: Boolean(s),
       provider: s?.provider ?? 'anthropic',
       model: s?.model ?? DEFAULT_MODEL,
+      models: CLAUDE_MODELS,
+      ownServer: ownServer(),
       keyHint: s?.key_hint ?? null,
       updatedBy: s?.updated_by ?? null,
       updatedAt: s?.updated_at ?? null,
@@ -99,6 +101,9 @@ export class AiService {
 
   async updateSettings(ctx: RequestContext, dto: UpdateAiSettingsDto) {
     const box = this.requireBox();
+    if (dto.model && !isClaude(dto.model) && !ownServer()) {
+      throw new BadRequestException('model must be a Claude model ID; another model needs your own model server (ANTHROPIC_BASE_URL)');
+    }
     const { rows } = await this.db.query('SELECT 1 FROM ai_settings WHERE workspace_id = $1', [ctx.workspaceId]);
     if (!rows[0] && !dto.apiKey) throw new BadRequestException('send apiKey to turn AI on');
     const apiKey = dto.apiKey?.trim();

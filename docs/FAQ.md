@@ -12,7 +12,7 @@ Short answers, with a link to the long one.
 
 **What does it cost?** Nothing. Every feature is free to host yourself, under the [AGPL-3.0](../LICENSE).
 
-**What do I need?** One computer with Docker, or a Mac with Apple silicon and the [Mac app](MAC-APP.md), which needs no Docker. Trace is 26 MB and idles in about 100 MB of memory, database included
+**What do I need?** One computer with Docker, or a Mac with Apple silicon and the [Mac app](MAC-APP.md), which needs no Docker. Trace takes about 700 MB on disk and idles in about 100 MB of memory, database included
 ([how it was measured](SELF-HOSTING.md#how-much-room-it-takes)).
 
 **Does it need the internet?** Only to download it. There is an [install without internet](SELF-HOSTING.md#no-internet-air-gapped) too.
@@ -20,7 +20,7 @@ AI, GitHub, Jira and chat apps need a connection, if you turn them on. [Offline 
 
 **Can I use it alone?** Yes. Install it, sign in, and skip the parts about teammates.
 
-**Is there a phone app?** Not yet. Trace runs in the browser. On an https address, Chrome and Edge can install it as an app.
+**Is there a phone app?** Not yet. Trace runs in the phone's browser, with the menu behind the button at the top left. On an https address, Chrome and Edge can install it as an app.
 
 **Can I move from Jira or TestRail?** Yes, with your ticket numbers. See [Moving from Jira and TestRail](guide/imports.md).
 You can keep both for a while and sync.

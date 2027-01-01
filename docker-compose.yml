@@ -30,6 +30,8 @@ services:
       ALLOW_SIGNUP: ${ALLOW_SIGNUP:-false}
       # Encrypts each workspace's model API key at rest. Leave empty to turn AI off.
       TRACE_SECRET_KEY: ${TRACE_SECRET_KEY:-}
+      # Your own model server for AI, such as Ollama, instead of Anthropic. Empty means Anthropic.
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
       # Google, Microsoft and SAML sign-in (see .env.example). Each is off until its values are set.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       SSO_GOOGLE_CLIENT_ID: ${SSO_GOOGLE_CLIENT_ID:-}
@@ -56,6 +58,8 @@ services:
       # Trace's share tunnel (below): where to read the address that opens Trace from another computer.
       TRACE_SHARE_METRICS: ${TRACE_SHARE_METRICS:-http://share:2001}
       <<: *mqtt-service
+    # So a model server on this computer is at http://host.docker.internal:11434 on Linux too.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       postgres: { condition: service_healthy }
     restart: unless-stopped

@@ -18,6 +18,26 @@ raises it. Everything else in Trace carries on.
 There is also a **Daily limit per person**. It caps how many tokens one person or [agent token](../CLI.md#ai-agents) may use in a
 day (UTC), so a single runaway or misused caller can't drain the whole month's budget on its own. Leave it blank to turn it off.
 
+### Choose the model
+
+Under **Model**, on the same page, an admin picks which Claude model writes. Opus writes best. Sonnet and Haiku cost less.
+
+### Use a model of your own
+
+Trace can use a model on your own computer or network instead, so that nothing leaves it. It needs a model server that
+speaks Anthropic's Messages API, such as [Ollama](https://ollama.com). With Ollama on the same computer as Trace:
+
+1. Get a model: `ollama pull qwen3:8b`. Let Docker reach Ollama by starting it with `OLLAMA_HOST=0.0.0.0`.
+   That opens it to your whole network, so keep port 11434 closed in your firewall.
+2. Put `ANTHROPIC_BASE_URL=http://host.docker.internal:11434` in `.env`, and run `docker compose up -d`.
+3. In **Apps > Claude**, paste any 20 characters as the key, since Ollama doesn't check it. Then type `qwen3:8b` under **Model**.
+
+![The model a workspace uses, on a Trace with a model server of its own](../images/guide/ai-own-model.webp)
+
+Small models write weaker drafts than Claude, and are slow without a graphics card: drafting one test case with `qwen3:4b`
+took about two minutes on a plain processor. Trace asks again when an answer doesn't fit, and a person still accepts
+every result.
+
 ## Draft tests from a story
 
 ![Two AI drafts on a story, each waiting to be accepted or rejected](../images/guide/ticket-drafts.webp)
@@ -110,5 +130,5 @@ your own tries as JSON Lines. [`examples/ai-eval`](../../examples/ai-eval) has a
 | The log | One `ai_calls` row for each request: feature, version, model, time, tokens, failure and outcome. Never the words sent or received |
 | Web | `TestDesign.tsx`, `AiQuality.tsx`, `AiUsage.tsx`, `RejectDraft.tsx`, `StoryPanel.tsx` |
 | Tables | `ai_settings`, `ai_calls`, `ai_drafts`, `test_designs`, `ai_evals`, `ai_quality_gates` |
-| Private networks | `ANTHROPIC_BASE_URL` points it at a gateway of yours |
+| Private networks | `ANTHROPIC_BASE_URL` points it at a gateway or model server of yours. A model whose name doesn't start with `claude-` is told the shape of the answer in words too, and needs that setting |
 | CLI | `trace draft SHOP-6`, `trace drafts SHOP-6`, `trace accept DRAFT_ID` |

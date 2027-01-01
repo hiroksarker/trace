@@ -1,0 +1,62 @@
+/* Trace on a phone: the sidebar opens over the page, and the page gets the whole width. Loaded last, so it has the last word. */
+.nav-toggle, .phone-only { display: none; }
+
+.first-steps { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-bottom: 24px; max-width: 720px; }
+.first-steps h2 { margin: 0 0 6px; font-size: 18px; }
+.first-steps p { margin: 0 0 16px; }
+.first-steps-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.demo-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.demo-offer .meta { flex: 1 1 260px; }
+.modal { max-width: calc(100vw - 24px); box-sizing: border-box; }
+
+@media (max-width: 760px) {
+  .nav-toggle { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: none; background: none; color: var(--ink-2); }
+  .topbar, .topbar.tight-2 { padding: 0 8px; gap: 4px; }
+  /* What the top bar's menus open is in the sidebar too. */
+  .topbar .topnav, .topbar .topsearch, .topbar .logo { display: none; }
+  .topbar .app-switch button { font-size: 0; gap: 0; padding: 6px 9px; }
+  .topbar .app-switch button .icon { width: 16px; height: 16px; }
+  .topbar .create-button { font-size: 0; gap: 0; padding: 8px 10px; margin-left: 2px; }
+  .topbar .create-button .icon { width: 16px; height: 16px; }
+  .topbar .menu { position: static; }
+  .topbar .menu-pop { left: 8px; right: 8px; top: 56px; min-width: 0; width: auto; max-width: none; max-height: calc(100dvh - 72px); overflow-y: auto; }
+
+  .sidebar, .sidebar.home { display: none; }
+  .frame.drawer-open .sidebar { display: flex; position: fixed; z-index: 20; left: 0; top: 56px; width: min(300px, 86vw); height: calc(100dvh - 56px); }
+  .drawer-back { position: fixed; inset: 56px 0 0; z-index: 19; background: rgba(9, 30, 66, 0.4); }
+  .phone-only { display: flex; }
+
+  .content { padding: 14px 12px 28px; min-width: 0; }
+  .crumbs { overflow-wrap: anywhere; }
+  .fy-tabs { max-width: 100%; overflow-x: auto; }
+  .fy-tabs button { white-space: nowrap; flex: none; }
+  .fy-row { gap: 6px; }
+  .fy-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .fy-when { width: auto; font-size: 12px; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { position: static; flex-direction: row; overflow-x: auto; }
+  .settings-nav button { white-space: nowrap; flex: none; }
+  .modal-back { padding-top: 12px; overflow-y: auto; }
+
+  /* The columns scroll sideways inside the board, so the page itself doesn't. */
+  .content .board { overflow-x: auto; grid-auto-columns: 78vw; scroll-snap-type: x proximity; padding-bottom: 8px; }
+  .content .board > * { scroll-snap-align: start; }
+
+  /* A title first, on a line of its own; what else there is to know goes under it. */
+  .bl-row { flex-wrap: wrap; row-gap: 4px; padding: 8px 10px; }
+  .bl-row .grip { display: none; }
+  .bl-row button.bl-title { order: -1; flex: 1 0 100%; white-space: normal; }
+
+  .tm-cols, .tm-head, .tm-milestone { grid-template-columns: minmax(0, 1fr); }
+  .docs-home-head { flex-wrap: wrap; gap: 12px; }
+  .docs-home-head > :first-child { flex: 1 0 100%; }
+  .dash, .runs, .edit-run { grid-template-columns: minmax(0, 1fr); }
+  .runs-bar { flex-wrap: wrap; }
+  .runs-bar > p, .runs-bar > .meta { flex: 1 0 100%; }
+  .run-actions { flex-wrap: wrap; }
+  /* The title gets the whole second line, and its ID and state share the first. */
+  .case-table, .case-table tbody { display: block; }
+  .case-table tr { display: flex; flex-wrap: wrap; align-items: center; }
+  .case-table td { border: 0; width: auto; }
+  .case-table td.case-name { order: 1; flex: 1 0 100%; }
+}

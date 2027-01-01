@@ -23,6 +23,7 @@ import './people.css';
 import './sprintreport.css';
 import './plan.css';
 import './dark.css';
+import './phone.css';
 import { loadLanguage } from './i18n';
 import { savedTheme, setTheme } from './theme';
 

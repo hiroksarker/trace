@@ -9,6 +9,7 @@ import { TransitionsEditor } from './Transitions';
 import { CaseRulesEditor, ResultStatusesEditor } from './CaseRules';
 import { RepositoriesEditor } from './Repositories';
 import { CopyToTrace } from './projects/CopyToTrace';
+import { DeleteProject } from './projects/DeleteProject';
 import { takeSettingsTab } from './settingsTab';
 import type { Api, GithubSettings, ImportReport, JiraSettings, SyncState, TestRailProject, TestRailSettings } from './api';
 
@@ -582,6 +583,7 @@ const SETTINGS_TABS = [
   { id: 'repositories', label: tr('Repositories') },
   { id: 'imports', label: tr('Imports and sync') },
   { id: 'copy', label: tr('Copy to another Trace') },
+  { id: 'delete', label: tr('Delete project') },
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
 
@@ -621,6 +623,7 @@ export function Integrations({ api, projectKey, workspaceAdmin = true }: { api: 
           </RepositoriesEditor>
         )}
         {tab === 'copy' && <CopyToTrace api={api} projectKey={projectKey} />}
+        {tab === 'delete' && <DeleteProject api={api} projectKey={projectKey} />}
         {tab === 'imports' && (
           <>
             <MoveToTrace projectKey={projectKey} />
