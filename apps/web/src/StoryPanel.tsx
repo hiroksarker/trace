@@ -44,7 +44,7 @@ const savedSize = (): Size => {
  * One ticket, laid out as Jira's: the work and the talk about it on the left, its fields on the
  * right. Its tests, code and AI test drafts, which Jira keeps elsewhere, sit under the description.
  */
-export function StoryPanel({ api, itemRef, meId = '', viewer = false, pulse = 0, onClose, onOpenItem, onOpenDoc, onMap }: {
+export function StoryPanel({ api, itemRef, meId = '', viewer = false, pulse = 0, onClose, onOpenItem, onOpenDoc }: {
   api: Api; itemRef: string;
   /** The caller's id in this workspace. */
   meId?: string;
@@ -55,8 +55,6 @@ export function StoryPanel({ api, itemRef, meId = '', viewer = false, pulse = 0,
   onClose: () => void;
   onOpenItem: (ref: string) => void;
   onOpenDoc?: (ref: string) => void;
-  /** Shows the ticket and its tests as a mind map. */
-  onMap?: () => void;
 }) {
   const key = projectOf(itemRef);
   const [item, setItem] = useState<ItemDetail | null>(null);
@@ -391,7 +389,7 @@ export function StoryPanel({ api, itemRef, meId = '', viewer = false, pulse = 0,
             </ol>
             </Section>
 
-            <ItemTestsSection key={`${itemRef}-${item.criteria.length}`} api={api} itemRef={itemRef} onMap={onMap && (() => leave(onMap))} />
+            <ItemTestsSection key={`${itemRef}-${item.criteria.length}`} api={api} itemRef={itemRef} />
             <CodeSection api={api} itemRef={itemRef} links={item.links} ai={ai} />
             <Section id="drafts" title="AI test drafts" count={drafts.length || undefined} open={drafts.length > 0}>
             {!ai?.serverReady && <p className="meta">AI is off on this server. The host needs to set TRACE_SECRET_KEY.</p>}

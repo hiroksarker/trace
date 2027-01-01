@@ -2,7 +2,6 @@ import { tr } from './i18n';
 import { PictureDialog } from './PictureCompare';
 import { FailedTests } from './failed/FailedTests';
 import { SinceLastTime, StepProblems, useFailures, WhyItFailed } from './RunFailures';
-import { RunMind } from './mindmap/Maps';
 import { TestMap, useRunMap } from './TestMap';
 import { TestWall } from './TestWall';
 import { StepPlayer, VideoPlayer } from './StepPlayer';
@@ -153,8 +152,8 @@ export function BrowserRunStart({ api, projectKey, onRun }: { api: Api; projectK
   );
 }
 
-/** How a browser run is shown: a screen for each test, the pages they went to, a mind map, or every step in words. */
-const VIEWS = ['screens', 'map', 'mind', 'list'] as const;
+/** How a browser run is shown: a screen for each test, the pages they went to, or every step in words. */
+const VIEWS = ['screens', 'map', 'list'] as const;
 type RunView = (typeof VIEWS)[number];
 
 const LOOK = { new: tr('New picture, waiting to be approved'), same: tr('Matches the approved picture'), changed: tr('Looks different') };
@@ -218,13 +217,11 @@ export function BrowserResults({ api, run, onOpenRun, canRun, onRerun }: { api: 
         <div className="pic-modes run-views" role="radiogroup" aria-label="Show the tests as">
           <button role="radio" aria-checked={shown === 'screens'} onClick={() => pick('screens')}>Screens</button>
           <button role="radio" aria-checked={shown === 'map'} onClick={() => pick('map')}>Map</button>
-          <button role="radio" aria-checked={shown === 'mind'} onClick={() => pick('mind')}>Mind map</button>
           <button role="radio" aria-checked={shown === 'list'} onClick={() => pick('list')}>List</button>
         </div>
       )}
       {map && shown === 'screens' && <TestWall api={api} run={run} map={map} onVideo={setPlaying} onPick={show} />}
       {map && shown === 'map' && <TestMap api={api} map={map} onPick={show} />}
-      {map && shown === 'mind' && <RunMind run={run} map={map} onTest={show} />}
       {listed && run.results.map((r) => (
         <article key={r.caseRef} id={`result-${r.caseRef}`} className={`bcase ${r.status}`}>
           <button className="bcase-head" onClick={() => setOpenCase(openCase === r.caseRef ? '' : r.caseRef)}>

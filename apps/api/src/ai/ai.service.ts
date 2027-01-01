@@ -286,7 +286,7 @@ export class AiService {
          JOIN acceptance_criteria c ON c.id = cc.criterion_id
          WHERE c.work_item_id = $1
          UNION
-         SELECT payload->>'title' FROM ai_drafts WHERE work_item_id = $1 AND status = 'pending' AND replaced_at IS NULL`,
+         SELECT payload->>'title' FROM ai_drafts WHERE work_item_id = $1 AND status = 'pending'`,
         [item.id],
       ),
     ]);
@@ -333,7 +333,7 @@ export class AiService {
     const { project, item } = await this.items.resolve(this.db, ctx, ref);
     const itemRef = formatRef('item', project.key, item.number);
     const { rows } = await this.db.query(
-      `SELECT * FROM ai_drafts WHERE work_item_id = $1 AND ($2 = 'all' OR (status = $2 AND (status <> 'pending' OR replaced_at IS NULL))) ORDER BY created_at, id`,
+      `SELECT * FROM ai_drafts WHERE work_item_id = $1 AND ($2 = 'all' OR status = $2) ORDER BY created_at, id`,
       [item.id, status],
     );
     return rows.map((r) => presentDraft(itemRef, r));

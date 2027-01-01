@@ -33,8 +33,6 @@
 .td-kind { display: inline-block; min-width: 76px; font-size: 11px; font-weight: 600; text-align: center; padding: 1px 6px; border-radius: 4px; background: var(--page-soft); color: var(--ink-2); }
 .td-kind.page { background: #e9eefc; color: #2f4bb5; }
 .td-kind.ticket { background: var(--brand-soft); color: var(--brand-dark); }
-.td-kind.wiki, .td-kind.code { background: #e9eefc; color: #2f4bb5; }
-.td-kind.flow, .td-kind.tests { background: var(--brand-soft); color: var(--brand-dark); }
 .td-kind.notes { background: #fff4d6; color: #8a5a00; }
 .td-snippet { white-space: pre-wrap; font-size: 12px; background: var(--page); border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 10px; margin: 6px 0 0; max-height: 220px; overflow: auto; }
 .td-skipped { margin-top: 10px; font-size: 13px; }
