@@ -6,14 +6,16 @@ import {
   cleanDesign,
   confluencePageId,
   pageLinks,
-  type TestDesign,
+  type DesignAnswer,
   TestDesignSchema,
 } from './requirements.js';
 
 const step = (action: string, expected: string) => ({ action, expected });
 const oracle = (ref: string) => ({ kind: 'ac' as const, ref, question: '' });
 
-const raw = (): TestDesign => ({
+const raw = (): DesignAnswer => ({
+  evaluation: [{ source: 'Checkout spec', finding: 'Names the 3-D Secure limit', verdict: 'adds' }],
+  existing_tests: [],
   analysis: {
     summary: 'Shoppers pay by card at checkout.',
     actor: 'Shopper',
@@ -108,4 +110,25 @@ test('Confluence page links are found and others ignored', () => {
     pageLinks('See https://acme.atlassian.net/wiki/spaces/PAY/pages/12/Spec. Also https://figma.com/x and https://acme.atlassian.net/wiki/spaces/PAY/pages/12/Spec'),
     ['https://acme.atlassian.net/wiki/spaces/PAY/pages/12/Spec'],
   );
+});
+
+test('existing tests cover the criteria they are linked to, whatever the model says', () => {
+  const answer = raw();
+  answer.existing_tests = [
+    { ref: 'web-tc-4', verdict: 'outdated', why: 'The limit is 5000 now', traces_to: ['AC-1', 'BR-4'] },
+    { ref: 'WEB-TC-99', verdict: 'keep', why: '', traces_to: ['AC-1'] },
+  ];
+  const d = cleanDesign(answer, ['Visa is accepted', 'Declined cards show an error'], ['Web'], [{ ref: 'WEB-TC-4', criteria: [] }, { ref: 'WEB-TC-5', criteria: [2] }, { ref: 'WEB-TC-6', criteria: [] }]);
+  assert.deepEqual(d.analysis.tests, [
+    { ref: 'WEB-TC-4', verdict: 'outdated', why: 'The limit is 5000 now', traces_to: ['BR-1'] },
+    { ref: 'WEB-TC-5', verdict: 'keep', why: '', traces_to: ['AC-2'] },
+  ]);
+  assert.equal(checkDesign(d).coverage.find((c) => c.id === 'AC-2')?.cases, 1, 'a linked test covers its criterion');
+  assert.equal(checkDesign(d).coverage.find((c) => c.id === 'BR-1')?.cases, 1, 'an outdated one covers nothing');
+});
+
+test('lines and titles in other scripts are told apart', () => {
+  const answer = raw();
+  answer.cases = ['[Web] কার্ডে টাকা দেওয়া যায়', '[Web] ভুল কার্ড ফেরত যায়'].map((title) => ({ ...answer.cases[1], title }));
+  assert.equal(cleanDesign(answer, ['কার্ড চলে'], ['Web']).cases.length, 2);
 });

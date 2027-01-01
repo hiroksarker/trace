@@ -48,6 +48,8 @@ export interface StructuredRequest<T> {
   task: string;
   /** The answer is shown as Markdown: take out links that were not in the prompt. */
   markdown?: boolean;
+  /** Room for thinking and the answer together, for answers that are long. */
+  maxTokens?: number;
 }
 
 /** An answer that doesn't fit its schema is asked for once more; models are not the same twice. */
@@ -80,7 +82,7 @@ export async function askStructured<T>(
     try {
       response = await client.beta.messages.create({
         model,
-        max_tokens: 16000,
+        max_tokens: req.maxTokens ?? 16000,
         thinking: { type: 'adaptive' },
         output_config: { effort: 'medium', format },
         system: safe.hidden.size ? `${req.system}\n\n${MASK_NOTE}` : req.system,

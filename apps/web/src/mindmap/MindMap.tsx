@@ -31,7 +31,7 @@ export function MindMap({ root, onOpen, empty }: { root: MindNode; onOpen: (node
   const sum = useMemo(() => tally(root), [root]);
   const few = sum.cases + sum.drafts <= FEW;
 
-  const isOpen = (n: MindNode) => n.id === root.id || (turned.get(n.id) ?? (few && (n.kind === 'branch' || (n.kind === 'case' && n.status === 'failed'))));
+  const isOpen = (n: MindNode) => n.id === root.id || (turned.get(n.id) ?? (n.open || (few && (n.kind === 'branch' || (n.kind === 'case' && n.status === 'failed')))));
   const placed = useMemo(() => layout(root, (n) => {
     if (!n.children.length || !isOpen(n)) return [];
     if (n.children.length <= PART + 1 || whole.has(n.id)) return n.children;

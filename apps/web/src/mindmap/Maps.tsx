@@ -1,12 +1,10 @@
 import '../pictures.css';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import type { AiSettings, Api, DesignedDraft, ItemDetail, ItemTests, RunDetail, RunMap, RunRow, TestCaseRow, TestDesign } from '../api';
+import type { Api, RunDetail, RunMap, RunRow, TestCaseRow } from '../api';
 import { tr } from '../i18n';
-import { Icon } from '../icons';
-import { ItemSearch } from '../ItemSearch';
 import { useRunMap } from '../TestMap';
 import { MindMap } from './MindMap';
-import { featureTree, runTree, storyTree } from './tree';
+import { featureTree, runTree } from './tree';
 
 /** The test cases of a feature, or of the whole project, as a mind map. */
 export function FeatureMap({ api, project, folder, onFolder, onCase }: {
@@ -44,87 +42,6 @@ export function FeatureMap({ api, project, folder, onFolder, onCase }: {
         <span className="meta">Choose a branch to open or close it, and a test to read it.</span>
       </div>
       <MindMap key={at} root={root} onOpen={(n) => onCase(n.ref!)} empty="No test cases here yet." />
-    </div>
-  );
-}
-
-interface Story { item: ItemDetail; tests: ItemTests['tests']; design: TestDesign | null; drafts: DesignedDraft[] }
-
-/** Everything the map of a ticket is made from. */
-async function readStory(api: Api, projectKey: string, ref: string): Promise<Story> {
-  const [item, { tests }, { design, drafts }] = await Promise.all([api.item(ref), api.itemTests(ref), api.testDesign(ref)]);
-  // A test accepted for a rule, not for a criterion, isn't among the ticket's own tests.
-  const known = new Set(tests.map((t) => t.ref));
-  const more = new Set(drafts.flatMap((d) => (d.status === 'accepted' && d.caseRef && !known.has(d.caseRef) ? [d.caseRef] : [])));
-  if (!more.size) return { item, tests, design, drafts };
-  const [cases, results] = await Promise.all([api.caseList(projectKey), api.latestResults(projectKey)]);
-  const status = new Map(results.map((r) => [r.ref, r.status]));
-  const extra = cases.filter((c) => more.has(c.ref)).map((c) => ({ ref: c.ref, title: c.title, feature: c.feature, mapped: false, via: [], status: status.get(c.ref) ?? ('untested' as const), last: null }));
-  return { item, tests: [...tests, ...extra], design, drafts };
-}
-
-/** What a story asks for as a mind map: its criteria, rules and what must never happen, each with the tests that check it. */
-export function StoryMap({ api, projectKey, item, onItem, onCase, onDraft, onTicket, canGenerate, refresh }: {
-  api: Api; projectKey: string; item: string; onItem: (ref: string) => void; onCase: (ref: string) => void;
-  /** Opens the page where a person accepts or rejects this ticket's drafts. */
-  onDraft: () => void;
-  onTicket: (ref: string) => void; canGenerate: boolean; refresh: number;
-}) {
-  const [story, setStory] = useState<Story | null>(null);
-  const [ai, setAi] = useState<AiSettings | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    api.aiSettings().then(setAi, () => setAi(null));
-  }, [api]);
-  useEffect(() => {
-    setError('');
-    if (!item) return setStory(null);
-    let gone = false;
-    readStory(api, projectKey, item).then((s) => !gone && setStory(s), (e) => !gone && (setStory(null), setError(e.message)));
-    return () => void (gone = true);
-  }, [api, projectKey, item, refresh]);
-  const root = useMemo(() => story && storyTree(story.item, story.tests, story.design, story.drafts), [story]);
-  const work = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await api.designTests(item, { surfaces: story?.design?.sources.surfaces ?? ['Web'] });
-      const next = await readStory(api, projectKey, item);
-      setStory((now) => (now?.item.ref === next.item.ref ? next : now));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const ready = ai?.serverReady && ai.configured;
-  const shown = story?.item.ref === item ? story : null;
-  return (
-    <div className="tm-page">
-      <div className="mind-bar">
-        <div className="mind-find"><ItemSearch api={api} projectKey={projectKey} value={item} onPick={onItem} placeholder="Search a story, epic or task by key or title…" /></div>
-        {shown && <button onClick={() => onTicket(item)}>Open ticket</button>}
-        {shown && canGenerate && (
-          <button className={shown.design ? '' : 'primary'} disabled={!ready || busy} onClick={work}
-            title={ready ? 'AI reads the ticket, its parent, linked tickets and wiki pages. Its tests wait as drafts until you accept them.' : "Add your team's Claude API key first, in Settings."}>
-            <Icon name="sparkle" /> {busy ? 'Reading the story…' : shown.design ? 'Work out again' : 'Work out the logic with AI'}
-          </button>
-        )}
-      </div>
-      {error && <p className="error">{error}</p>}
-      {!item && (
-        <section className="tile mind-start">
-          <h3>Pick a story to see its map</h3>
-          <p className="meta">Its acceptance criteria become branches, with the tests that check each one. A criterion that no test checks says so.</p>
-          <p className="meta">With AI, the map also shows the rules, what must never happen, and questions to ask.</p>
-        </section>
-      )}
-      {item && !shown && !error && <p className="meta">Loading…</p>}
-      {shown && root && (
-        <MindMap key={`${item} ${shown.design?.id ?? ''}`} root={root} onOpen={(n) => (n.kind === 'draft' ? onDraft() : onCase(n.ref!))}
-          empty="This ticket has no acceptance criteria and no tests yet." />
-      )}
     </div>
   );
 }

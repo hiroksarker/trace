@@ -4,7 +4,7 @@ import { definePages, type ProjectPage } from '../engine/define';
 import { tr } from '../i18n';
 
 const FeatureMap = lazy(() => import('./Maps').then((m) => ({ default: m.FeatureMap })));
-const StoryMap = lazy(() => import('./Maps').then((m) => ({ default: m.StoryMap })));
+const StoryMap = lazy(() => import('./StoryMap').then((m) => ({ default: m.StoryMap })));
 const AutomationMap = lazy(() => import('./Maps').then((m) => ({ default: m.AutomationMap })));
 
 const map = (page: Omit<ProjectPage, 'scope' | 'area' | 'section'>): ProjectPage => ({ ...page, scope: 'project', area: 'tests', section: tr('Mind maps') });
@@ -20,8 +20,10 @@ export default definePages(
   map({
     id: 'storymap', title: tr('Story map'), command: tr('Mind map of a story and its tests'), icon: 'doc', order: 373,
     render: (c) => (
-      <StoryMap key={c.projectKey} api={c.api} projectKey={c.projectKey} item={c.params.item?.startsWith(`${c.projectKey}-`) ? c.params.item : ''} refresh={c.refresh}
-        onItem={(item) => c.go('storymap', { item })} onCase={(ref) => c.go('cases', { case: ref })} onDraft={() => c.go('generate', { item: c.params.item })}
+      <StoryMap key={c.projectKey} api={c.api} projectKey={c.projectKey} refresh={c.refresh}
+        items={(c.params.item ?? '').split(',').filter((r) => r.startsWith(`${c.projectKey}-`))}
+        onItems={(items) => c.go('storymap', { item: items.join(',') })} onCase={(ref) => c.go('cases', { case: ref })}
+        onDraft={(item) => c.go('generate', { item })}
         onTicket={c.open} canGenerate={can(c.project, 'manage_tests')} />
     ),
   }),

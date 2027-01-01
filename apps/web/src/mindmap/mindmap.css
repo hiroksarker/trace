@@ -50,3 +50,29 @@
 .mind-start h3 { margin: 0 0 6px; }
 .mind-start p { margin: 0 auto 6px; max-width: 560px; }
 @media (prefers-reduced-motion: reduce) { .mind-dot.running { animation: none; } }
+.mind-chosen { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.mind-chosen .chip { font-family: var(--font); display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 4px 3px 10px; }
+.mind-chosen .chip .link { font-family: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mind-chosen .ghost { display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; padding: 0; }
+.mind-chosen .icon { width: 12px; height: 12px; }
+.mind-changed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 9px 12px; border: 1px solid var(--line); border-left: 4px solid var(--retest); border-radius: 8px; background: var(--surface); }
+.mind-changed > span { flex: 0 1 auto; min-width: 0; }
+.mind-changed .icon { flex: none; width: 16px; height: 16px; color: var(--retest); }
+.mind-generate { margin: 0 0 14px; }
+.mind-generate h3 { margin: 0 0 12px; }
+.mind-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.mind-plan { padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; }
+.mind-plan ul { display: grid; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+.mind-plan li .icon { width: 13px; height: 13px; color: var(--pass); }
+.mind-plan li.none .icon { color: var(--ink-3); }
+.mind-state { display: block; }
+.mind-beside { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 14px; }
+.mind-editor { margin: 0; max-height: max(520px, calc(100vh - 230px)); overflow-y: auto; }
+.mind-editor header { display: flex; align-items: center; justify-content: space-between; }
+.mind-editor header h3 { margin: 0; }
+.mind-editor fieldset { margin: 14px 0 0; padding: 0; border: 0; }
+.mind-editor legend { padding: 0; font-weight: 600; }
+.mind-line { display: flex; align-items: start; gap: 4px; margin: 6px 0; }
+.mind-line textarea { flex: 1; min-width: 0; resize: vertical; }
+.mind-removed li { display: list-item; margin-left: 18px; list-style: disc; }
+@media (max-width: 1100px) { .mind-beside { grid-template-columns: minmax(0, 1fr); } .mind-editor { max-height: none; } }

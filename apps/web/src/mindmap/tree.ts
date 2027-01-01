@@ -1,4 +1,4 @@
-import type { ItemDetail, ItemTests, RunDetail, RunMap, TestCaseRow, TestDesign, DesignedDraft } from '../api';
+import type { DesignDifference, DesignedDraft, ItemDetail, ItemTests, RunDetail, RunMap, TestCaseRow, TestDesign } from '../api';
 import { tr } from '../i18n';
 
 /** One thing on a mind map, with what grows out of it. */
@@ -13,6 +13,8 @@ export interface MindNode {
   status?: string;
   /** The case or draft to open. */
   ref?: string;
+  /** Starts open in a large map too. */
+  open?: boolean;
   children: MindNode[];
 }
 
@@ -75,18 +77,34 @@ export function featureTree(project: string, folder: string, cases: TestCaseRow[
   });
 }
 
+/** A ticket with its tests, and the version of its design to show. */
+export interface Story {
+  item: ItemDetail;
+  tests: ItemTests['tests'];
+  design: TestDesign | null;
+  drafts: DesignedDraft[];
+  /** What this version changed. */
+  difference?: DesignDifference | null;
+  /** The version is not the newest: show the ticket's criteria as they were then. */
+  old?: boolean;
+}
+
 /**
  * What a ticket asks for, as its logic: each acceptance criterion, rule and thing that must never happen, with the
  * tests that check it. An epic shows its stories. Something no test checks says so.
  */
-export function storyTree(item: ItemDetail, tests: ItemTests['tests'], design: TestDesign | null, drafts: DesignedDraft[]): MindNode {
+function storyBranches({ item, tests, design, drafts, difference, old }: Story): Leaf[] {
+  const a = design?.analysis;
   const known = new Map(tests.map((t) => [t.ref, t]));
+  const judged = new Map((a?.tests ?? []).map((t) => [t.ref, t]));
   const placed = new Set<string>();
   const caseLeaf = (ref: string): Leaf[] => {
     const t = known.get(ref);
     if (!t) return [];
     placed.add(ref);
-    return [{ kind: 'case', title: t.title, ref, status: t.status }];
+    const j = judged.get(ref);
+    const note = j?.verdict === 'update' ? tr('Needs an update') : j?.verdict === 'outdated' ? tr('No longer fits') : undefined;
+    return [{ kind: 'case', title: t.title, ref, status: t.status, note: note && (j!.why ? `${note}: ${j!.why}` : note) }];
   };
   const gap: Leaf = { kind: 'gap', title: tr('No test yet') };
   const tested = (title: string, refs: string[], waiting: DesignedDraft[], note?: string): Leaf => {
@@ -100,15 +118,21 @@ export function storyTree(item: ItemDetail, tests: ItemTests['tests'], design: T
     const mine = drafts.filter(match);
     return [mine.flatMap((d) => (d.status === 'accepted' && d.caseRef ? [d.caseRef] : [])), mine.filter((d) => d.status === 'pending')] as const;
   };
-  const traced = (r: { id: string; text: string }, note?: string) => tested(r.text, ...from((d) => d.tracesTo.includes(r.id)), note);
+  const isNew = (id: string) => (difference?.added.includes(id) ? tr('New') : '');
+  const traced = (r: { id: string; text: string; edited_by?: string }, note?: string) => {
+    const [refs, waiting] = from((d) => d.tracesTo.includes(r.id));
+    const there = (a?.tests ?? []).filter((t) => t.traces_to.includes(r.id)).map((t) => t.ref);
+    return tested(r.text, [...there, ...refs], waiting, [note, isNew(r.id), r.edited_by && tr('Edited')].filter(Boolean).join(' · ') || undefined);
+  };
 
-  const a = design?.analysis;
+  const own = (a?.acceptance_criteria ?? []).filter((c) => !c.derived);
   const children: Leaf[] = [
-    ...item.criteria.map((c) => {
+    ...(old ? own.map((c) => traced(c)) : item.criteria.map((c) => {
       const [refs, waiting] = from((d) => !!d.criterionIds?.includes(c.id));
-      return tested(c.text, [...c.covered_by.map((t) => t.ref), ...refs], waiting);
-    }),
-    ...(a?.acceptance_criteria ?? []).filter((c) => c.derived).map((c) => traced(c, tr('Worked out by AI'))),
+      const line = own.find((o) => o.text === c.text);
+      return tested(c.text, [...c.covered_by.map((t) => t.ref), ...refs], waiting, (line && isNew(line.id)) || undefined);
+    })),
+    ...(a?.acceptance_criteria ?? []).filter((c) => c.derived).map((c) => traced(c, c.edited_by ? undefined : tr('Worked out by AI'))),
     ...(a?.business_rules ?? []).map((r) => traced(r, tr('Rule'))),
     ...(a?.must_never_happen ?? []).map((r) => traced(r, tr('Must never happen'))),
     ...(item.children ?? []).map((c) => tested(c.title, tests.filter((t) => t.via.includes(c.ref)).map((t) => t.ref), [], c.ref)),
@@ -116,8 +140,19 @@ export function storyTree(item: ItemDetail, tests: ItemTests['tests'], design: T
   const questions = (a?.open_questions ?? []).map((title): Leaf => ({ kind: 'question', title }));
   if (questions.length) children.push({ kind: 'branch', title: tr('Open questions'), children: questions });
   const others = tests.filter((t) => !placed.has(t.ref)).flatMap((t) => caseLeaf(t.ref));
-  if (others.length) children.push({ kind: 'branch', title: children.length ? tr('Other tests') : tr('Tests'), children: others });
-  return grow({ kind: 'root', title: item.title, note: item.ref, children });
+  const loose = drafts.filter((d) => d.status === 'pending' && !d.tracesTo.length).map((d): Leaf => ({ kind: 'draft', title: d.title, ref: d.id }));
+  if (others.length + loose.length) children.push({ kind: 'branch', title: children.length ? tr('Other tests') : tr('Tests'), children: [...others, ...loose] });
+  return children;
+}
+
+/** One ticket in the centre, or several as the first branches around it. */
+export function storyTree(...stories: Story[]): MindNode {
+  const [first] = stories;
+  if (stories.length === 1) return grow({ kind: 'root', title: first.item.title, note: first.item.ref, children: storyBranches(first) });
+  return grow({
+    kind: 'root', title: tr(`${stories.length} stories`),
+    children: stories.map((s) => ({ kind: 'branch', title: s.item.title, note: s.item.ref, open: stories.length <= 3, children: storyBranches(s) })),
+  });
 }
 
 /** A run's tests by feature with their steps, or by the page of the app they went to. Follows the run while it goes on. */

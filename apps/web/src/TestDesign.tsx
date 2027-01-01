@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { AiSettings, Api, DesignedDraft, RecentDesign, RequirementPreview, TestDesign as Design } from './api';
 import { Icon } from './icons';
 import { ItemSearch } from './ItemSearch';
+import { Weighed } from './mindmap/Weighed';
 import { RejectDraft, type RejectWhy } from './RejectDraft';
 
 /**
@@ -20,6 +21,11 @@ const SOURCE_KIND: Record<string, string> = {
   linked_item: tr('Linked item'),
   page: tr('Wiki page'),
   notes: tr('Notes'),
+  selected: tr('Chosen together'),
+  wiki: tr('Wiki'),
+  code: tr('Code base'),
+  flow: tr('Existing flow'),
+  tests: tr('Existing tests'),
 };
 
 const KIND: Record<DesignedDraft['kind'], string> = {
@@ -147,8 +153,8 @@ export function TestDesignPage({ api, projectKey, start = '', onMap, onOpen, can
             <Icon name="sparkle" /> Generate test cases from a ticket's requirements
           </h3>
           <p className="meta">
-            Pick a ticket. Trace reads its description and acceptance criteria, its parent, the items linked to it and
-            its requirement pages, writes down what the requirement says and what must never happen, then drafts cases
+            Pick a ticket. Trace reads its description and acceptance criteria, its parent, the items linked to it, its
+            requirement pages, and what the project's wiki, code, app and tests already say about it. AI weighs each one, writes down what the requirement says and what must never happen, then drafts cases
             acceptance criteria first. Fixed checks mark any criterion left without a case and any check that would pass
             whatever the app does. Nothing becomes a test case until you accept it.
           </p>
@@ -366,7 +372,7 @@ function Result({
           <span>open questions</span>
         </div>
         <p className="meta note">
-          {design.model} · {when(design.createdAt)} · read {design.sources.read.length} source{design.sources.read.length === 1 ? '' : 's'}
+          Version {design.version} · {design.sources.editedFrom ? `edited by ${design.createdBy}` : design.model} · {when(design.createdAt)} · read {design.sources.read.length} source{design.sources.read.length === 1 ? '' : 's'}
           {design.sources.skipped.length ? `, ${design.sources.skipped.length} not read` : ''}
         </p>
       </section>
@@ -457,6 +463,8 @@ function Result({
           </div>
         </div>
       </section>
+
+      <Weighed design={design} />
 
       <section className="tile td-cases">
         <div className="tm-title">

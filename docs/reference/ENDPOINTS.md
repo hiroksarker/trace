@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Every route of the Trace API: 465 of them, by module. The [API guide](../API.md) explains how to sign in and call
+Every route of the Trace API: 466 of them, by module. The [API guide](../API.md) explains how to sign in and call
 them, with examples.
 
 > Written from the code by `node scripts/docs-reference.mjs`. Change the code and run it again rather than editing this file.
@@ -98,9 +98,10 @@ them, with examples.
 | POST | `/v1/ai/calls/:id/feedback` | `browse` | The person who asked for a text says what they did with it. | Body: `outcome` |
 | GET | `/v1/projects/:key/ai-usage` | `browse` | How Trace's own AI did in a project: what people kept, how long it took and what it used. | Query: `days?` |
 | POST | `/v1/items/:ref/assist` | `edit_items` | Writes a reply, a status update, a summary of the talk or a clearer description. Nothing is saved. | Body: `kind` |
-| POST | `/v1/items/:ref/requirements` | `manage_tests` | Requirements: requirements | Body: `pages?`, `notes?`, `surfaces?` |
-| POST | `/v1/items/:ref/test-design` | `manage_tests` | Generate: test design | Body: `pages?`, `notes?`, `surfaces?` |
-| GET | `/v1/items/:ref/test-design` | `browse` | Latest design |  |
+| POST | `/v1/items/:ref/requirements` | `manage_tests` | Requirements: requirements | Body: `pages?`, `notes?`, `surfaces?`, `with?` |
+| POST | `/v1/items/:ref/test-design` | `manage_tests` | Generate: test design | Body: `pages?`, `notes?`, `surfaces?`, `with?` |
+| GET | `/v1/items/:ref/test-design` | `browse` | Design version | Query: `version?` |
+| PUT | `/v1/items/:ref/test-design` | `manage_tests` | Changes what the newest version says; the result is a new version. | Body: `version`, `criteria`, `rules`, `never`, `questions` |
 | GET | `/v1/projects/:key/test-designs` | `browse` | Recent designs |  |
 
 ## apps/apps

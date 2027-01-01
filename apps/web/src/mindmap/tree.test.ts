@@ -21,7 +21,7 @@ const criterion = (id: string, text: string, refs: number[] = []) => ({ id, text
 
 test('a story without an analysis shows its criteria, and what no test checks', () => {
   const item = { ref: 'SHOP-2', title: 'Pay by card', criteria: [criterion('c1', 'A valid card is charged', [1]), criterion('c2', 'A declined card says why')] } as ItemDetail;
-  expect(words(storyTree(item, [test1(1, 'Valid card', 'passed')], null, []))).toEqual([
+  expect(words(storyTree({ item, tests: [test1(1, 'Valid card', 'passed')], design: null, drafts: [] }))).toEqual([
     'Pay by card (SHOP-2)', '  A valid card is charged', '    Valid card [passed]', '  A declined card says why', '    No test yet',
   ]);
 });
@@ -36,7 +36,7 @@ test('a story with an analysis shows its rules, drafts, questions and other test
   const drafts = [
     draft('a', 'pending', ['AC-1', 'BR-1'], { criterionIds: ['c1'] }), draft('b', 'rejected', ['NV-1']), draft('c', 'accepted', ['BR-1'], { caseRef: 'SHOP-TC-5' }),
   ];
-  const map = storyTree(item, [test1(1, 'Valid card', 'passed'), test1(5, 'Euros only', 'failed'), test1(6, 'Smoke', 'passed')], design, drafts);
+  const map = storyTree({ item, tests: [test1(1, 'Valid card', 'passed'), test1(5, 'Euros only', 'failed'), test1(6, 'Smoke', 'passed')], design: design, drafts: drafts });
   expect(words(map)).toEqual([
     'Pay by card (SHOP-2)',
     '  A valid card is charged', '    Valid card [passed]', '    Draft a', '  A receipt is sent (Worked out by AI)', '    No test yet',
@@ -48,9 +48,29 @@ test('a story with an analysis shows its rules, drafts, questions and other test
   expect(tally(map)).toEqual({ cases: 3, failed: 1, drafts: 1, gaps: 2 });
 });
 
+test('a version marks what is new, what people wrote, and tests that no longer fit', () => {
+  const item = { ref: 'SHOP-2', title: 'Pay by card', criteria: [criterion('c1', 'Reworded since', [1])] } as ItemDetail;
+  const design = { analysis: {
+    acceptance_criteria: [{ id: 'AC-1', text: 'A valid card is charged', derived: false }], must_never_happen: [], open_questions: [],
+    business_rules: [{ id: 'BR-1', text: 'Only in euros' }, { id: 'BR-2', text: 'No gift cards', edited_by: 'Rina' }],
+    tests: [{ ref: 'SHOP-TC-1', verdict: 'keep', why: '', traces_to: ['AC-1'] }, { ref: 'SHOP-TC-5', verdict: 'update', why: 'The limit changed', traces_to: ['BR-1'] }],
+  } } as unknown as TestDesign;
+  const story = { item, tests: [test1(1, 'Valid card', 'passed'), test1(5, 'Euros only', 'passed')], design, drafts: [], difference: { added: ['BR-1'], removed: [] } };
+  const rules = ['  Only in euros (Rule · New)', '    Euros only [passed] (Needs an update: The limit changed)', '  No gift cards (Rule · Edited)', '    No test yet'];
+  expect(words(storyTree(story))).toEqual(['Pay by card (SHOP-2)', '  Reworded since', '    Valid card [passed]', ...rules]);
+  expect(words(storyTree({ ...story, old: true }))).toEqual(['Pay by card (SHOP-2)', '  A valid card is charged', '    Valid card [passed]', ...rules]);
+});
+
+test('several stories stand around one centre', () => {
+  const story = (n: number) => ({ item: { ref: `SHOP-${n}`, title: `Story ${n}`, criteria: [criterion('c', 'It works')] } as ItemDetail, tests: [], design: null, drafts: [] });
+  expect(words(storyTree(story(2), story(3)))).toEqual([
+    '2 stories', '  Story 2 (SHOP-2)', '    It works', '      No test yet', '  Story 3 (SHOP-3)', '    It works', '      No test yet',
+  ]);
+});
+
 test('an epic shows its stories and their tests', () => {
   const item = { ref: 'SHOP-1', title: 'Checkout', criteria: [], children: [{ ref: 'SHOP-2', title: 'Pay' }, { ref: 'SHOP-3', title: 'Coupons' }] } as unknown as ItemDetail;
-  expect(words(storyTree(item, [test1(1, 'Valid card', 'passed', ['SHOP-2'])], null, []))).toEqual([
+  expect(words(storyTree({ item, tests: [test1(1, 'Valid card', 'passed', ['SHOP-2'])], design: null, drafts: [] }))).toEqual([
     'Checkout (SHOP-1)', '  Pay (SHOP-2)', '    Valid card [passed]', '  Coupons (SHOP-3)', '    No test yet',
   ]);
 });
