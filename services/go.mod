@@ -1,6 +1,6 @@
 module github.com/hiroksarker/trace/services
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/eclipse/paho.mqtt.golang v1.5.2
