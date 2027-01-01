@@ -46,6 +46,7 @@ test('every people-only route, and no others, refuses an agent token', async () 
     'DELETE /groups/:id/members/:userId',
     'DELETE /members/:id',
     'DELETE /members/:id/mfa',
+    'DELETE /projects/:key',
     'PATCH /apps/installs/:id',
     'PATCH /automation/rules/:id',
     'PATCH /groups/:id',

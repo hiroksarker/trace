@@ -55,8 +55,8 @@ cd trace
 
 **With only the script:** `sh install.sh` in an empty folder downloads the code into `./trace`.
 
-The script asks for your email, name, team name and a password (press Enter to have one made). The first
-build takes a few minutes. It ends like this:
+The script asks for your email, name, team name and a password (press Enter to have one made). On a released version it
+downloads ready-made images. Otherwise, or with `./install.sh --build`, it builds them from the code, which takes a few minutes. It ends like this:
 
 ```
 Trace is running.

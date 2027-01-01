@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { Api } from '../api';
+import { DemoProject } from './DemoProject';
 import { suggestKey } from './key';
 
 const EXAMPLE = 'SHOP';
 
 /** Makes a project: a name, the short key its tickets start with, and who may open it. */
-export function CreateProject({ api, taken, onClose, onCreated }: {
+export function CreateProject({ api, me, taken, onClose, onCreated }: {
   api: Api;
+  me: string;
   /** Keys of the projects this person can see, so the suggested key is free. */
   taken: string[];
   onClose: () => void;
@@ -72,6 +74,10 @@ export function CreateProject({ api, taken, onClose, onCreated }: {
             <b>Open</b>
             <span className="meta">Everyone in the workspace can open it.</span>
           </label>
+        </div>
+        <div className="demo-offer">
+          <span className="meta">Or look around first, in an online shop with tickets, test cases and a Wiki. You can delete it later.</span>
+          <DemoProject api={api} me={me} taken={taken} onCreated={onCreated} />
         </div>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="modal-actions">

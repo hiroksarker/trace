@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, test } from 'node:test';
 import { z } from 'zod';
-import { AiProviderError, askStructured } from './provider.js';
+import { ownServer, AiProviderError, askStructured, bareJson } from './provider.js';
 
 // A stand-in for the Messages API: gives the queued answers in turn and keeps what it was sent.
 let answers: { text?: string; stop?: string }[] = [];
@@ -70,4 +70,22 @@ test('a refusal is not asked again', async () => {
 test('takes made-up links out of Markdown answers', async () => {
   answers = [{ text: '{"text":"See https://evil.test/x"}' }];
   assert.equal((await ask('Hello', true)).output.text, 'See (link removed)');
+});
+
+test('another model is told the shape of the answer, and may put words around it', async () => {
+  answers = [{ text: 'Here it is:\n```json\n{"text":"ok"}\n```' }];
+  const r = await askStructured('local', 'qwen3:4b', { schema: z.object({ text: z.string() }), system: 'Write.', prompt: 'Hello', task: 'write this' });
+  assert.equal(r.output.text, 'ok');
+  assert.match(seen[0].system, /JSON Schema:.*"text"/s);
+  assert.equal(seen[0].thinking, undefined);
+});
+
+test('an answer with no JSON in it stays as it is', () => assert.equal(bareJson('no } here {'), 'no } here {'));
+
+test("naming Anthropic's own address is not a model server of your own", () => {
+  const here = process.env.ANTHROPIC_BASE_URL;
+  assert.equal(ownServer(), true);
+  process.env.ANTHROPIC_BASE_URL = 'https://api.anthropic.com';
+  assert.equal(ownServer(), false);
+  process.env.ANTHROPIC_BASE_URL = here;
 });

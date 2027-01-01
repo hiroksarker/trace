@@ -45,7 +45,7 @@ export const AUDIT_ACTIONS = [
   'project.copied', 'project_copy.connected', 'project_copy.disconnected', 'project_copy.started',
   'workspace.created', 'workspace.sso_required_changed', 'workspace.mfa_required_changed',
   'member.added', 'member.role_changed', 'member.invited_again', 'member.removed', 'member.mfa_reset',
-  'project.created', 'project.access_changed', 'project.member_added', 'project.member_changed', 'project.member_removed',
+  'project.created', 'project.deleted', 'project.access_changed', 'project.member_added', 'project.member_changed', 'project.member_removed',
   'project.role_created', 'project.role_changed', 'project.role_removed',
   'project.member_blocked', 'project.group_added', 'project.group_changed', 'project.group_removed', 'project.access_copied',
   'group.created', 'group.changed', 'group.removed', 'group.member_added', 'group.member_removed',

@@ -6,8 +6,8 @@ import { REJECT_REASONS, type RejectReason } from './feedback.js';
 import { TestStepDto } from '../testing/testing.dto.js';
 
 export class UpdateAiSettingsDto {
-  /** Claude model ID, such as `claude-opus-5-5`. */
-  @IsOptional() @IsString() @Matches(/^claude-[a-z0-9.-]{1,60}$/, { message: 'model must be a Claude model ID' })
+  /** Claude model ID, such as `claude-opus-5-5`, or, with your own model server, the name it gives a model (`qwen3:8b`). */
+  @IsOptional() @IsString() @Matches(/^[A-Za-z0-9][\w.:/-]{0,99}$/, { message: 'model must be a model ID, such as claude-sonnet-5-6' })
   model?: string;
 
   /** The team's own Anthropic API key. Leave out to keep the stored key. */

@@ -31,6 +31,7 @@ Install Trace with Docker.
   --public-url URL     the address people open Trace at, when it is behind your own domain
   --dir DIR            where to put the code when it has to be downloaded (default: ./trace)
   --no-backup          don't copy the database before an update changes it
+  --build              build Trace here, also when this version can be downloaded ready-made
   --yes                ask nothing; use the options and defaults, and make a password
   --reset-password EMAIL
                        give someone who can't sign in a new password, then stop
@@ -443,11 +444,36 @@ update() {
   fi
 }
 
+# The version this copy of the code is, when it is exactly a released one. Notes and pictures may differ.
+released() {
+  command -v git >/dev/null 2>&1 || return 1
+  [ -e .git ] || return 1
+  tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null) || return 1
+  [ -z "$(git status --porcelain -- apps services db marketplace deploy/nginx docker-compose.yml 2>/dev/null)" ] || return 1
+  git diff --quiet "$tag" -- apps services db marketplace deploy/nginx docker-compose.yml 2>/dev/null || return 1
+  echo "${tag#v}"
+}
+
+# A released version is downloaded ready-made, which is quicker and needs less room than building it.
+download_images() {
+  [ "$BUILD" = no ] || return 1
+  version=$(released) || return 1
+  step "Downloading Trace $version"
+  from=ghcr.io/$(echo "${REPO%%/*}" | tr '[:upper:]' '[:lower:]')
+  for name in api web broker ingest notifier; do
+    docker pull -q "$from/trace-$name:$version" >/dev/null 2>&1 || { say "It isn't there ready-made, so it is built here."; return 1; }
+  done
+  # All or none: these names are what Compose starts.
+  for name in api web broker ingest notifier; do docker tag "$from/trace-$name:$version" "$PROJECT-$name"; done
+}
+
 start() {
   # Before the build gives their names to the new version.
   [ "$HAS_DATA" = no ] || keep_version
-  step "Building Trace (the first time takes a few minutes)"
-  docker compose build </dev/null || die "the build failed; the reason is above. Run this again to retry."
+  download_images || {
+    step "Building Trace (the first time takes a few minutes)"
+    docker compose build </dev/null || die "the build failed; the reason is above. Run this again to retry."
+  }
 
   step "Starting Trace"
   docker compose up -d postgres </dev/null
@@ -510,7 +536,7 @@ finish() {
 main() {
   EMAIL="" NAME="" WORKSPACE="" PORT="" DIR="" PUBLIC_URL_OPTION="" LAN=no ASK=yes
   PASSWORD=${TRACE_ADMIN_PASSWORD:-}
-  CREATED=no MADE_PASSWORD=no NEW=no RESET="" BACKUP=yes
+  CREATED=no MADE_PASSWORD=no NEW=no RESET="" BACKUP=yes BUILD=no
   while [ $# -gt 0 ]; do
     case $1 in
       --email | --name | --workspace | --port | --dir | --public-url | --reset-password)
@@ -527,6 +553,7 @@ main() {
         shift 2 ;;
       --lan) LAN=yes; shift ;;
       --no-backup) BACKUP=no; shift ;;
+      --build) BUILD=yes; shift ;;
       --yes | -y) ASK=no; shift ;;
       --help | -h) usage; exit 0 ;;
       *) usage >&2; die "unknown option $1" ;;

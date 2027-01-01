@@ -78,4 +78,5 @@ statuses, enforced moves with entry rules, DoR and DoD checklists, WIP limits an
 
 `node scripts/demo-project.mjs https://trace.example.com` adds a demo project to a workspace you already have,
 also on a live server: 18 tickets, 13 Wiki pages, 20 test cases and a test run in progress. It asks for your
-sign-in and needs only Node. A project can't be deleted yet, so run it once.
+sign-in and needs only Node and a copy of this code. **Add a demo project** in the app makes the same one; both read
+`apps/web/src/demo/shop.mjs`. Delete it in **Project settings > Delete project**.

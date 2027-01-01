@@ -38,7 +38,7 @@ address. A proxy that caches must not keep `/sw.js`; Trace sends it with `Cache-
 | | |
 | --- | --- |
 | Trace itself, without your data | 26 MB: the API 8 MB, the web app 5 MB, the broker, ingest and notifier 13 MB together |
-| What it runs on | Node, nginx and Postgres, which Docker downloads the first time |
+| On disk with what it runs on | About 700 MB: Node, nginx and Postgres too. The browser runner, which you can leave out, adds 1.3 GB |
 | Memory with nobody working | About 100 MB for everything, Postgres included |
 | Memory when busy | About 200 MB, with six people at once opening boards of 5,000 tickets and lists of 5,000 test cases |
 
@@ -83,7 +83,7 @@ helm install trace ./trace-VERSION.tgz -n trace --create-namespace -f values-air
 ```
 
 Nothing is fetched at install or run time. AI stays optional; point `ANTHROPIC_BASE_URL` in
-`api.env` at a model gateway inside the network if you have one.
+`api.env` at a model gateway or [a model server](guide/ai.md#use-a-model-of-your-own) inside the network if you have one.
 
 ## Google, Microsoft and SAML sign-in
 
