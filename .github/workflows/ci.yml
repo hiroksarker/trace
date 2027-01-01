@@ -205,8 +205,6 @@ jobs:
           PORT=3001 MQTT_URL=tcp://localhost:1883 bin/services ingest > ingest.log 2>&1 &
           sleep 2
       - run: MQTT_RECHECK_EVERY=1s scripts/smoke.sh
-      # A report from every test tool, as the tool wrote it, through `trace upload`.
-      - run: scripts/tools-e2e.sh
       - run: scripts/signup-e2e.sh
       - if: failure()
         run: tail -n 50 api.log broker.log notifier.log ingest.log fake-anthropic.log fake-oidc.log fake-saml.log fake-jira.log fake-testrail.log demo-shop.log fake-webhooks.log fake-github.log

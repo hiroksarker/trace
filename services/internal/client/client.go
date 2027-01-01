@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
@@ -107,14 +106,8 @@ func (c *Client) Call(ctx context.Context, method, path string, body any) (any, 
 	return c.send(req)
 }
 
-// Report is one JUnit XML file of a run.
-type Report struct {
-	Name string
-	Body io.Reader
-}
-
-// UploadJUnit posts the JUnit XML reports of one run to the ingest service: one as it is, several as a form of files.
-func (c *Client) UploadJUnit(ctx context.Context, projectKey string, q url.Values, reports ...Report) (any, error) {
+// UploadJUnit posts a JUnit XML report to the ingest service.
+func (c *Client) UploadJUnit(ctx context.Context, projectKey string, report io.Reader, q url.Values) (any, error) {
 	base := c.IngestURL
 	if base == "" {
 		u, err := url.Parse(c.URL)
@@ -128,32 +121,11 @@ func (c *Client) UploadJUnit(ctx context.Context, projectKey string, q url.Value
 	if len(q) > 0 {
 		u += "?" + q.Encode()
 	}
-	if len(reports) == 0 {
-		return nil, fmt.Errorf("no report to upload")
-	}
-	body, kind := reports[0].Body, "application/xml"
-	if len(reports) > 1 {
-		var buf bytes.Buffer
-		form := multipart.NewWriter(&buf)
-		for _, r := range reports {
-			part, err := form.CreateFormFile("report", r.Name)
-			if err != nil {
-				return nil, err
-			}
-			if _, err := io.Copy(part, r.Body); err != nil {
-				return nil, err
-			}
-		}
-		if err := form.Close(); err != nil {
-			return nil, err
-		}
-		body, kind = &buf, form.FormDataContentType()
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, report)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("content-type", kind)
+	req.Header.Set("content-type", "application/xml")
 	return c.send(req)
 }
 

@@ -104,8 +104,7 @@ Words in capitals are yours to fill in. `[ ]` is optional, `...` may repeat, and
 | `trace commits KEY [--ai]` | Pushed commits that name no item, with suggested items (--ai: your model suggests too; nothing is linked until you say) |
 | `trace link-commit COMMIT_ID ITEM_REF \| ignore-commit COMMIT_ID` | Link a commit to an item, or take it off the list |
 | `trace picks KEY [FILE]... [--commit SHA] [--limit N] [--keys] [--run NAME]` | Tests to run for a change; files from args or stdin (git diff --name-only main \| trace picks WEB --keys) |
-| `trace upload KEY REPORT.xml\|FOLDER\|"PATTERN"... [--name N] [--commit SHA] [--release ID] [--items REF,REF] [--root DIR]` | CI results: a report, a folder of them, or a pattern in quotes, as one run. In CI the run's name and commit come from GitHub Actions, GitLab, Bitbucket, CircleCI or Jenkins. --items maps the tests to those stories or epics |
-| `trace tools [TOOL] [--key KEY]` | The steps to send a tool's results: playwright, cypress, webdriverio, selenium, appium, junit, pytest, cucumber, robot |
+| `trace upload KEY REPORT.xml [--name N] [--commit SHA] [--release ID] [--items REF,REF]` | CI results; --items maps the tests to those stories or epics |
 
 ### Import (admins; re-running skips what was already imported)
 

@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -131,12 +132,8 @@ Testing
   trace picks KEY [FILE]... [--commit SHA] [--limit N] [--keys] [--run NAME]
                                              tests to run for a change; files from args or stdin
                                              (git diff --name-only main | trace picks WEB --keys)
-  trace upload KEY REPORT.xml|FOLDER|"PATTERN"... [--name N] [--commit SHA] [--release ID] [--items REF,REF] [--root DIR]
-                                             CI results: a report, a folder of them, or a pattern in quotes, as one run.
-                                             In CI the run's name and commit come from GitHub Actions, GitLab,
-                                             Bitbucket, CircleCI or Jenkins. --items maps the tests to those stories or epics
-  trace tools [TOOL] [--key KEY]             the steps to send a tool's results: playwright, cypress, webdriverio,
-                                             selenium, appium, junit, pytest, cucumber, robot
+  trace upload KEY REPORT.xml [--name N] [--commit SHA] [--release ID] [--items REF,REF]
+                                             CI results; --items maps the tests to those stories or epics
 
 Import (admins; re-running skips what was already imported)
   trace import jira|testrail KEY EXPORT.csv [--dry-run]
@@ -219,15 +216,6 @@ func main() {
 	}
 	if os.Args[1] == "version" || os.Args[1] == "--version" {
 		fmt.Println(version)
-		return
-	}
-	if os.Args[1] == "tools" {
-		// Steps to read, not data: it needs no sign-in, and prints words.
-		fs := flag.NewFlagSet("tools", flag.ExitOnError)
-		key := fs.String("key", "KEY", "the project the results go to")
-		if err := printTools(os.Stdout, strings.Join(parse(fs, os.Args[2:]), " "), *key); err != nil {
-			fail(err)
-		}
 		return
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -880,12 +868,9 @@ func main() {
 		commit := fs.String("commit", "", "commit SHA")
 		release := fs.String("release", "", "release id")
 		items := fs.String("items", "", "stories or epics these tests cover, such as WEB-3,WEB-7")
-		root := fs.String("root", "", "the folder the tests ran in, when it is not this one")
 		pos := parse(fs, args)
-		if len(pos) < 2 {
-			need(nil, 2, "upload KEY REPORT.xml|FOLDER|\"PATTERN\"... [--name N] [--commit SHA] [--release ID] [--items REF,REF] [--root DIR]")
-		}
-		out, err = upload(ctx, c, pos[0], pos[1:], *root, *name, *commit, *release, *items, os.Stderr)
+		need(pos, 2, "upload KEY REPORT.xml [--name N] [--commit SHA] [--release ID] [--items REF,REF]")
+		out, err = upload(ctx, c, pos[0], pos[1], *name, *commit, *release, *items)
 	case "import":
 		dry := fs.Bool("dry-run", false, "show what would happen without importing")
 		pos := parse(fs, args)
@@ -1102,6 +1087,25 @@ func login(ctx context.Context, cfg client.Config) (any, error) {
 		return nil, err
 	}
 	return map[string]any{"saved": path, "workspace": cfg.Workspace, "me": me}, nil
+}
+
+func upload(ctx context.Context, c *client.Client, key, file, name, commit, release, items string) (any, error) {
+	var r io.Reader = os.Stdin
+	if file != "-" {
+		f, err := os.Open(file)
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+		r = f
+	}
+	q := url.Values{}
+	for k, v := range map[string]string{"name": name, "commit": commit, "release": release, "items": items} {
+		if v != "" {
+			q.Set(k, v)
+		}
+	}
+	return c.UploadJUnit(ctx, key, r, q)
 }
 
 // isTerminal reports whether f is an interactive terminal rather than a pipe or file.
