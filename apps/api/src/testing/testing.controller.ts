@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { Perm, ProjectFrom } from '../access/permissions.js';
+import { PeopleOnly } from '../auth/auth.guard.js';
 import { Ctx, type RequestContext } from '../common/context.js';
 import {
   BulkCasesDto, BulkResultDto, CaseRefsDto, CreatePlanDto, RerunDto, ResultStatusDto, UpdatePlanDto, UpdateResultStatusDto, UpdateRunDto,
@@ -42,7 +43,7 @@ export class TestingController {
   }
 
   @Perm('administer')
-  @Put('projects/:key/case-rules')
+  @PeopleOnly() @Put('projects/:key/case-rules')
   setCaseRules(@Ctx() ctx: RequestContext, @Param('key') key: string, @Body() dto: CaseRulesDto) {
     return this.testing.setCaseRules(ctx, key, dto);
   }
@@ -55,14 +56,14 @@ export class TestingController {
   }
 
   @Perm('approve_tests')
-  @Post('cases/:ref/approve')
+  @PeopleOnly() @Post('cases/:ref/approve')
   @HttpCode(200)
   approveCase(@Ctx() ctx: RequestContext, @Param('ref') ref: string, @Body() dto: ReviewDto) {
     return this.testing.approveCase(ctx, ref, dto.note);
   }
 
   @Perm('approve_tests')
-  @Post('cases/:ref/reject')
+  @PeopleOnly() @Post('cases/:ref/reject')
   @HttpCode(200)
   rejectCase(@Ctx() ctx: RequestContext, @Param('ref') ref: string, @Body() dto: ReviewDto) {
     return this.testing.rejectCase(ctx, ref, dto.note);

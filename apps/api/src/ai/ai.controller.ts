@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Perm, ProjectFrom } from '../access/permissions.js';
-import { MinRole } from '../auth/auth.guard.js';
+import { MinRole, PeopleOnly } from '../auth/auth.guard.js';
 import { Ctx, type RequestContext } from '../common/context.js';
 import { AcceptDraftDto, AiOutcomeDto, AiUsageQuery, AssistDto, DesignRequestDto, ListDraftsQuery, RejectDraftDto, UpdateAiSettingsDto } from './ai.dto.js';
 import { AiService } from './ai.service.js';
@@ -21,13 +21,13 @@ export class AiController {
   }
 
   @MinRole('admin')
-  @Put('ai/settings')
+  @PeopleOnly() @Put('ai/settings')
   updateSettings(@Ctx() ctx: RequestContext, @Body() dto: UpdateAiSettingsDto) {
     return this.ai.updateSettings(ctx, dto);
   }
 
   @MinRole('admin')
-  @Delete('ai/settings')
+  @PeopleOnly() @Delete('ai/settings')
   deleteSettings(@Ctx() ctx: RequestContext) {
     return this.ai.deleteSettings(ctx);
   }
@@ -44,7 +44,7 @@ export class AiController {
   }
 
   @ProjectFrom('draft') @Perm('manage_tests')
-  @Post('ai/drafts/:id/accept')
+  @PeopleOnly() @Post('ai/drafts/:id/accept')
   accept(@Ctx() ctx: RequestContext, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: AcceptDraftDto) {
     return this.ai.accept(ctx, id, dto);
   }

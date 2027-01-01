@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, createParamDecorator, Delete, type ExecutionContext, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import type { AccessRequest } from '../access/access.guard.js';
 import { Perm } from '../access/permissions.js';
+import { PeopleOnly } from '../auth/auth.guard.js';
 import { PlanDraftsService } from './drafts.service.js';
 import {
   AcceptPlanDraftDto, BaselineDto, BudgetDto, CostDto, CreateRecordDto, DecideChangeDto, PlanDraftDto, PlanPageDto, RecordsQuery, RecordWorkDto, TailorDto, UpdateRecordDto,
@@ -64,7 +65,7 @@ export class PlanController {
 
   /** Approves or rejects a change request, with a reason. People only. */
   @Perm('manage_plan')
-  @Post('records/:id/decision')
+  @PeopleOnly() @Post('records/:id/decision')
   decide(@Caller() ctx: PlanCaller, @Param('key') key: string, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: DecideChangeDto) {
     return this.plan.decide(ctx, key, id, dto);
   }
@@ -131,7 +132,7 @@ export class PlanController {
 
   /** Makes the real thing from a draft. Tests also need Write test cases, and work items Create work items. */
   @Perm('edit_items')
-  @Post('drafts/:id/accept')
+  @PeopleOnly() @Post('drafts/:id/accept')
   accept(@Caller() ctx: PlanCaller, @Param('key') key: string, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: AcceptPlanDraftDto) {
     return this.drafts.accept(ctx, key, id, dto.title);
   }

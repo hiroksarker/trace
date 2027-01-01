@@ -146,6 +146,15 @@ keep theirs, clear the box **Also end the tokens I made for scripts and CI**. Le
 - **Audit log**: sign-ins, tokens, members, settings, imports and more, with who, when and from where. Filter it or export it as
   CSV. Nobody can edit it.
 
+### What an agent token can't do
+
+An [agent token](../CLI.md#ai-agents) carries the role of whoever made it, but some things are only for a signed-in person, whatever
+that role is. An agent token is refused when it tries to manage people, roles or groups, hand out a password link, require or reset
+two-step sign-in, change the sign-in policy or the share address, set or remove the AI key, add or change apps or automation rules, or
+take a decision meant for a person: approving a test case, accepting an AI draft or deciding a change request. Everyday work — taking
+tickets, moving them, writing and editing cases, recording results, filing bugs — is unchanged. So an agent can't quietly make itself a
+person, and revoking the token ends its reach.
+
 ## Turn parts of Trace on or off
 
 ![The Features page with a switch for each feature](../images/guide/features.webp)

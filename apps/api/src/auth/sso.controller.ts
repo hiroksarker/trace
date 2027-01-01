@@ -2,7 +2,7 @@ import { Body, Controller, Get, Header, HttpCode, Param, Post, Put, Query, Redir
 import { IsBoolean, IsOptional, IsString, Length } from 'class-validator';
 import type { Request, Response } from 'express';
 import { Ctx, Me, type RequestContext } from '../common/context.js';
-import { MinRole, Public, type Principal } from './auth.guard.js';
+import { MinRole, PeopleOnly, Public, type Principal } from './auth.guard.js';
 import { mailOn } from './emails.js';
 import { signupMode } from './signup-mode.js';
 import { publicUrl, SsoService } from './sso.service.js';
@@ -101,7 +101,7 @@ export class SsoController {
     return this.sso.redeem(dto.code, browserOf(req));
   }
 
-  @MinRole('owner') @Put('workspace/sso')
+  @PeopleOnly() @MinRole('owner') @Put('workspace/sso')
   policy(@Ctx() ctx: RequestContext, @Me() me: Principal, @Body() dto: SsoPolicyDto) {
     return this.sso.setRequired({ workspaceId: ctx.workspaceId, authMethod: me.authMethod }, dto.required);
   }
