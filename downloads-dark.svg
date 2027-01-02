@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260" width="800" height="260" role="img" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13">
-<title>Trace downloads: 8 by Jan 1, 2027, counted since Dec 25, 2026</title>
+<title>Trace downloads: 10 by Jan 2, 2027, counted since Dec 25, 2026</title>
 <rect x=".5" y=".5" width="799" height="259" rx="10" fill="#15191e" stroke="#30373f"/>
-<text x="24" y="48" fill="#e8edf2" font-size="30" font-weight="600">8</text>
-<text x="24" y="70" fill="#9aa6b2" >downloads by Jan 1, 2027</text>
+<text x="24" y="48" fill="#e8edf2" font-size="30" font-weight="600">10</text>
+<text x="24" y="70" fill="#9aa6b2" >downloads by Jan 2, 2027</text>
 <line x1="56" x2="776" y1="220.0" y2="220.0" stroke="#262c33"/><text x="46" y="224" fill="#9aa6b2" text-anchor="end">0</text>
-<line x1="56" x2="776" y1="156.0" y2="156.0" stroke="#262c33"/><text x="46" y="160" fill="#9aa6b2" text-anchor="end">4</text>
-<line x1="56" x2="776" y1="92.0" y2="92.0" stroke="#262c33"/><text x="46" y="96" fill="#9aa6b2" text-anchor="end">8</text>
-<path d="M56.0,220.0L158.9,124.0L261.7,124.0L364.6,124.0L467.4,124.0L570.3,124.0L673.1,124.0L776.0,92.0L776.0,220L56,220Z" fill="#3a9fce" opacity=".12"/>
-<path d="M56.0,220.0L158.9,124.0L261.7,124.0L364.6,124.0L467.4,124.0L570.3,124.0L673.1,124.0L776.0,92.0" fill="none" stroke="#3a9fce" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="56" x2="776" y1="156.0" y2="156.0" stroke="#262c33"/><text x="46" y="160" fill="#9aa6b2" text-anchor="end">5</text>
+<line x1="56" x2="776" y1="92.0" y2="92.0" stroke="#262c33"/><text x="46" y="96" fill="#9aa6b2" text-anchor="end">10</text>
+<path d="M56.0,220.0L146.0,143.2L236.0,143.2L326.0,143.2L416.0,143.2L506.0,143.2L596.0,143.2L686.0,117.6L776.0,92.0L776.0,220L56,220Z" fill="#3a9fce" opacity=".12"/>
+<path d="M56.0,220.0L146.0,143.2L236.0,143.2L326.0,143.2L416.0,143.2L506.0,143.2L596.0,143.2L686.0,117.6L776.0,92.0" fill="none" stroke="#3a9fce" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="776.0" cy="92.0" r="5" fill="#3a9fce" stroke="#15191e" stroke-width="2"/>
 <text x="56" y="243" fill="#9aa6b2" >Dec 25, 2026</text>
-<text x="776" y="243" fill="#9aa6b2" text-anchor="end">Jan 1, 2027</text>
+<text x="776" y="243" fill="#9aa6b2" text-anchor="end">Jan 2, 2027</text>
 </svg>
